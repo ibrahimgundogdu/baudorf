@@ -1,0 +1,11 @@
+[Unit]
+Description=Baudorf gece yedeği — her gece 03:15
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=10m
+# Sunucu o saatte kapalıysa açılınca kaçırılan yedeği çalıştır.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

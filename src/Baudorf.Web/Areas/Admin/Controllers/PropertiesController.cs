@@ -16,7 +16,11 @@ public class PropertiesController(ApplicationDbContext db, IStorageService stora
     {
         var query = db.Properties.AsNoTracking().Include(p => p.Medien).AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(p => p.Titel.Contains(q) || (p.Region != null && p.Region.Contains(q)));
+        {
+            // PostgreSQL vergleicht case-sensitiv -> ILIKE; Platzhalter aus der Eingabe maskiert.
+            var muster = SearchPattern.Contains(q.Trim());
+            query = query.Where(p => EF.Functions.ILike(p.Titel, muster) || (p.Region != null && EF.Functions.ILike(p.Region, muster)));
+        }
 
         var list = await query.OrderByDescending(p => p.CreatedAt).ToListAsync();
         ViewData["q"] = q;

@@ -356,7 +356,9 @@ public static class DbSeeder
                     Excerpt = excerpt,
                     Body = body.Trim(),
                     IstVeroeffentlicht = true,
-                    PublishedAt = datum,
+                    // Explizit UTC: PostgreSQL (timestamptz) akzeptiert nur Offset 0 — die implizite
+                    // Umwandlung würde die Zeitzone des Servers übernehmen (z. B. +01:00).
+                    PublishedAt = new DateTimeOffset(DateTime.SpecifyKind(datum, DateTimeKind.Unspecified), TimeSpan.Zero),
                     MetaDescription = excerpt
                 });
             }

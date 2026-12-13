@@ -1,86 +1,103 @@
-# Deploy — Hetzner (Ubuntu 24.04) + Nginx + systemd
+# Deploy — Ubuntu 24.04 + PostgreSQL + Nginx + systemd
 
-Gerçek prod hedefi: **Hetzner Cloud VPS + Ubuntu 24.04**. Kestrel arkada (127.0.0.1:5000),
-önünde **Nginx** reverse proxy, TLS **Let's Encrypt** (certbot). E-posta All-Inkl'de kalır —
-yayına alırken **yalnızca web'in `A` kaydı** yeni sunucu IP'sine döner, **MX'e dokunulmaz**.
+Hedef: **tek Linux VPS** (önerilen Hetzner Cloud, Almanya). Kestrel arkada (`127.0.0.1:5000`),
+önünde **Nginx**, TLS **Let's Encrypt**. Veritabanı **PostgreSQL aynı sunucuda, sadece localhost**.
+E-posta All-Inkl'de kalır — yayına alırken **yalnızca web'in `A` kaydı** değişir, **MX'e dokunulmaz**.
 
-Dosyalar: [deploy/setup-server.sh](deploy/setup-server.sh) · [deploy/baudorf.service](deploy/baudorf.service) · [deploy/nginx-baudorf.conf](deploy/nginx-baudorf.conf)
+Dosyalar: `deploy/setup-server.sh` · `deploy/baudorf.service` · `deploy/nginx-baudorf.conf`
+· `deploy/backup.sh` · `deploy/restore.sh` · `deploy/backup.env.example` · `deploy/baudorf-backup.{service,timer}`
+
+> **Aralık 2026 olayı:** Eski Windows VPS'te SQL Server (1433) internete açıktı ve fidye yazılımıyla
+> şifrelendi; yedek yoktu. Bu kurulumun üç kuralı bu yüzden **pazarlıksız**:
+> 1. **Veritabanı internete açık değil** (PostgreSQL sadece `localhost`, ufw 5432'yi kapatır).
+> 2. **Her gece sunucu DIŞINA, silinemez yedek** (restic → Storage Box snapshot'ları).
+> 3. **Kimse canlı DB'ye kendi bilgisayarından doğrudan bağlanmaz.** Gerekirse SSH tüneli kullanılır (aşağıda).
 
 ---
 
-## 1) Hetzner'de sunucu oluştur (Cloud Console)
-- **console.hetzner.cloud** → Proje → **Add Server**
-- **Location:** Nürnberg 🇩🇪 (stok yoksa Falkenstein / veya tip **CAX11** ARM)
-- **Image:** **Ubuntu 24.04 LTS**
-- **Type:** **CX22** (2 vCPU / 4 GB) — bu uygulamaya fazlasıyla yeter
-- **SSH Key:** varsa ekle (en güvenli). Yoksa root parolası e-posta/console'dan gelir.
-- **Firewall:** 22 (SSH), 80 (HTTP), 443 (HTTPS) açık olsun.
-- Oluştur → **IP adresini** al.
+## 1) Sunucu oluştur
+- **console.hetzner.cloud** → Add Server → **Nürnberg/Falkenstein**, **Ubuntu 24.04**, **CX22** (2 vCPU / 4 GB)
+- **SSH Key ekle** (şifre yerine anahtar — kaba kuvvet riskini kaldırır). Windows'ta anahtar yoksa:
+  `ssh-keygen -t ed25519` → `C:\Users\<sen>\.ssh\id_ed25519.pub` içeriğini Hetzner'e yapıştır.
+- Hetzner **Firewall**: sadece 22, 80, 443 gelen. (Sunucuda ufw de aynısını yapar — çift kat.)
+- Bağlan: `ssh root@SUNUCU_IP`
 
-Bağlan (Windows PowerShell): `ssh root@SUNUCU_IP`
-
-## 2) Kodu sunucuya al + kurulum scriptini çalıştır
-Kolay yol — repo'yu sunucuya klonla (setup scripti repodan çalışır):
+## 2) Kurulum scripti
 ```bash
 apt-get update -y && apt-get install -y git
 git clone https://github.com/ibrahimgundogdu/baudorf.git /opt/baudorf-src
 cd /opt/baudorf-src
-sudo bash deploy/setup-server.sh baudorf.de     # domain'i kendine göre yaz
+sudo bash deploy/setup-server.sh baudorf.de
 ```
-Script şunları yapar: .NET 10 ASP.NET Core runtime, Nginx, `baudorf` kullanıcısı,
-`/var/www/baudorf` klasörleri, systemd servisi, Nginx reverse proxy.
+Script şunları yapar: .NET 10 runtime · **PostgreSQL** (`baudorf` DB + rolü, **rastgele 40 karakterlik şifre**)
+· `appsettings.Production.json` (DB bağlantısı otomatik yazılır, `chmod 600`) · Nginx · systemd servisi
+· **ufw aktif** (22/80/443) · **fail2ban** (SSH) · **otomatik güvenlik güncellemeleri**
+· SSH anahtarı varsa **şifreli girişi kapatır** · **gece yedek timer'ı**.
 
-## 3) Uygulamayı publish et + yükle (local — Windows)
+## 3) Prod ayarlarını tamamla
+`/var/www/baudorf/appsettings.Production.json` — DB bağlantısına **dokunma**, şunları doldur:
+- `Seed:AdminPassword` → güçlü, **yeni** bir şifre (eskisi kullanılmasın)
+- `Turnstile:SiteKey` / `SecretKey` → Cloudflare'de **yeni secret** üret (eskisi sızmış olabilir)
+- `Email` → SMTP (All-Inkl), **yeni şifre**
+
+## 4) Uygulamayı yükle (local — Windows)
 ```powershell
-# repo kökünde
 dotnet publish src/Baudorf.Web/Baudorf.Web.csproj -c Release -o publish
-
-# ÖNEMLİ: secret sızıntısını önle — dev config'i publish'ten sil
-Remove-Item publish/appsettings.Development.json -ErrorAction SilentlyContinue
-
-# sunucuya kopyala (scp Windows 10+ ile hazır gelir)
+Remove-Item publish/appsettings.Development.json -ErrorAction SilentlyContinue   # secret sızıntısı!
+Remove-Item publish/wwwroot/uploads/* -Recurse -Exclude .gitkeep -ErrorAction SilentlyContinue
 scp -r publish/* root@SUNUCU_IP:/var/www/baudorf/
 ```
-> Not: `wwwroot/uploads` (admin medyası) ve `appsettings.Production.json` sunucuda kalır —
-> tekrar deploy ederken bunların üzerine yazma. rsync kullanırsan: `--exclude appsettings.Production.json --exclude wwwroot/uploads`.
-
-## 4) Prod ayarları (sunucuda, bir kez)
-`/var/www/baudorf/appsettings.Production.json` oluştur:
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Data Source=185.187.170.107;Initial Catalog=BaudorfWebDB;User ID=baudorfadmin;Password=...;TrustServerCertificate=True"
-  },
-  "Seed": { "AdminEmail": "andrea.krueger@baudorf.de", "AdminPassword": "<guclu>" },
-  "Turnstile": { "SiteKey": "...", "SecretKey": "..." }
-  // SMTP eklenecekse buraya
-}
+Medyayı (kurtarılan `uploads` dosyaları) ilk seferde ayrıca yükle:
+```powershell
+scp -r src/Baudorf.Web/wwwroot/uploads/* root@SUNUCU_IP:/var/www/baudorf/wwwroot/uploads/
 ```
-> **DSGVO/SQL:** Uzak SQL `185.187.170.107` — SQL firewall'unda Hetzner IP'sine izin ver.
-> O SQL'in AB'de olduğunu teyit et (içinde PII var).
-
-## 5) Başlat
 ```bash
 chown -R baudorf:baudorf /var/www/baudorf
 systemctl restart baudorf
-systemctl status baudorf --no-pager
-journalctl -u baudorf -n 50 --no-pager      # log/hata
+journalctl -u baudorf -n 50 --no-pager     # ilk açılış: migration + seed loglarını gör
+curl -I http://127.0.0.1:5000              # 200/302 beklenir
 ```
-Uygulama ilk açılışta migration + seed uygular (idempotent).
-Test: `curl -I http://127.0.0.1:5000` (200/302 dönmeli).
+**İlk açılışta** uygulama tabloları kendisi kurar ve seed eder: admin kullanıcısı, örnek ilanlar,
+hukuki sayfalar, Leistungen, blog, ana sayfa bölümleri, Objektart listesi.
 
-## 6) HTTPS (domain DNS'i sunucuya bakınca)
+## 5) Yedekleme (ATLANMAZ — yayına almadan önce)
+**Hedef:** Hetzner **Storage Box** (BX11, ~3–4 €/ay). Robot panelinde:
+- **SSH/SFTP erişimini aç**, **otomatik snapshot'ları aç** (ör. günlük, 14 adet sakla).
+  → Sunucu ele geçirilse bile saldırgan bu snapshot'ları silemez. Fidyeye karşı asıl koruma bu.
+
+Sunucuda (root):
+```bash
+ssh-keygen -t ed25519 -f /root/.ssh/storagebox -N ""
+# Anahtarı Storage Box'a yükle (port 23, şifresini Robot'tan al):
+cat /root/.ssh/storagebox.pub | ssh -p 23 uXXXXX@uXXXXX.your-storagebox.de install-ssh-key
+cat >> /root/.ssh/config <<'EOF'
+Host storagebox
+  HostName uXXXXX.your-storagebox.de
+  User uXXXXX
+  Port 23
+  IdentityFile /root/.ssh/storagebox
+EOF
+nano /etc/baudorf/backup.env      # RESTIC_PASSWORD = openssl rand -base64 32
+baudorf-backup                    # ilk yedek — "Yedek başarıyla tamamlandı" görmelisin
+restic snapshots                  # (önce: set -a; . /etc/baudorf/backup.env; set +a)
+systemctl list-timers baudorf-backup.timer   # her gece 03:15
+```
+> **`RESTIC_PASSWORD`'ı şifre yöneticisine kaydet.** Kaybolursa yedekler açılamaz.
+
+**Geri yükleme testi (ayda bir önerilir):** `baudorf-restore` — en son yedeği geri yükler, onay ister.
+Yeni bir sunucuya taşırken: `setup-server.sh` → `backup.env` + SSH anahtarı → `baudorf-restore`.
+
+**Yedek çalışıyor mu?** `cat /var/backups/baudorf/.last-success` (son başarılı zaman) ·
+`journalctl -u baudorf-backup -n 30`.
+
+## 6) HTTPS
 ```bash
 apt-get install -y certbot python3-certbot-nginx
 certbot --nginx -d baudorf.de -d www.baudorf.de
 ```
-certbot 443 bloğunu + otomatik http→https yönlendirmeyi Nginx'e ekler, sertifikayı yeniler.
 
-## 7) DNS geçişi (en son — mail kesintisiz)
-1. All-Inkl (KAS) mevcut kayıtları **not al** (özellikle MX).
-2. Sunucu + site + TLS **çalıştığını doğrula** (geçici olarak `hosts` dosyasıyla test edebilirsin).
-3. KAS'ta **sadece `A` kaydını** (ve gerekiyorsa `www`) yeni Hetzner IP'sine çevir. **MX'e DOKUNMA** → `@baudorf.de` maili kesintisiz kalır.
-4. Yayılma (~dakikalar–saat) sonrası `https://baudorf.de` canlı.
+## 7) DNS (en son — mail kesintisiz)
+All-Inkl (KAS) → **sadece `A`** (ve `www`) kaydını yeni IP'ye çevir. **MX'e DOKUNMA.**
 
 ---
 
@@ -88,14 +105,22 @@ certbot 443 bloğunu + otomatik http→https yönlendirmeyi Nginx'e ekler, serti
 ```powershell
 dotnet publish src/Baudorf.Web/Baudorf.Web.csproj -c Release -o publish
 Remove-Item publish/appsettings.Development.json -ErrorAction SilentlyContinue
+Remove-Item publish/wwwroot/uploads/* -Recurse -Exclude .gitkeep -ErrorAction SilentlyContinue
 scp -r publish/* root@SUNUCU_IP:/var/www/baudorf/
-```
-```bash
 ssh root@SUNUCU_IP "chown -R baudorf:baudorf /var/www/baudorf && systemctl restart baudorf"
 ```
-> İleride bu adımlar bir script'e/CI'a bağlanabilir; şimdilik manuel akış yeterli.
+> `uploads` her deploy'da boşaltılır ki sunucudaki gerçek medyanın üzerine yazılmasın.
 
-## Kod notu
-`Program.cs`'e **ForwardedHeaders** eklendi (Nginx arkasında `X-Forwarded-Proto`/`-For`
-tanınsın → HTTPS redirect döngüsü olmaz, gerçek client IP loglanır). Data-protection
-anahtarları `/var/www/baudorf/keys` altında kalıcı (restart'ta logout olmaz).
+## Canlı DB'ye erişim gerekirse (SSH tüneli — portu ASLA açma)
+```powershell
+ssh -L 5433:localhost:5432 root@SUNUCU_IP
+# Başka bir pencerede: Host=localhost;Port=5433;Database=baudorf;Username=baudorf;Password=...
+```
+Tünel kapanınca erişim biter. 5432 internete hiçbir zaman açılmaz.
+
+## Kod notları
+- `Program.cs` **ForwardedHeaders** kullanır (Nginx arkasında HTTPS redirect döngüsü olmaz, gerçek IP loglanır).
+- Data-protection anahtarları `/var/www/baudorf/keys` (restart'ta logout yok; yedeğe dahil).
+- PostgreSQL `timestamptz` sadece UTC kabul eder → `ApplicationDbContext.SaveChanges` tüm
+  `DateTimeOffset` değerlerini kaydetmeden önce UTC'ye çevirir.
+- Arama `ILIKE` ile (büyük/küçük harf duyarsız), bkz. `Models/SearchPattern.cs`.

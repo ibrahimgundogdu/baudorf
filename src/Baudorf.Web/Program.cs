@@ -10,11 +10,11 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// --- Datenbank (SQL Server, Code-First) ---
+// --- Datenbank (PostgreSQL, Code-First) ---
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseNpgsql(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 // --- Identity (ApplicationUser + Rollen) ---
@@ -134,7 +134,11 @@ builder.Services.AddLocalization();
 // behandeln — sonst erzeugt jedes solche Formularfeld ein client-seitiges "required",
 // obwohl der Wert serverseitig erzeugt wird (Slugs). Pflichtfelder nutzen explizit [Required].
 builder.Services.AddControllersWithViews(options =>
-    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
+{
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    // Zahlenfelder kulturunabhängig binden (type="number" sendet immer "18.5").
+    options.ModelBinderProviders.Insert(0, new InvariantNumberModelBinderProvider());
+})
     .AddViewLocalization();
 builder.Services.AddRazorPages();
 

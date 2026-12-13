@@ -107,4 +107,32 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne(w => w.Property).WithMany().HasForeignKey(w => w.PropertyId).OnDelete(DeleteBehavior.SetNull);
         });
     }
+
+    // PostgreSQL (timestamptz) speichert nur UTC — Npgsql lehnt DateTimeOffset mit anderem
+    // Offset ab. Werte aus Formularen oder der Server-Zeitzone werden daher zentral vor dem
+    // Speichern nach UTC umgerechnet (gleicher Zeitpunkt, nur Offset 0).
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        NormalizeToUtc();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        NormalizeToUtc();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void NormalizeToUtc()
+    {
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified)) continue;
+            foreach (var prop in entry.Properties)
+            {
+                if (prop.CurrentValue is DateTimeOffset dto && dto.Offset != TimeSpan.Zero)
+                    prop.CurrentValue = dto.ToUniversalTime();
+            }
+        }
+    }
 }

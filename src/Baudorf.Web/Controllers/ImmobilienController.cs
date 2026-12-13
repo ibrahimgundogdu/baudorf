@@ -42,7 +42,9 @@ public class ImmobilienController(ApplicationDbContext db, UserManager<Applicati
         if (!string.IsNullOrWhiteSpace(filter.Q))
         {
             var q = filter.Q.Trim();
-            query = query.Where(p => p.Titel.Contains(q) || (p.Region != null && p.Region.Contains(q)));
+            // PostgreSQL vergleicht case-sensitiv -> ILIKE; % und _ aus der Eingabe maskieren.
+            var muster = SearchPattern.Contains(q);
+            query = query.Where(p => EF.Functions.ILike(p.Titel, muster) || (p.Region != null && EF.Functions.ILike(p.Region, muster)));
         }
 
         if (filter.PreisMax is { } max)

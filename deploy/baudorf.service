@@ -1,6 +1,7 @@
 [Unit]
 Description=Baudorf Immobilien (ASP.NET Core)
-After=network.target
+After=network.target postgresql.service
+Wants=postgresql.service
 
 [Service]
 WorkingDirectory=/var/www/baudorf
@@ -11,9 +12,17 @@ KillSignal=SIGINT
 SyslogIdentifier=baudorf
 User=baudorf
 Environment=ASPNETCORE_ENVIRONMENT=Production
+# Sadece localhost — dışarıya Nginx açar, Kestrel değil.
 Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
 Environment=DOTNET_NOLOGO=1
 Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+
+# Sıkılaştırma: uygulama ele geçirilse bile sistem dosyalarına yazamaz,
+# ayrıcalık yükseltemez. Yazma yalnızca kendi klasörüne (uploads, keys).
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
 
 [Install]
 WantedBy=multi-user.target

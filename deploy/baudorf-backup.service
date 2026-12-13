@@ -1,0 +1,10 @@
+[Unit]
+Description=Baudorf gece yedeği (PostgreSQL + medya → restic)
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/baudorf-backup
+Nice=10
+IOSchedulingClass=idle
