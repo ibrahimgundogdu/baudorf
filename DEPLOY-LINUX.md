@@ -93,8 +93,13 @@ Yeni bir sunucuya taşırken: `setup-server.sh` → `backup.env` + SSH anahtarı
 ## 6) HTTPS
 ```bash
 apt-get install -y certbot python3-certbot-nginx
-certbot --nginx -d baudorf.de -d www.baudorf.de
+certbot --nginx -d baudorf.de -d www.baudorf.de --redirect -m web@baudorf.de --agree-tos
 ```
+Sonra `/etc/nginx/sites-available/baudorf` içinde `listen 443 ssl;` satırının altına (SEO kanonik):
+```nginx
+    if ($host = www.baudorf.de) { return 301 https://baudorf.de$request_uri; }
+```
+`nginx -t && systemctl reload nginx`. Yenileme otomatik (`certbot.timer`); test: `certbot renew --dry-run`.
 
 ## 7) DNS (en son — mail kesintisiz)
 All-Inkl (KAS) → **sadece `A`** (ve `www`) kaydını yeni IP'ye çevir. **MX'e DOKUNMA.**

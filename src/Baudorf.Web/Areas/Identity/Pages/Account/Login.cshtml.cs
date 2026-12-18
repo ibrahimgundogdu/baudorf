@@ -103,7 +103,10 @@ public class LoginModel(
             return RedirectToPage("./Lockout");
         }
 
-        ModelState.AddModelError(string.Empty, "Ungültige Anmeldedaten. Bitte überprüfen Sie E-Mail und Passwort.");
+        ModelState.AddModelError(string.Empty,
+            "Ungültige Anmeldedaten. Bitte überprüfen Sie E-Mail und Passwort. " +
+            "Tipp: Ihr Browser setzt eventuell ein älteres, gespeichertes Passwort ein – " +
+            "mit dem Augen-Symbol können Sie es prüfen.");
         return Page();
     }
 }

@@ -139,11 +139,12 @@
             </div>
             <div class="bd-footer__col">
                 <span class="bd-footer__head">Immobilien</span>
-                <a asp-area="" asp-controller="Immobilien" asp-action="Index">Off-Market</a>
-                <a asp-area="" asp-controller="Immobilien" asp-action="Index">Kapitalanlagen</a>
-                <a asp-area="" asp-controller="Immobilien" asp-action="Index">Gewerbe</a>
-                <a asp-area="" asp-controller="Immobilien" asp-action="Index">Wohnimmobilien</a>
-                <a asp-area="" asp-controller="Immobilien" asp-action="Index">Auslandsimmobilien</a>
+                @* Werte = Objektart-Lookup ("objektart"), wie die Filter-Chips auf /Immobilien *@
+                <a asp-area="" asp-controller="Immobilien" asp-action="Index" asp-route-art="offmarket">Off-Market</a>
+                <a asp-area="" asp-controller="Immobilien" asp-action="Index" asp-route-art="kapitalanlage">Kapitalanlagen</a>
+                <a asp-area="" asp-controller="Immobilien" asp-action="Index" asp-route-art="gewerbe">Gewerbe</a>
+                <a asp-area="" asp-controller="Immobilien" asp-action="Index" asp-route-art="wohnimmobilie">Wohnimmobilien</a>
+                <a asp-area="" asp-controller="Immobilien" asp-action="Index" asp-route-art="auslandsimmobilie">Auslandsimmobilien</a>
             </div>
             <div class="bd-footer__col">
                 <span class="bd-footer__head">Unternehmen</span>

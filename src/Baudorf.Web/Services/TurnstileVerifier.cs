@@ -34,10 +34,20 @@ public class TurnstileVerifier(
                 ["secret"] = opt.SecretKey,
                 ["response"] = token
             };
-            if (!string.IsNullOrWhiteSpace(remoteIp)) fields["remoteip"] = remoteIp;
+            // remoteip bewusst NICHT mitsenden (optional laut Cloudflare): Browser erreicht
+            // challenges.cloudflare.com oft per IPv6/anderem Proxy, unsere Seite per IPv4 —
+            // die abweichende IP führte in Firmennetzen zu abgelehnten Logins.
+            _ = remoteIp;
 
             using var resp = await http.PostAsync(VerifyUrl, new FormUrlEncodedContent(fields), ct);
             var result = await resp.Content.ReadFromJsonAsync<TurnstileResult>(cancellationToken: ct);
+            if (result?.Success != true)
+            {
+                // z. B. "invalid-input-secret" (falscher Secret), "invalid-input-response"
+                // (Secret gehört zu einem anderen Widget), "timeout-or-duplicate".
+                logger.LogWarning("Turnstile abgelehnt: {Fehler} (Host {Host})",
+                    string.Join(",", result?.ErrorCodes ?? []), result?.Hostname ?? "—");
+            }
             return result?.Success == true;
         }
         catch (Exception ex)
@@ -50,5 +60,7 @@ public class TurnstileVerifier(
     private sealed class TurnstileResult
     {
         [JsonPropertyName("success")] public bool Success { get; set; }
+        [JsonPropertyName("error-codes")] public string[]? ErrorCodes { get; set; }
+        [JsonPropertyName("hostname")] public string? Hostname { get; set; }
     }
 }

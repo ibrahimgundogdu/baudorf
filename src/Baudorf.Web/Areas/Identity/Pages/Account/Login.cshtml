@@ -27,7 +27,15 @@
 
             <div class="hx-field">
                 <label asp-for="Input.Password">Passwort</label>
-                <input asp-for="Input.Password" autocomplete="current-password" aria-required="true" placeholder="••••••••" />
+                @* Passwort anzeigen: zeigt, was der Browser automatisch eingesetzt hat
+                   (häufigste Ursache für "falsches Passwort" = alter gespeicherter Wert). *@
+                <div class="hx-pw">
+                    <input asp-for="Input.Password" autocomplete="current-password" aria-required="true" placeholder="••••••••" />
+                    <button type="button" class="hx-pw__toggle" aria-label="Passwort anzeigen" aria-pressed="false" aria-controls="Input_Password">
+                        <svg class="hx-pw__eye" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="hx-pw__eye-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a20.3 20.3 0 0 1 5.06-5.94M9.9 4.24A10.4 10.4 0 0 1 12 4c7 0 11 7 11 7a20.5 20.5 0 0 1-3.17 4.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+                    </button>
+                </div>
                 <span asp-validation-for="Input.Password"></span>
             </div>
 
@@ -58,6 +66,37 @@
 @section Scripts {
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <partial name="_ValidationScriptsPartial" />
+    <style>
+        .hx-pw { position: relative; }
+        .hx-pw input { padding-right: 3rem; }
+        .hx-pw__toggle { position: absolute; top: 50%; right: .35rem; transform: translateY(-50%);
+            width: 2.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center;
+            background: none; border: 0; border-radius: 4px; color: var(--stone, #5C5550); cursor: pointer; }
+        .hx-pw__toggle:hover { color: var(--ink, #181614); }
+        .hx-pw__toggle:focus-visible { outline: 2px solid var(--accent, #C4A46B); outline-offset: 2px; }
+        .hx-pw__eye-off { display: none; }
+        .hx-pw__toggle[aria-pressed="true"] .hx-pw__eye { display: none; }
+        .hx-pw__toggle[aria-pressed="true"] .hx-pw__eye-off { display: block; }
+        .hx-vsum .hx-hint { display: block; margin-top: .45rem; font-size: 13px; opacity: .85; }
+    </style>
+    <script>
+        (function () {
+            var btn = document.querySelector('.hx-pw__toggle');
+            var input = document.getElementById('Input_Password');
+            if (!btn || !input) return;
+            btn.addEventListener('click', function () {
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+                btn.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen');
+                input.focus();
+            });
+            // Vor dem Absenden wieder verbergen, damit der Browser kein Klartextfeld speichert.
+            document.getElementById('account').addEventListener('submit', function () {
+                input.type = 'password';
+            });
+        })();
+    </script>
     @if (!string.IsNullOrEmpty(Model.TurnstileSiteKey))
     {
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
