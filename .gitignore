@@ -52,3 +52,8 @@ src/Baudorf.Web/keys/
 # Publish output (manuel deploy)
 /publish/
 publish/
+
+# Lokale Arbeitsdateien (Angebote, Korrespondenz, Logo-Entwürfe) — nicht Teil des Projekts
+/doc/
+/logo Facebook.png
+/logoBaudorf.png
