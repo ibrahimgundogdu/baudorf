@@ -72,6 +72,18 @@
       if (!window.confirm(form.getAttribute('data-confirm'))) e.preventDefault();
     });
   });
+  // Doppeltes Absenden verhindern (Auto-Submit bei 6 Ziffern + Enter/Klick → zweiter POST
+  // überschreibt die erfolgreiche Weiterleitung mit einer Fehlerseite).
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (e.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+    if (form.dataset.submitting) { e.preventDefault(); return; }
+    form.dataset.submitting = '1';
+    form.querySelectorAll('button[type=submit], button:not([type])').forEach(function (b) { b.setAttribute('aria-busy', 'true'); });
+    // Zurück-Navigation (bfcache) darf das Formular nicht dauerhaft sperren.
+    window.addEventListener('pageshow', function () { delete form.dataset.submitting; }, { once: true });
+  });
+
   // Nach Front-Channel-Logout automatisch weiter (wartet kurz auf die Abmelde-Frames).
   var redirect = document.querySelector('[data-redirect]');
   var target = redirect ? redirect.getAttribute('data-redirect') : '';
