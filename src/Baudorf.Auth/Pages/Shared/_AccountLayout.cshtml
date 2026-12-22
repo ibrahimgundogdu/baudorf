@@ -32,7 +32,9 @@
                 <a href="~/Account/Manage" aria-current="@(section == "konto" ? "page" : null)">Konto</a>
                 @if (isIdAdmin)
                 {
-                    <a href="~/Admin/Users" aria-current="@(section == "admin" ? "page" : null)">Benutzer</a>
+                    <a href="~/Admin/Users" aria-current="@(section == "admin" && ViewData["Sub"] is not "apps" and not "log" ? "page" : null)">Benutzer</a>
+                    <a href="~/Admin/Apps" aria-current="@(ViewData["Sub"] is "apps" ? "page" : null)">Anwendungen</a>
+                    <a href="~/Admin/Protokoll" aria-current="@(ViewData["Sub"] is "log" ? "page" : null)">Protokoll</a>
                 }
                 <form method="post" action="~/Account/Logout">
                     @Html.AntiForgeryToken()

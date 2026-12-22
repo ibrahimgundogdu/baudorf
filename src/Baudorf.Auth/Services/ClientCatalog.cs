@@ -9,6 +9,10 @@ public class ClientApp
     public string ClientId { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
 
+    /// <summary>Kurzname für Rollen-Chips im Adminbereich (z. B. "Web", "CRM", "PC").</summary>
+    public string? Kurzname { get; set; }
+    public string Kurz => string.IsNullOrWhiteSpace(Kurzname) ? DisplayName : Kurzname;
+
     /// <summary>Startseite der Anwendung (Link im Baudorf-ID-Konto).</summary>
     public string? Url { get; set; }
 

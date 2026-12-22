@@ -1,0 +1,184 @@
+@page "{id}"
+@model Baudorf.Auth.Pages.Admin.Users.DetailModel
+@{
+    var u = Model.Target;
+    string Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage ?? "";
+    var initials = string.Concat(new[] { u.Vorname, u.Nachname }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => char.ToUpperInvariant(x![0])));
+    if (initials.Length == 0) initials = (u.Email ?? "?")[..1].ToUpperInvariant();
+}
+
+<header class="page__head">
+    <p class="overline"><a asp-page="./Index">Benutzer &amp; Rollen</a></p>
+    <div class="person">
+        <span class="avatar avatar--lg" aria-hidden="true">@initials</span>
+        <div>
+            <h1 class="title title--sm">@u.AnzeigeName</h1>
+            <p class="person__meta">
+                @u.Email
+                @if (Model.Gesperrt) { <span class="badge badge--err">Gesperrt</span> }
+                else if (!u.EmailConfirmed) { <span class="badge badge--gold">Eingeladen</span> }
+                else { <span class="badge badge--ok">Aktiv</span> }
+                @if (Model.TargetIsIdAdmin) { <span class="badge badge--muted">ID-Admin</span> }
+            </p>
+            <p class="sec__desc">Mitglied seit @Zeit.Datum(u.CreatedAt) · letzte Anmeldung @(u.LastLoginAt is { } t ? Zeit.Relativ(t) : "noch nie")</p>
+        </div>
+    </div>
+    @if (Model.Status is not null) { <div class="alert alert--ok" role="status">@Model.Status</div> }
+    @if (Model.StatusError is not null) { <div class="alert alert--error" role="alert">@Model.StatusError</div> }
+</header>
+
+<div class="stack">
+    <section class="sec" aria-labelledby="h-rollen">
+        <div class="sec__head">
+            <div>
+                <h2 class="sec__title" id="h-rollen">Rollen je Anwendung</h2>
+                <p class="sec__desc">Rollen werden beim nächsten Token-Abruf übernommen (spätestens nach 30 Minuten). Rollen mit 2FA-Pflicht sind markiert.</p>
+            </div>
+        </div>
+        <form method="post" asp-page-handler="Roles" class="sec__body">
+            <div class="rolegrid">
+                @foreach (var app in Model.Apps)
+                {
+                    <fieldset class="roleset">
+                        <legend>@app.DisplayName</legend>
+                        @if (app.Roles.Count == 0) { <p class="muted small">Keine Rollen konfiguriert.</p> }
+                        @foreach (var role in app.Roles)
+                        {
+                            <label class="check">
+                                <input type="checkbox" name="Roles[@app.ClientId]" value="@role" checked="@Model.HasRole(app.ClientId, role)" />
+                                <span>@role @if (Model.TwoFactorRoles.Contains(role)) { <span class="tag">2FA-Pflicht</span> }</span>
+                            </label>
+                        }
+                    </fieldset>
+                }
+                <fieldset class="roleset">
+                    <legend>Baudorf ID</legend>
+                    <label class="check">
+                        <input type="checkbox" name="IdAdmin" value="true" checked="@Model.TargetIsIdAdmin" disabled="@(Model.IsSelf && Model.TargetIsIdAdmin)" />
+                        <span>ID-Administrator <span class="tag">2FA-Pflicht</span></span>
+                    </label>
+                    @if (Model.IsSelf && Model.TargetIsIdAdmin)
+                    {
+                        <input type="hidden" name="IdAdmin" value="true" />
+                        <p class="muted small">Die eigene Administratorrolle kann nicht entzogen werden.</p>
+                    }
+                </fieldset>
+            </div>
+            <div class="actions"><button type="submit" class="btn btn--primary btn--sm">Rollen speichern</button></div>
+        </form>
+    </section>
+
+    <section class="sec" aria-labelledby="h-profil">
+        <div class="sec__head"><div><h2 class="sec__title" id="h-profil">Profil</h2>
+            <p class="sec__desc">Eine neue E-Mail-Adresse wird bei der nächsten Code-Anmeldung bestätigt.</p></div></div>
+        <form method="post" asp-page-handler="Profile" class="sec__body form form--flush" novalidate>
+            <div class="row-2">
+                <div class="field"><label class="label" asp-for="Profile.Vorname">Vorname</label><input class="input" asp-for="Profile.Vorname" /></div>
+                <div class="field"><label class="label" asp-for="Profile.Nachname">Nachname</label><input class="input" asp-for="Profile.Nachname" /></div>
+            </div>
+            <div class="field">
+                <label class="label" asp-for="Profile.Email">E-Mail-Adresse</label>
+                <input class="input" asp-for="Profile.Email" type="email" autocapitalize="none" spellcheck="false" />
+                <span class="field__error">@Err("Profile.Email")</span>
+            </div>
+            <div class="actions"><button type="submit" class="btn btn--secondary btn--sm">Profil speichern</button></div>
+        </form>
+    </section>
+
+    <section class="sec" aria-labelledby="h-sicherheit">
+        <div class="sec__head"><div><h2 class="sec__title" id="h-sicherheit">Sicherheit</h2>
+            <p class="sec__desc">Jede Aktion wird protokolliert.</p></div></div>
+
+        <div class="sec__row">
+            <span class="sec__icon">@Icons.Phone</span>
+            <div class="sec__text">
+                <p class="sec__label">Authenticator-App @if (u.TwoFactorEnabled) { <span class="badge badge--ok">Aktiv</span> } else { <span class="badge badge--muted">Nicht eingerichtet</span> }</p>
+                <p class="sec__desc">Bei verlorenem Telefon entfernen — das Konto richtet die App bei 2FA-Pflicht beim nächsten Zugriff neu ein.</p>
+            </div>
+            @if (u.TwoFactorEnabled)
+            {
+                <form method="post" asp-page-handler="ResetTwoFactor" data-confirm="Authenticator von @u.AnzeigeName entfernen und alle Sitzungen beenden?">
+                    <button type="submit" class="linkbtn linkbtn--danger">Entfernen</button>
+                </form>
+            }
+        </div>
+
+        <div class="sec__row">
+            <span class="sec__icon">@Icons.Monitor</span>
+            <div class="sec__text">
+                <p class="sec__label">Aktive Sitzungen</p>
+                <p class="sec__desc">@(Model.Sessions == 0 ? "Keine aktive Sitzung." : $"{Model.Sessions} aktive Sitzung(en) — Beenden meldet auch in baudorf.de, CRM und PropertyCare ab.")</p>
+            </div>
+            @if (Model.Sessions > 0)
+            {
+                <form method="post" asp-page-handler="EndSessions" data-confirm="Alle Sitzungen von @u.AnzeigeName beenden?">
+                    <button type="submit" class="linkbtn linkbtn--danger">Alle beenden</button>
+                </form>
+            }
+        </div>
+
+        <div class="sec__row">
+            <span class="sec__icon">@Icons.Lock</span>
+            <div class="sec__text">
+                <p class="sec__label">Kontosperre</p>
+                <p class="sec__desc">@(Model.Gesperrt ? "Das Konto ist gesperrt und kann sich nirgends anmelden." : "Gesperrte Konten werden sofort überall abgemeldet.")</p>
+            </div>
+            @if (Model.Gesperrt)
+            {
+                <form method="post" asp-page-handler="Unlock"><button type="submit" class="linkbtn">Entsperren</button></form>
+            }
+            else if (!Model.IsSelf)
+            {
+                <form method="post" asp-page-handler="Lock" data-confirm="@u.AnzeigeName sperren und überall abmelden?">
+                    <button type="submit" class="linkbtn linkbtn--danger">Sperren</button>
+                </form>
+            }
+        </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-verlauf">
+        <div class="sec__head"><div><h2 class="sec__title" id="h-verlauf">Verlauf</h2>
+            <p class="sec__desc">Letzte Anmeldungen und Verwaltungsaktionen</p></div>
+            <a class="linkbtn" asp-page="/Admin/Protokoll" asp-route-q="@u.Email">Vollständiges Protokoll →</a></div>
+        @if (Model.Logins.Count == 0 && Model.Audit.Count == 0)
+        {
+            <div class="sec__body"><p class="muted small">Noch keine Einträge.</p></div>
+        }
+        @foreach (var item in Model.Logins.Select(e => (Zeit: e.Zeitpunkt, Login: (LoginEvent?)e, Audit: (AuditEvent?)null))
+                     .Concat(Model.Audit.Select(e => (Zeit: e.Zeitpunkt, Login: (LoginEvent?)null, Audit: (AuditEvent?)e)))
+                     .OrderByDescending(x => x.Zeit).Take(10))
+        {
+            <div class="sec__row sec__row--tight">
+                @if (item.Login is { } e)
+                {
+                    <span class="sec__icon">@Icons.Key</span>
+                    <div class="sec__text">
+                        <p class="sec__label">Anmeldung · @e.Methode</p>
+                        <p class="sec__desc">@Zeit.DatumZeit(e.Zeitpunkt) · @UserAgentInfo.Describe(e.UserAgent) · @e.IpAdresse</p>
+                    </div>
+                }
+                else if (item.Audit is { } a)
+                {
+                    <span class="sec__icon">@Icons.Shield</span>
+                    <div class="sec__text">
+                        <p class="sec__label">@a.Aktion @if (a.Details is not null) { <span class="muted">· @a.Details</span> }</p>
+                        <p class="sec__desc">@Zeit.DatumZeit(a.Zeitpunkt) · durch @a.ActorEmail</p>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    @if (!Model.IsSelf)
+    {
+        <section class="sec" aria-labelledby="h-del">
+            <div class="sec__head">
+                <div><h2 class="sec__title" id="h-del">Konto löschen</h2>
+                    <p class="sec__desc">Entfernt das Konto, alle Rollen und Sitzungen endgültig. Daten in den Anwendungen (z. B. Merkliste) bleiben dort bestehen.</p></div>
+                <form method="post" asp-page-handler="Delete" data-confirm="Konto @u.AnzeigeName (@u.Email) endgültig löschen?">
+                    <button type="submit" class="linkbtn linkbtn--danger">Konto löschen</button>
+                </form>
+            </div>
+        </section>
+    }
+</div>

@@ -11,6 +11,7 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options)
     public DbSet<LoginEvent> LoginEvents => Set<LoginEvent>();
     public DbSet<EmailLoginCode> EmailLoginCodes => Set<EmailLoginCode>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -42,6 +43,12 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options)
         {
             e.HasIndex(x => x.UserId);
             e.HasIndex(x => x.ExpiresAt);
+        });
+
+        builder.Entity<AuditEvent>(e =>
+        {
+            e.HasIndex(x => x.Zeitpunkt);
+            e.HasIndex(x => x.TargetUserId);
         });
     }
 }

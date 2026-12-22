@@ -116,6 +116,7 @@ builder.Services.Configure<AuthSiteOptions>(config.GetSection(AuthSiteOptions.Se
 builder.Services.Configure<SecurityOptions>(config.GetSection(SecurityOptions.SectionName));
 builder.Services.AddSingleton<IClientCatalog, ClientCatalog>();
 builder.Services.AddScoped<AppRoleService>();
+builder.Services.AddScoped<AdminUserService>();
 builder.Services.AddScoped<EmailLoginService>();
 builder.Services.AddScoped<SignInFlow>();
 builder.Services.AddScoped<AuthenticatorSetup>();

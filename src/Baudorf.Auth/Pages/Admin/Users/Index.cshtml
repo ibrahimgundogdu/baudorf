@@ -1,0 +1,120 @@
+@page
+@model Baudorf.Auth.Pages.Admin.Users.IndexModel
+@using F = Baudorf.Auth.Services.AdminUserService.Filter
+@{
+    ViewData["Title"] = "Benutzer & Rollen";
+    var r = Model.Result;
+    var c = r.Counts;
+    (F Key, string Label, int Count)[] filters =
+    [
+        (F.Alle, "Alle", c.Alle), (F.Admins, "Administratoren", c.Admins),
+        (F.Gesperrt, "Gesperrt", c.Gesperrt), (F.OhneRolle, "Ohne Rolle", c.OhneRolle)
+    ];
+    string Initials(BaudorfUser u)
+    {
+        var s = string.Concat(new[] { u.Vorname, u.Nachname }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => char.ToUpperInvariant(x![0])));
+        return s.Length > 0 ? s : (u.Email is { Length: > 0 } e ? char.ToUpperInvariant(e[0]).ToString() : "?");
+    }
+    int from = (r.Page - 1) * AdminUserService.PageSize;
+}
+
+<header class="page__head page__head--row">
+    <div>
+        <p class="overline">ID-Administration</p>
+        <h1 class="title">Benutzer &amp; <em>Rollen</em></h1>
+    </div>
+    <div class="toolbar">
+        <form method="get" class="search" role="search">
+            @Icons.Search
+            <input type="search" name="q" value="@Model.Q" placeholder="Name oder E-Mail suchen" aria-label="Benutzer suchen" />
+            @if (Model.F != F.Alle) { <input type="hidden" name="f" value="@Model.F" /> }
+            @if (Model.App is not null) { <input type="hidden" name="app" value="@Model.App" /><input type="hidden" name="role" value="@Model.Role" /> }
+        </form>
+        <a class="btn btn--primary btn--sm" asp-page="./Invite">@Icons.Plus Benutzer einladen</a>
+    </div>
+</header>
+
+@if (Model.Status is not null) { <div class="alert alert--ok" role="status">@Model.Status</div> }
+
+@if (Model.AppFilter is { } af)
+{
+    <p class="filterline">Gefiltert: <span class="chip">@af.Kurz <b>@(Model.Role ?? "alle Rollen")</b></span>
+        <a class="linkbtn" asp-route-q="@Model.Q">Filter entfernen ×</a></p>
+}
+<nav class="pills" aria-label="Filter">
+    @foreach (var f in filters)
+    {
+        <a class="pill" asp-route-f="@(f.Key == F.Alle ? null : f.Key.ToString())" asp-route-q="@Model.Q" asp-route-app="@Model.App" asp-route-role="@Model.Role"
+           aria-current="@(Model.F == f.Key ? "true" : null)">@f.Label <span class="pill__n">@f.Count</span></a>
+    }
+</nav>
+
+<div class="tablecard">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Benutzer</th>
+                <th scope="col">Rollen je Anwendung</th>
+                <th scope="col">2FA</th>
+                <th scope="col">Letzte Anmeldung</th>
+                <th scope="col">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (r.Rows.Count == 0)
+        {
+            <tr><td colspan="5" class="table__empty">Keine Benutzer gefunden.</td></tr>
+        }
+        @foreach (var row in r.Rows)
+        {
+            var u = row.User;
+            <tr>
+                <td>
+                    <a class="usercell" asp-page="./Detail" asp-route-id="@u.Id">
+                        <span class="avatar avatar--soft" aria-hidden="true">@Initials(u)</span>
+                        <span>
+                            <span class="usercell__name">@u.AnzeigeName</span>
+                            <span class="usercell__mail">@u.Email</span>
+                        </span>
+                    </a>
+                </td>
+                <td>
+                    <div class="chips">
+                        @if (row.IsIdAdmin) { <span class="chip chip--ink">ID <b>Admin</b></span> }
+                        @foreach (var role in row.Rollen)
+                        {
+                            <span class="chip">@(Model.Clients.Find(role.ClientId)?.Kurz ?? role.ClientId) <b>@role.Rolle</b></span>
+                        }
+                        @if (!row.IsIdAdmin && row.Rollen.Count == 0) { <span class="chip chip--muted">— keine Rolle</span> }
+                    </div>
+                </td>
+                <td data-label="2FA">@if (u.TwoFactorEnabled) { <span class="badge badge--ok">Aktiv</span> } else { <span class="muted">—</span> }</td>
+                <td data-label="Letzte Anmeldung">@(u.LastLoginAt is { } t ? Zeit.Relativ(t) : "—")</td>
+                <td data-label="Status">
+                    @if (row.Gesperrt) { <span class="badge badge--err">Gesperrt</span> }
+                    else if (!u.EmailConfirmed) { <span class="badge badge--gold">Eingeladen</span> }
+                    else { <span class="badge badge--ok">Aktiv</span> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <footer class="tablecard__foot">
+        <span>@(r.Total == 0 ? "0" : $"{from + 1}–{from + r.Rows.Count}") von @r.Total Benutzern</span>
+        @if (r.Pages > 1)
+        {
+            <nav class="pager" aria-label="Seiten">
+                @if (r.Page > 1) { <a asp-route-p="@(r.Page - 1)" asp-route-q="@Model.Q" asp-route-app="@Model.App" asp-route-role="@Model.Role" asp-route-f="@(Model.F == F.Alle ? null : Model.F.ToString())" aria-label="Vorherige Seite">←</a> }
+                @for (var i = 1; i <= r.Pages; i++)
+                {
+                    if (i == 1 || i == r.Pages || Math.Abs(i - r.Page) <= 1)
+                    {
+                        <a asp-route-p="@i" asp-route-q="@Model.Q" asp-route-app="@Model.App" asp-route-role="@Model.Role" asp-route-f="@(Model.F == F.Alle ? null : Model.F.ToString())" aria-current="@(i == r.Page ? "page" : null)">@i</a>
+                    }
+                    else if (i == 2 || i == r.Pages - 1) { <span aria-hidden="true">…</span> }
+                }
+                @if (r.Page < r.Pages) { <a asp-route-p="@(r.Page + 1)" asp-route-q="@Model.Q" asp-route-app="@Model.App" asp-route-role="@Model.Role" asp-route-f="@(Model.F == F.Alle ? null : Model.F.ToString())" aria-label="Nächste Seite">→</a> }
+            </nav>
+        }
+    </footer>
+</div>

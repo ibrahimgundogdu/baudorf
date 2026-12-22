@@ -16,5 +16,8 @@ public static class Icons
     public static HtmlString Monitor => Svg("""<rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16.5V20"/>""");
     public static HtmlString Check => Svg("""<path d="M5 12.5l4.5 4.5L19 7.5"/>""");
     public static HtmlString App => Svg("""<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6M12 9v6"/>""");
+    public static HtmlString Search => Svg("""<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>""");
+    public static HtmlString Plus => Svg("""<path d="M12 5v14M5 12h14"/>""");
+    public static HtmlString Key => Svg("""<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M16 7l2.5 2.5"/>""");
     public static HtmlString Trash => Svg("""<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>""");
 }
