@@ -1,23 +1,23 @@
 @page
 @model Baudorf.Auth.Pages.ErrorModel
 @{
-    ViewData["Title"] = Model.Code == 404 ? "Nicht gefunden" : "Fehler";
+    ViewData["Title"] = Model.Code == 404 ? "Nicht Gefunden" : "Fehler";
 }
 <div class="icon-badge icon-badge--muted">@Icons.Shield</div>
 <p class="overline">@(Model.Code is int c ? $"Fehler {c}" : "Fehler")</p>
 @if (Model.Code == 404)
 {
-    <h1 class="title">Diese Seite <em>gibt es nicht.</em></h1>
+    <h1 class="title">Diese Seite <em>Gibt Es Nicht.</em></h1>
     <p class="lead">Der Link ist möglicherweise veraltet.</p>
 }
 else if (Model.Code == 429)
 {
-    <h1 class="title">Bitte kurz <em>warten.</em></h1>
+    <h1 class="title">Bitte Kurz <em>Warten.</em></h1>
     <p class="lead">Zu viele Anfragen in kurzer Zeit. Versuchen Sie es in wenigen Minuten erneut.</p>
 }
 else
 {
-    <h1 class="title">Etwas ist <em>schiefgelaufen.</em></h1>
+    <h1 class="title">Etwas Ist <em>Schiefgelaufen.</em></h1>
     <p class="lead">Bitte versuchen Sie es erneut. Besteht das Problem weiter, kontaktieren Sie uns.</p>
 }
 <div class="stack">

@@ -85,11 +85,11 @@
                         {
                             <span class="chip">@(Model.Clients.Find(role.ClientId)?.Kurz ?? role.ClientId) <b>@role.Rolle</b></span>
                         }
-                        @if (!row.IsIdAdmin && row.Rollen.Count == 0) { <span class="chip chip--muted">— keine Rolle</span> }
+                        @if (!row.IsIdAdmin && row.Rollen.Count == 0) { <span class="chip chip--muted">Keine Rolle</span> }
                     </div>
                 </td>
-                <td data-label="2FA">@if (u.TwoFactorEnabled) { <span class="badge badge--ok">Aktiv</span> } else { <span class="muted">—</span> }</td>
-                <td data-label="Letzte Anmeldung">@(u.LastLoginAt is { } t ? Zeit.Relativ(t) : "—")</td>
+                <td data-label="2FA">@if (u.TwoFactorEnabled) { <span class="badge badge--ok">Aktiv</span> } else { <span class="muted">Aus</span> }</td>
+                <td data-label="Letzte Anmeldung">@(u.LastLoginAt is { } t ? Zeit.Relativ(t) : "Nie")</td>
                 <td data-label="Status">
                     @if (row.Gesperrt) { <span class="badge badge--err">Gesperrt</span> }
                     else if (!u.EmailConfirmed) { <span class="badge badge--gold">Eingeladen</span> }

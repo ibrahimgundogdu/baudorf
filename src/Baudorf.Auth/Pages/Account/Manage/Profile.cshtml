@@ -1,12 +1,12 @@
 @page
 @model Baudorf.Auth.Pages.Account.Manage.ProfileModel
 @{
-    ViewData["Title"] = "Profil bearbeiten";
+    ViewData["Title"] = "Profil Bearbeiten";
     string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
 }
 <header class="page__head">
     <p class="overline"><a href="~/Account/Manage">Mein Baudorf ID</a></p>
-    <h1 class="title">Profil <em>bearbeiten</em></h1>
+    <h1 class="title">Profil <em>Bearbeiten</em></h1>
 </header>
 
 <section class="sec">

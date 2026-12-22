@@ -31,7 +31,7 @@
     <section class="sec" aria-labelledby="h-rollen">
         <div class="sec__head">
             <div>
-                <h2 class="sec__title" id="h-rollen">Rollen je Anwendung</h2>
+                <h2 class="sec__title" id="h-rollen">Rollen Je Anwendung</h2>
                 <p class="sec__desc">Rollen werden beim nächsten Token-Abruf übernommen (spätestens nach 30 Minuten). Rollen mit 2FA-Pflicht sind markiert.</p>
             </div>
         </div>
@@ -93,7 +93,7 @@
             <span class="sec__icon">@Icons.Phone</span>
             <div class="sec__text">
                 <p class="sec__label">Authenticator-App @if (u.TwoFactorEnabled) { <span class="badge badge--ok">Aktiv</span> } else { <span class="badge badge--muted">Nicht eingerichtet</span> }</p>
-                <p class="sec__desc">Bei verlorenem Telefon entfernen — das Konto richtet die App bei 2FA-Pflicht beim nächsten Zugriff neu ein.</p>
+                <p class="sec__desc">Bei verlorenem Telefon entfernen. Das Konto richtet die App bei 2FA-Pflicht beim nächsten Zugriff neu ein.</p>
             </div>
             @if (u.TwoFactorEnabled)
             {
@@ -107,7 +107,7 @@
             <span class="sec__icon">@Icons.Monitor</span>
             <div class="sec__text">
                 <p class="sec__label">Aktive Sitzungen</p>
-                <p class="sec__desc">@(Model.Sessions == 0 ? "Keine aktive Sitzung." : $"{Model.Sessions} aktive Sitzung(en) — Beenden meldet auch in baudorf.de, CRM und PropertyCare ab.")</p>
+                <p class="sec__desc">@(Model.Sessions == 0 ? "Keine aktive Sitzung." : $"{Model.Sessions} aktive Sitzung(en). Beenden meldet auch in baudorf.de, CRM und PropertyCare ab.")</p>
             </div>
             @if (Model.Sessions > 0)
             {
@@ -173,10 +173,10 @@
     {
         <section class="sec" aria-labelledby="h-del">
             <div class="sec__head">
-                <div><h2 class="sec__title" id="h-del">Konto löschen</h2>
+                <div><h2 class="sec__title" id="h-del">Konto Löschen</h2>
                     <p class="sec__desc">Entfernt das Konto, alle Rollen und Sitzungen endgültig. Daten in den Anwendungen (z. B. Merkliste) bleiben dort bestehen.</p></div>
                 <form method="post" asp-page-handler="Delete" data-confirm="Konto @u.AnzeigeName (@u.Email) endgültig löschen?">
-                    <button type="submit" class="linkbtn linkbtn--danger">Konto löschen</button>
+                    <button type="submit" class="linkbtn linkbtn--danger">Konto Löschen</button>
                 </form>
             </div>
         </section>

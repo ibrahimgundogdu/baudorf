@@ -41,14 +41,14 @@ public class AuthMailTemplates(IOptions<AuthSiteOptions> site)
             <p style="margin:0 0 20px">{intro}</p>
             <p style="margin:0 0 24px;font-size:34px;font-weight:300;letter-spacing:.18em;color:#181614">{digits}</p>
             <p style="margin:0 0 8px;color:#5C5550">Der Code ist {EmailLoginService.CodeLifetime.TotalMinutes:0} Minuten gültig und kann nur einmal verwendet werden.</p>
-            <p style="margin:0;color:#5C5550">Sie haben keinen Code angefordert? Dann können Sie diese E-Mail ignorieren —
-            ohne den Code ist keine Anmeldung möglich.</p>
+            <p style="margin:0;color:#5C5550">Sie haben keinen Code angefordert? Dann können Sie diese E-Mail ignorieren.
+            Ohne den Code ist keine Anmeldung möglich.</p>
             """);
     }
 
     public string NoAccount() => Wrap($"""
         <p style="margin:0 0 16px">Guten Tag,</p>
-        <p style="margin:0 0 20px">für diese E-Mail-Adresse wurde eine Anmeldung bei Baudorf ID angefordert —
+        <p style="margin:0 0 20px">für diese E-Mail-Adresse wurde eine Anmeldung bei Baudorf ID angefordert,
         es besteht jedoch noch kein Konto.</p>
         <p style="margin:0 0 28px"><a href="{S.BaseUrl.TrimEnd('/')}/Account/Register" style="display:inline-block;background:#181614;color:#FDFCFA;text-decoration:none;padding:14px 26px;border-radius:8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase">Konto anlegen</a></p>
         <p style="margin:0;color:#5C5550">Sie haben nichts angefordert? Dann können Sie diese E-Mail ignorieren.</p>
@@ -56,7 +56,7 @@ public class AuthMailTemplates(IOptions<AuthSiteOptions> site)
 
     public string Invite(string? vorname, string einladenderName) => Wrap($"""
         <p style="margin:0 0 16px">{(string.IsNullOrWhiteSpace(vorname) ? "Guten Tag," : $"Guten Tag {Enc(vorname)},")}</p>
-        <p style="margin:0 0 20px">{Enc(einladenderName)} hat für Sie einen Zugang bei Baudorf ID eingerichtet —
+        <p style="margin:0 0 20px">{Enc(einladenderName)} hat für Sie einen Zugang bei Baudorf ID eingerichtet:
         Ihr persönliches Konto für die Anwendungen der Baudorf Immobilien GmbH.</p>
         <p style="margin:0 0 28px"><a href="{S.BaseUrl.TrimEnd('/')}/Account/Login" style="display:inline-block;background:#181614;color:#FDFCFA;text-decoration:none;padding:14px 26px;border-radius:8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase">Jetzt anmelden</a></p>
         <p style="margin:0;color:#5C5550">Ein Passwort brauchen Sie nicht: Geben Sie einfach diese E-Mail-Adresse ein,

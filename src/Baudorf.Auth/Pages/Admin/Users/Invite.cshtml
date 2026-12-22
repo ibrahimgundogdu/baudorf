@@ -1,12 +1,12 @@
 @page
 @model Baudorf.Auth.Pages.Admin.Users.InviteModel
 @{
-    ViewData["Title"] = "Benutzer einladen";
+    ViewData["Title"] = "Benutzer Einladen";
     string Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage ?? "";
 }
 <header class="page__head">
     <p class="overline"><a asp-page="./Index">Benutzer &amp; Rollen</a></p>
-    <h1 class="title">Benutzer <em>einladen</em></h1>
+    <h1 class="title">Benutzer <em>Einladen</em></h1>
     <p class="lead">Das Konto wird ohne Passwort angelegt. Die eingeladene Person meldet sich mit ihrer E-Mail-Adresse und einem Code an.</p>
 </header>
 
@@ -33,7 +33,7 @@
     </section>
 
     <section class="sec">
-        <div class="sec__head"><div><h2 class="sec__title">Rollen je Anwendung</h2>
+        <div class="sec__head"><div><h2 class="sec__title">Rollen Je Anwendung</h2>
             <p class="sec__desc">Ohne Rolle erhält die Person nur Anwendungen mit Standardrolle (z. B. baudorf.de als Investor).</p></div></div>
         <div class="sec__body">
             <div class="rolegrid">

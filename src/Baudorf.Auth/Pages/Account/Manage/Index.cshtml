@@ -69,7 +69,7 @@
             <span class="sec__icon">@Icons.Mail</span>
             <div class="sec__text">
                 <div class="sec__label">Anmeldecode per E-Mail <span class="badge badge--ok">Aktiv</span></div>
-                <div class="sec__meta">Kein Passwort nötig — bei jeder Anmeldung erhalten Sie einen Einmal-Code.</div>
+                <div class="sec__meta">Kein Passwort nötig: Bei jeder Anmeldung erhalten Sie einen Einmal-Code.</div>
             </div>
         </div>
         <div class="sec__row">
@@ -113,7 +113,7 @@
                             <span class="badge badge--err">Nur noch @Model.RecoveryCodesLeft</span>
                         }
                     </div>
-                    <div class="sec__meta">@Model.RecoveryCodesLeft von 10 Codes verfügbar — für den Fall, dass Ihr Telefon verloren geht.</div>
+                    <div class="sec__meta">@Model.RecoveryCodesLeft von 10 Codes verfügbar, für den Fall, dass Ihr Telefon verloren geht.</div>
                 </div>
                 <form method="post" asp-page="./RecoveryCodes"
                       data-confirm="Neue Codes erzeugen? Die bisherigen Codes werden dabei ungültig.">
@@ -182,7 +182,7 @@
                         }
                         else if (app.RequiresRole)
                         {
-                            @:Kein Zugriff — Freischaltung durch einen Administrator nötig
+                            @:Kein Zugriff. Freischaltung durch einen Administrator nötig
                         }
                         else
                         {
@@ -201,10 +201,10 @@
     <section class="sec" aria-labelledby="sec-delete">
         <div class="sec__head">
             <div>
-                <h2 class="sec__title" id="sec-delete">Konto löschen</h2>
+                <h2 class="sec__title" id="sec-delete">Konto Löschen</h2>
                 <p class="sec__desc">Ihr Baudorf-ID-Konto und alle Rollen werden endgültig entfernt (Art. 17 DSGVO).</p>
             </div>
-            <a class="linkbtn linkbtn--danger" asp-page="./Delete">Konto löschen</a>
+            <a class="linkbtn linkbtn--danger" asp-page="./Delete">Konto Löschen</a>
         </div>
     </section>
 </div>

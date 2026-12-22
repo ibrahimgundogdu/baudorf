@@ -41,7 +41,8 @@
   document.querySelectorAll('[data-countdown]').forEach(function (btn) {
     var left = parseInt(btn.getAttribute('data-countdown'), 10) || 0;
     var label = btn.textContent;
-    var note = document.querySelector(btn.getAttribute('data-countdown-target') || '');
+    var target = btn.getAttribute('data-countdown-target');
+    var note = target ? document.querySelector(target) : null;
     function tick() {
       if (left <= 0) { btn.disabled = false; btn.textContent = label; if (note) note.textContent = ''; return; }
       btn.disabled = true;

@@ -1,14 +1,14 @@
 @page
 @model Baudorf.Auth.Pages.Account.Manage.EnableAuthenticatorModel
 @{
-    ViewData["Title"] = "Zwei-Faktor einrichten";
+    ViewData["Title"] = "Zwei-Faktor Einrichten";
 }
 <header class="page__head">
     <p class="overline"><a href="~/Account/Manage">Mein Baudorf ID</a></p>
     @if (Model.Pflicht)
     {
         <div class="alert alert--info" role="status">
-            Für Ihre Rolle ist ein zweiter Faktor vorgeschrieben. Bitte richten Sie jetzt Ihre Authenticator-App ein — es dauert etwa eine Minute.
+            Für Ihre Rolle ist ein zweiter Faktor vorgeschrieben. Bitte richten Sie jetzt Ihre Authenticator-App ein. Es dauert etwa eine Minute.
         </div>
     }
 </header>
@@ -18,7 +18,7 @@
     <input type="hidden" asp-for="Pflicht" />
 
     <div class="panel__head">
-        <h1>Zwei-Faktor <em>einrichten</em></h1>
+        <h1>Zwei-Faktor <em>Einrichten</em></h1>
     </div>
     <ol class="stepper">
         <li class="is-current"><span class="stepper__n">1</span> App verbinden</li>
@@ -31,7 +31,7 @@
         <div class="form form--flush">
             <ol class="steps">
                 <li><b>1.</b> Öffnen Sie Google Authenticator, Microsoft Authenticator oder 1Password.</li>
-                <li><b>2.</b> Scannen Sie den QR-Code — oder geben Sie den Schlüssel manuell ein:</li>
+                <li><b>2.</b> Scannen Sie den QR-Code oder geben Sie den Schlüssel manuell ein:</li>
             </ol>
             <div class="keybox">
                 <span id="sharedkey" data-value="@Model.SharedKey.Replace(" ", "")">@Model.SharedKey</span>

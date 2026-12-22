@@ -41,7 +41,7 @@ public class RecoveryModel(
             var left = await userManager.CountRecoveryCodesAsync(user);
             logger.LogWarning("Anmeldung mit Wiederherstellungscode: {UserId} ({Left} übrig)", user.Id, left);
             TempData["Status"] = left <= 3
-                ? $"Sie haben sich mit einem Wiederherstellungscode angemeldet. Nur noch {left} Codes übrig — bitte neue erzeugen."
+                ? $"Sie haben sich mit einem Wiederherstellungscode angemeldet. Nur noch {left} Codes übrig. Bitte erzeugen Sie neue."
                 : "Sie haben sich mit einem Wiederherstellungscode angemeldet. Dieser Code ist nun verbraucht.";
             return LocalRedirect(!string.IsNullOrEmpty(ReturnUrl) && Url.IsLocalUrl(ReturnUrl)
                 ? ReturnUrl : Url.Content("~/Account/Manage"));

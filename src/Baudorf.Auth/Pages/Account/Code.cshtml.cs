@@ -23,10 +23,16 @@ public class CodeModel(
     public string? Error { get; set; }
     public string? Info { get; set; }
 
+    // Meldungen nach "Code erneut senden" (Post/Redirect/Get — F5 sendet nichts erneut).
+    [TempData] public string? ResendError { get; set; }
+    [TempData] public string? ResendInfo { get; set; }
+
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
         var state = challengeCookie.Get(HttpContext);
         if (state is null) return RedirectToPage("./Login", new { returnUrl = ReturnUrl });
+        Error = ResendError;
+        Info = ResendInfo;
         await LoadAsync(state, ct);
         return Page();
     }
@@ -93,21 +99,20 @@ public class CodeModel(
             case StartStatus.Sent:
                 state = state with { ChallengeId = result.ChallengeId };
                 challengeCookie.Set(HttpContext, state);
-                Info = "Wir haben Ihnen einen neuen Code gesendet.";
+                ResendInfo = "Wir haben Ihnen einen neuen Code gesendet.";
                 break;
             case StartStatus.TooSoon:
-                Error = $"Bitte warten Sie noch {result.WaitSeconds} Sekunden.";
+                ResendError = $"Bitte warten Sie noch {result.WaitSeconds} Sekunden.";
                 break;
             case StartStatus.Throttled:
-                Error = "Zu viele Code-Anforderungen. Bitte versuchen Sie es in einigen Minuten erneut.";
+                ResendError = "Zu viele Code-Anforderungen. Bitte versuchen Sie es in einigen Minuten erneut.";
                 break;
             default:
-                Error = "Der Code konnte nicht versendet werden. Bitte versuchen Sie es später erneut.";
+                ResendError = "Der Code konnte nicht versendet werden. Bitte versuchen Sie es später erneut.";
                 break;
         }
 
-        await LoadAsync(state, ct);
-        return Page();
+        return RedirectToPage("./Code", new { returnUrl = ReturnUrl });
     }
 
     private async Task LoadAsync(LoginChallengeState state, CancellationToken ct)

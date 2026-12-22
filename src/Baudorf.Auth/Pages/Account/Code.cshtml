@@ -1,7 +1,7 @@
 @page
 @model Baudorf.Auth.Pages.Account.CodeModel
 @{
-    ViewData["Title"] = "Code eingeben";
+    ViewData["Title"] = "Code Eingeben";
     ViewData["BackText"] = "← Andere E-Mail";
     ViewData["BackUrl"] = Url.Page("./Login", new { returnUrl = Model.ReturnUrl });
 }
@@ -14,7 +14,7 @@
     Er ist @EmailLoginService.CodeLifetime.TotalMinutes.ToString("0") Minuten gültig.
 </p>
 
-<form method="post" class="form" novalidate>
+<form method="post" asp-page="./Code" class="form" novalidate>
     <input type="hidden" asp-for="ReturnUrl" />
 
     @if (Model.Error is not null)

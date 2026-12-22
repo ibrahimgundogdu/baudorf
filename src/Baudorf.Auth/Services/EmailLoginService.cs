@@ -84,7 +84,7 @@ public class EmailLoginService(
             if (user is not null)
             {
                 if (await userManager.IsLockedOutAsync(user))
-                    logger.LogWarning("Code-Anforderung für gesperrtes Konto {UserId} — kein Versand.", user.Id);
+                    logger.LogWarning("Code-Anforderung für gesperrtes Konto {UserId}, kein Versand.", user.Id);
                 else
                     await email.SendAsync(address, $"{code} ist Ihr Baudorf-ID-Code",
                         mails.LoginCode(code, user.Vorname, isRegistration: false), ct);

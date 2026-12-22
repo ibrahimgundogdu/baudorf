@@ -1,19 +1,19 @@
 @page
 @model Baudorf.Auth.Pages.Account.Manage.AuthenticatorModel
 @{
-    ViewData["Title"] = Model.IsDisable ? "Authenticator deaktivieren" : "Authenticator neu einrichten";
+    ViewData["Title"] = Model.IsDisable ? "Authenticator Deaktivieren" : "Authenticator Neu Einrichten";
 }
 <header class="page__head">
     <p class="overline"><a href="~/Account/Manage">Mein Baudorf ID</a></p>
     @if (Model.IsDisable)
     {
-        <h1 class="title">Authenticator <em>deaktivieren</em></h1>
+        <h1 class="title">Authenticator <em>Deaktivieren</em></h1>
         <p class="lead">Danach genügt der E-Mail-Code zur Anmeldung. Wir empfehlen, die Zwei-Faktor-Authentifizierung aktiv zu lassen.</p>
     }
     else
     {
         <h1 class="title">Neues <em>Telefon?</em></h1>
-        <p class="lead">Bestätigen Sie mit dem aktuellen Code Ihrer App — oder mit einem Wiederherstellungscode. Danach verbinden Sie die neue App.</p>
+        <p class="lead">Bestätigen Sie mit dem aktuellen Code Ihrer App oder mit einem Wiederherstellungscode. Danach verbinden Sie die neue App.</p>
     }
 </header>
 
