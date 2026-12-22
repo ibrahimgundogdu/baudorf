@@ -2,9 +2,13 @@
 @using Baudorf.Shared.Security
 @inject IOptions<AuthSiteOptions> Site
 @inject IOptions<TurnstileOptions> Turnstile
+@inject IClientCatalog Clients
 @{
-    var backText = ViewData["BackText"] as string ?? "← baudorf.de";
-    var backUrl = ViewData["BackUrl"] as string ?? Site.Value.HomeUrl;
+    // Standard-Rücklink: zur Anwendung, von der die Anmeldung kam (returnUrl → client_id), sonst baudorf.de.
+    var herkunft = Clients.FromReturnUrl(Context.Request.Query["returnUrl"].ToString());
+    var herkunftUrl = herkunft?.Url is { } u && Uri.TryCreate(u, UriKind.Absolute, out var hu) ? hu : null;
+    var backText = ViewData["BackText"] as string ?? (herkunftUrl is not null ? "← " + herkunftUrl.Host : "← baudorf.de");
+    var backUrl = ViewData["BackUrl"] as string ?? herkunftUrl?.GetLeftPart(UriPartial.Authority) ?? Site.Value.HomeUrl;
     var useTurnstile = ViewData["Turnstile"] is true && Turnstile.Value.Enabled;
 }
 <!doctype html>
