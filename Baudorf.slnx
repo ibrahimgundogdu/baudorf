@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Baudorf.Auth/Baudorf.Auth.csproj" />
+    <Project Path="src/Baudorf.Shared/Baudorf.Shared.csproj" />
     <Project Path="src/Baudorf.Web/Baudorf.Web.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,51 @@
+@page
+@model Baudorf.Auth.Pages.Account.CodeModel
+@{
+    ViewData["Title"] = "Code eingeben";
+    ViewData["BackText"] = "← Andere E-Mail";
+    ViewData["BackUrl"] = Url.Page("./Login", new { returnUrl = Model.ReturnUrl });
+}
+
+<div class="icon-badge">@Icons.Mail</div>
+<p class="overline">@(Model.IsRegistration ? "E-Mail bestätigen" : "Anmeldecode")</p>
+<h1 class="title">Prüfen Sie <em>Ihr Postfach.</em></h1>
+<p class="lead">
+    Wir haben einen 6-stelligen Code an <strong>@Model.MaskedEmail</strong> gesendet.
+    Er ist @EmailLoginService.CodeLifetime.TotalMinutes.ToString("0") Minuten gültig.
+</p>
+
+<form method="post" class="form" novalidate>
+    <input type="hidden" asp-for="ReturnUrl" />
+
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert--error" role="alert">@Model.Error</div>
+    }
+    @if (Model.Info is not null)
+    {
+        <div class="alert alert--ok" role="status">@Model.Info</div>
+    }
+
+    <div class="field">
+        <label class="label" for="code">Code aus der E-Mail</label>
+        <div class="otp @(Model.Error is null ? null : "is-invalid")" data-otp data-autosubmit>
+            <input class="input" id="code" name="Code" type="text" inputmode="numeric" pattern="[0-9]*"
+                   autocomplete="one-time-code" maxlength="6" required autofocus
+                   aria-invalid="@(Model.Error is null ? "false" : "true")" />
+        </div>
+    </div>
+
+    <label class="check">
+        <input type="checkbox" asp-for="RememberMe" />
+        <span>Angemeldet bleiben (14 Tage)</span>
+    </label>
+
+    <button type="submit" class="btn btn--primary btn--block">Bestätigen</button>
+</form>
+
+<hr class="divider" />
+<form method="post" asp-page-handler="Resend" class="alt">
+    <input type="hidden" asp-for="ReturnUrl" />
+    Keine E-Mail erhalten? Prüfen Sie auch den Spam-Ordner.
+    <br /><button type="submit" class="linkbtn" data-countdown="@Model.ResendWait">Code erneut senden</button>
+</form>

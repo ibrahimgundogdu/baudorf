@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Baudorf ID — zentraler Anmeldedienst (OpenID Connect) unter auth.baudorf.de.
+       Clients: baudorf.de, baudorf-propertycare.de, crm.baudorf.de. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageReference Include="OpenIddict.AspNetCore" Version="7.10.1" />
+    <PackageReference Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
+    <!-- transitiv über OpenIddict; explizit gepinnt wegen CVE-2026-128145 (<= 10.0.15). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Baudorf.Shared\Baudorf.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

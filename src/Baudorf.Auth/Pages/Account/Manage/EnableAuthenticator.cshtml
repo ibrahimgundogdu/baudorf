@@ -1,0 +1,65 @@
+@page
+@model Baudorf.Auth.Pages.Account.Manage.EnableAuthenticatorModel
+@{
+    ViewData["Title"] = "Zwei-Faktor einrichten";
+}
+<header class="page__head">
+    <p class="overline"><a href="~/Account/Manage">Mein Baudorf ID</a></p>
+    @if (Model.Pflicht)
+    {
+        <div class="alert alert--info" role="status">
+            Für Ihre Rolle ist ein zweiter Faktor vorgeschrieben. Bitte richten Sie jetzt Ihre Authenticator-App ein — es dauert etwa eine Minute.
+        </div>
+    }
+</header>
+
+<form method="post" class="panel" novalidate>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <input type="hidden" asp-for="Pflicht" />
+
+    <div class="panel__head">
+        <h1>Zwei-Faktor <em>einrichten</em></h1>
+    </div>
+    <ol class="stepper">
+        <li class="is-current"><span class="stepper__n">1</span> App verbinden</li>
+        <li class="is-current"><span class="stepper__n">2</span> Code bestätigen</li>
+        <li><span class="stepper__n">3</span> Codes sichern</li>
+    </ol>
+
+    <div class="panel__body">
+        <div class="qr" role="img" aria-label="QR-Code zum Scannen mit der Authenticator-App">@Html.Raw(Model.QrSvg)</div>
+        <div class="form form--flush">
+            <ol class="steps">
+                <li><b>1.</b> Öffnen Sie Google Authenticator, Microsoft Authenticator oder 1Password.</li>
+                <li><b>2.</b> Scannen Sie den QR-Code — oder geben Sie den Schlüssel manuell ein:</li>
+            </ol>
+            <div class="keybox">
+                <span id="sharedkey" data-value="@Model.SharedKey.Replace(" ", "")">@Model.SharedKey</span>
+                <button type="button" class="linkbtn" data-copy="#sharedkey">Kopieren</button>
+            </div>
+
+            @if (Model.Error is not null)
+            {
+                <div class="alert alert--error" role="alert">@Model.Error</div>
+            }
+            <div class="field">
+                <label class="label" for="code"><b>3.</b> Code aus der App eingeben</label>
+                <div class="otp @(Model.Error is null ? null : "is-invalid")" data-otp>
+                    <input class="input" id="code" name="Code" type="text" inputmode="numeric" pattern="[0-9]*"
+                           autocomplete="one-time-code" maxlength="6" required />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel__foot">
+        <span class="small">Schritt 1–2 von 3</span>
+        <div class="actions">
+            @if (!Model.Pflicht)
+            {
+                <a class="btn btn--secondary btn--sm" href="~/Account/Manage">Abbrechen</a>
+            }
+            <button type="submit" class="btn btn--primary btn--sm">Bestätigen</button>
+        </div>
+    </div>
+</form>

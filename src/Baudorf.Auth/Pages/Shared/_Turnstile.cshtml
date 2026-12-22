@@ -1,0 +1,9 @@
+@using Microsoft.Extensions.Options
+@using Baudorf.Shared.Security
+@inject IOptions<TurnstileOptions> Turnstile
+@if (Turnstile.Value.Enabled)
+{
+    @* Unsichtbar, solange Cloudflare den Besucher als Mensch einstuft; sonst erscheint die Prüfung hier. *@
+    <div class="cf-turnstile" data-sitekey="@Turnstile.Value.SiteKey" data-theme="light"
+         data-appearance="interaction-only" data-language="de"></div>
+}

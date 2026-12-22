@@ -1,0 +1,62 @@
+@using Microsoft.Extensions.Options
+@using Baudorf.Shared.Security
+@inject IOptions<AuthSiteOptions> Site
+@inject IOptions<TurnstileOptions> Turnstile
+@{
+    var backText = ViewData["BackText"] as string ?? "← baudorf.de";
+    var backUrl = ViewData["BackUrl"] as string ?? Site.Value.HomeUrl;
+    var useTurnstile = ViewData["Turnstile"] is true && Turnstile.Value.Enabled;
+}
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#F5F2EC" />
+    <title>@ViewData["Title"] · Baudorf ID</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="~/img/brand/favicon-32.png" />
+    <link rel="apple-touch-icon" href="~/img/brand/favicon-180.png" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    @if (useTurnstile)
+    {
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    }
+</head>
+<body>
+    <div class="split">
+        <main class="split__main" id="main">
+            <header class="brandbar">
+                <a class="lockup" href="~/" aria-label="Baudorf ID – Startseite">
+                    <img src="~/img/brand/baudorf-wordmark-ink.png" alt="Baudorf Immobilien GmbH" width="110" height="44" />
+                    <span class="lockup__sep" aria-hidden="true"></span>
+                    <span class="lockup__id">ID</span>
+                </a>
+                <a class="backlink" href="@backUrl">@backText</a>
+            </header>
+
+            <div class="split__body">
+                @RenderBody()
+            </div>
+
+            <footer class="foot">
+                <span>© @DateTime.UtcNow.Year Baudorf Immobilien GmbH</span>
+                <nav aria-label="Rechtliches">
+                    <a href="@Site.Value.ImpressumUrl">Impressum</a>
+                    <a href="@Site.Value.DatenschutzUrl">Datenschutz</a>
+                </nav>
+            </footer>
+        </main>
+
+        <aside class="split__visual" aria-hidden="true">
+            <span class="visual__chip">Geschützter Bereich · TLS</span>
+            <div class="visual__caption">
+                <img class="visual__emblem" src="~/img/brand/baudorf-emblem-gold.png" alt="" width="48" height="48" />
+                <p class="visual__quote">Diskret.<br /><em>Exklusiv.</em><br />Direkt.</p>
+                <p class="visual__meta">Off-Market-Immobilien · Velbert, NRW</p>
+            </div>
+        </aside>
+    </div>
+    <script src="~/js/auth.js" asp-append-version="true" defer></script>
+</body>
+</html>

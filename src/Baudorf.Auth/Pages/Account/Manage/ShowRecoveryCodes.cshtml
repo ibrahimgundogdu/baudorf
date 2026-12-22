@@ -1,0 +1,29 @@
+@page
+@model Baudorf.Auth.Pages.Account.Manage.ShowRecoveryCodesModel
+@{
+    ViewData["Title"] = "Wiederherstellungscodes";
+}
+<div class="panel">
+    <div class="panel__head">
+        <h1>Codes <em>sichern</em></h1>
+    </div>
+    <ol class="stepper">
+        <li class="is-done"><span class="stepper__n">✓</span> App verbunden</li>
+        <li class="is-done"><span class="stepper__n">✓</span> Code bestätigt</li>
+        <li class="is-current"><span class="stepper__n">3</span> Codes sichern</li>
+    </ol>
+    <div class="panel__body panel__body--single">
+        <div class="alert alert--ok" role="status">Die Zwei-Faktor-Authentifizierung ist aktiv.</div>
+        <p class="lead">Bewahren Sie diese Codes sicher auf (z. B. ausgedruckt oder im Passwort-Manager). Wenn Sie keinen Zugriff auf Ihr Telefon haben, meldet Sie jeder Code <strong>einmal</strong> an. Sie werden nur jetzt angezeigt.</p>
+        <ul class="codes" id="codes" data-value="@string.Join("\n", Model.Codes)">
+            @foreach (var c in Model.Codes)
+            {
+                <li>@c</li>
+            }
+        </ul>
+    </div>
+    <div class="panel__foot">
+        <button type="button" class="btn btn--secondary btn--sm" data-copy="#codes">Alle kopieren</button>
+        <a class="btn btn--primary btn--sm" href="@Model.ContinueUrl">Fertig</a>
+    </div>
+</div>

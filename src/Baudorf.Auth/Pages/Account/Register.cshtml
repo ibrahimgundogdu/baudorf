@@ -1,0 +1,59 @@
+@page
+@model Baudorf.Auth.Pages.Account.RegisterModel
+@inject Microsoft.Extensions.Options.IOptions<AuthSiteOptions> Site
+@{
+    ViewData["Title"] = "Konto anlegen";
+    ViewData["Turnstile"] = true;
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+
+<p class="overline">Konto anlegen</p>
+<h1 class="title">Exklusiver <em>Zugang.</em></h1>
+<p class="lead">Ohne Passwort: Sie bestätigen Ihre E-Mail-Adresse mit einem Code. Off-Market-Objekte sehen Sie nach Prüfung und Freigabe durch unser Team.</p>
+
+<form method="post" class="form" novalidate>
+    <input type="hidden" asp-for="ReturnUrl" />
+
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert--error" role="alert">@Model.Error</div>
+    }
+
+    <div class="row-2">
+        <div class="field">
+            <label class="label" asp-for="Input.Vorname">Vorname</label>
+            <input class="input" asp-for="Input.Vorname" autocomplete="given-name" autofocus
+                   aria-invalid="@(Err("Input.Vorname") is null ? "false" : "true")" />
+            <span class="field__error">@Err("Input.Vorname")</span>
+        </div>
+        <div class="field">
+            <label class="label" asp-for="Input.Nachname">Nachname</label>
+            <input class="input" asp-for="Input.Nachname" autocomplete="family-name"
+                   aria-invalid="@(Err("Input.Nachname") is null ? "false" : "true")" />
+            <span class="field__error">@Err("Input.Nachname")</span>
+        </div>
+    </div>
+
+    <div class="field">
+        <label class="label" asp-for="Input.Email">E-Mail-Adresse</label>
+        <input class="input" asp-for="Input.Email" type="email" autocomplete="email" inputmode="email"
+               autocapitalize="none" spellcheck="false" placeholder="name@beispiel.de"
+               aria-invalid="@(Err("Input.Email") is null ? "false" : "true")" />
+        <span class="field__error">@Err("Input.Email")</span>
+    </div>
+
+    <div class="field">
+        <label class="check">
+            <input type="checkbox" asp-for="Input.Datenschutz" />
+            <span>Ich habe die <a href="@Site.Value.DatenschutzUrl" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Daten zu.</span>
+        </label>
+        <span class="field__error">@Err("Input.Datenschutz")</span>
+    </div>
+
+    <partial name="_Turnstile" />
+
+    <button type="submit" class="btn btn--primary btn--block">Bestätigungscode senden</button>
+</form>
+
+<hr class="divider" />
+<p class="alt">Bereits registriert?<a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Anmelden →</a></p>

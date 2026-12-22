@@ -1,0 +1,43 @@
+@page
+@model Baudorf.Auth.Pages.Account.Manage.DeleteModel
+@{
+    ViewData["Title"] = "Konto löschen";
+}
+<header class="page__head">
+    <p class="overline"><a href="~/Account/Manage">Mein Baudorf ID</a></p>
+    <h1 class="title">Konto <em>löschen</em></h1>
+    <p class="lead">Ihr Baudorf-ID-Konto, alle Rollen und Sitzungen werden endgültig entfernt. Sie verlieren den Zugang zu allen Baudorf-Anwendungen — auf baudorf.de z. B. Ihre Merkliste und Ihre Off-Market-Freigabe. Dies kann nicht rückgängig gemacht werden.</p>
+</header>
+
+<section class="sec">
+    @if (Model.LastAdmin)
+    {
+        <div class="sec__body">
+            <div class="alert alert--error" role="alert">Sie sind der einzige ID-Administrator. Bitte ernennen Sie zuerst einen weiteren Administrator.</div>
+        </div>
+    }
+    else
+    {
+        <form method="post" class="sec__body form" novalidate>
+            @if (Model.Error is not null)
+            {
+                <div class="alert alert--error" role="alert">@Model.Error</div>
+            }
+            <div class="field">
+                <label class="label" asp-for="ConfirmEmail">Zur Bestätigung Ihre E-Mail-Adresse</label>
+                <input class="input" asp-for="ConfirmEmail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" />
+            </div>
+            @if (Model.NeedsCode)
+            {
+                <div class="field">
+                    <label class="label" asp-for="Code">Code aus der Authenticator-App</label>
+                    <input class="input" asp-for="Code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+                </div>
+            }
+            <div class="actions">
+                <button type="submit" class="btn btn--danger btn--sm">Endgültig löschen</button>
+                <a class="btn btn--secondary btn--sm" href="~/Account/Manage">Abbrechen</a>
+            </div>
+        </form>
+    }
+</section>

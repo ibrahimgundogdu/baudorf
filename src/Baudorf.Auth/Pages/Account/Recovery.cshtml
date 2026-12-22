@@ -1,0 +1,34 @@
+@page
+@model Baudorf.Auth.Pages.Account.RecoveryModel
+@inject Microsoft.Extensions.Options.IOptions<AuthSiteOptions> Site
+@{
+    ViewData["Title"] = "Wiederherstellungscode";
+    ViewData["BackText"] = "← Zurück";
+    ViewData["BackUrl"] = Url.Page("./Authenticator", new { returnUrl = Model.ReturnUrl, rememberMe = Model.RememberMe });
+}
+
+<div class="icon-badge">@Icons.Shield</div>
+<p class="overline">Wiederherstellung</p>
+<h1 class="title">Ohne App <em>anmelden.</em></h1>
+<p class="lead">Geben Sie einen der Wiederherstellungscodes ein, die Sie bei der Einrichtung gespeichert haben. Jeder Code funktioniert nur einmal.</p>
+
+<form method="post" class="form" novalidate>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <input type="hidden" asp-for="RememberMe" />
+
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert--error" role="alert">@Model.Error</div>
+    }
+
+    <div class="field">
+        <label class="label" asp-for="Code">Wiederherstellungscode</label>
+        <input class="input" asp-for="Code" autocomplete="off" autocapitalize="none" spellcheck="false"
+               placeholder="z. B. 7XK2D-9QW4M" autofocus />
+    </div>
+
+    <button type="submit" class="btn btn--primary btn--block">Anmelden</button>
+</form>
+
+<hr class="divider" />
+<p class="alt">Auch keine Codes mehr?<a href="mailto:@(Site.Value.SupportEmail)?subject=Baudorf%20ID%20%E2%80%93%20Zugang%20wiederherstellen">Kontakt aufnehmen</a></p>

@@ -1,0 +1,31 @@
+@page
+@model Baudorf.Auth.Pages.Account.Manage.ProfileModel
+@{
+    ViewData["Title"] = "Profil bearbeiten";
+    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+<header class="page__head">
+    <p class="overline"><a href="~/Account/Manage">Mein Baudorf ID</a></p>
+    <h1 class="title">Profil <em>bearbeiten</em></h1>
+</header>
+
+<section class="sec">
+    <form method="post" class="sec__body form" novalidate>
+        <div class="row-2">
+            <div class="field">
+                <label class="label" asp-for="Input.Vorname">Vorname</label>
+                <input class="input" asp-for="Input.Vorname" autocomplete="given-name" />
+                <span class="field__error">@Err("Input.Vorname")</span>
+            </div>
+            <div class="field">
+                <label class="label" asp-for="Input.Nachname">Nachname</label>
+                <input class="input" asp-for="Input.Nachname" autocomplete="family-name" />
+                <span class="field__error">@Err("Input.Nachname")</span>
+            </div>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn--primary btn--sm">Speichern</button>
+            <a class="btn btn--secondary btn--sm" href="~/Account/Manage">Abbrechen</a>
+        </div>
+    </form>
+</section>

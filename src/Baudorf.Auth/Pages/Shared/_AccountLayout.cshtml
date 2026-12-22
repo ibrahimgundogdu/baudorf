@@ -1,0 +1,52 @@
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.Options
+@inject UserManager<BaudorfUser> Users
+@inject IOptions<AuthSiteOptions> Site
+@{
+    var me = await Users.GetUserAsync(User);
+    var initials = me is null ? "?" : string.Concat(new[] { me.Vorname, me.Nachname }
+        .Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => char.ToUpperInvariant(s![0])));
+    if (string.IsNullOrEmpty(initials) && me?.Email is { Length: > 0 } em) initials = char.ToUpperInvariant(em[0]).ToString();
+    var isIdAdmin = User.IsInRole(AuthRoles.IdAdmin);
+    var section = ViewData["Nav"] as string ?? "konto";
+}
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] · Baudorf ID</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="~/img/brand/favicon-32.png" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar">
+        <a class="lockup" href="~/Account/Manage" aria-label="Baudorf ID – Konto">
+            <img src="~/img/brand/baudorf-wordmark-ink.png" alt="Baudorf Immobilien GmbH" width="100" height="40" />
+            <span class="lockup__sep" aria-hidden="true"></span>
+            <span class="lockup__id">ID</span>
+        </a>
+        <div class="usermenu">
+            <nav class="topnav" aria-label="Hauptnavigation">
+                <a href="~/Account/Manage" aria-current="@(section == "konto" ? "page" : null)">Konto</a>
+                @if (isIdAdmin)
+                {
+                    <a href="~/Admin/Users" aria-current="@(section == "admin" ? "page" : null)">Benutzer</a>
+                }
+                <form method="post" action="~/Account/Logout">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="linkbtn">Abmelden</button>
+                </form>
+            </nav>
+            <span class="avatar" aria-hidden="true">@initials</span>
+            <span class="usermenu__name">@me?.AnzeigeName</span>
+        </div>
+    </header>
+
+    <main class="page @(ViewData["Wide"] is true ? "page--wide" : null)" id="main">
+        @RenderBody()
+    </main>
+    <script src="~/js/auth.js" asp-append-version="true" defer></script>
+</body>
+</html>

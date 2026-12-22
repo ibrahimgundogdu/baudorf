@@ -1,0 +1,28 @@
+@page
+@model Baudorf.Auth.Pages.Account.AccessDeniedModel
+@inject Microsoft.Extensions.Options.IOptions<AuthSiteOptions> Site
+@{
+    ViewData["Title"] = "Kein Zugriff";
+    ViewData["BackText"] = "← Zum Konto";
+    ViewData["BackUrl"] = Url.Content("~/Account/Manage");
+}
+<div class="icon-badge icon-badge--muted">@Icons.Lock</div>
+<p class="overline">Kein Zugriff</p>
+<h1 class="title">Für @Model.App noch <em>nicht freigeschaltet.</em></h1>
+<p class="lead">Ihr Baudorf-ID-Konto ist aktiv, hat aber keine Berechtigung für diese Anwendung. Ein Administrator kann Ihnen eine Rolle zuweisen.</p>
+
+@if (Model.Email is not null)
+{
+    <div class="identity-card">
+        <span class="label">Angemeldet als</span>
+        <strong>@Model.Email</strong>
+    </div>
+}
+
+<div class="stack">
+    <a class="btn btn--primary btn--block" href="mailto:@(Site.Value.SupportEmail)?subject=Zugriff%20auf%20@Uri.EscapeDataString(Model.App)">Zugriff anfragen</a>
+    <form method="post" asp-page="./Logout">
+        <input type="hidden" name="next" value="@Url.Page("./Login")" />
+        <button type="submit" class="btn btn--secondary btn--block">Mit anderem Konto anmelden</button>
+    </form>
+</div>

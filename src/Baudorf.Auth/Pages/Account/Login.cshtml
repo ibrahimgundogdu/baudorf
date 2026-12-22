@@ -1,0 +1,41 @@
+@page
+@model Baudorf.Auth.Pages.Account.LoginModel
+@inject IClientCatalog Clients
+@{
+    ViewData["Title"] = "Anmelden";
+    ViewData["Turnstile"] = true;
+    var target = Clients.FromReturnUrl(Model.ReturnUrl);
+    var emailError = ViewData.ModelState["Email"]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+
+<p class="overline">Baudorf ID</p>
+<h1 class="title">Willkommen <em>zurück.</em></h1>
+<p class="lead">
+    @if (target is not null) { <text>Melden Sie sich an, um zu <strong>@target.DisplayName</strong> fortzufahren.</text> }
+    else { <text>Ihr persönlicher Zugang zu Baudorf.</text> }
+    Wir senden Ihnen einen Anmeldecode per E-Mail — ganz ohne Passwort.
+</p>
+
+<form method="post" class="form" novalidate>
+    <input type="hidden" asp-for="ReturnUrl" />
+
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert--error" role="alert">@Model.Error</div>
+    }
+
+    <div class="field">
+        <label class="label" asp-for="Email">E-Mail-Adresse</label>
+        <input class="input" asp-for="Email" type="email" autocomplete="username email" inputmode="email"
+               autocapitalize="none" spellcheck="false" placeholder="name@beispiel.de" autofocus
+               aria-invalid="@(emailError is null ? "false" : "true")" aria-describedby="email-error" />
+        <span class="field__error" id="email-error">@emailError</span>
+    </div>
+
+    <partial name="_Turnstile" />
+
+    <button type="submit" class="btn btn--primary btn--block">Code senden</button>
+</form>
+
+<hr class="divider" />
+<p class="alt">Noch keinen Zugang?<a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Konto anlegen →</a></p>
