@@ -18,72 +18,10 @@ public static class DbSeeder
             if (!await roleMgr.RoleExistsAsync(role))
                 await roleMgr.CreateAsync(new IdentityRole(role));
 
-        var cfg = sp.GetRequiredService<IConfiguration>();
-        var userMgr = sp.GetRequiredService<UserManager<ApplicationUser>>();
-        var logger = sp.GetRequiredService<ILogger<ApplicationDbContext>>();
-
-        // Admin-Benutzer aus Konfiguration anlegen (kein Passwort im Quellcode).
-        // Bestehendes Konto? → Admin-Rolle sicherstellen (idempotent).
-        async Task SeedAdminAsync(string? email, string? pwd, string name)
-        {
-            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(pwd))
-            {
-                logger.LogWarning("Seed-Admin-Zugangsdaten fehlen ({Email}) — Konto wird nicht angelegt.", email ?? "—");
-                return;
-            }
-
-            var user = await userMgr.FindByEmailAsync(email);
-            if (user is null)
-            {
-                user = new ApplicationUser
-                {
-                    UserName = email,
-                    Email = email,
-                    EmailConfirmed = true,
-                    AnzeigeName = name,
-                    IstFreigegeben = true,
-                    FreigegebenAm = DateTimeOffset.UtcNow
-                };
-                var res = await userMgr.CreateAsync(user, pwd);
-                if (!res.Succeeded)
-                {
-                    logger.LogWarning("Admin {Email} konnte nicht angelegt werden: {Fehler}",
-                        email, string.Join("; ", res.Errors.Select(e => e.Description)));
-                    return;
-                }
-            }
-            if (!await userMgr.IsInRoleAsync(user, Roles.Admin))
-                await userMgr.AddToRoleAsync(user, Roles.Admin);
-        }
-
-        await SeedAdminAsync(cfg["Seed:AdminEmail"] ?? "andrea.krueger@baudorf.de", cfg["Seed:AdminPassword"], "Andrea Krüger");
-        await SeedAdminAsync(cfg["Seed:Admin2Email"], cfg["Seed:Admin2Password"], cfg["Seed:Admin2Name"] ?? "Administrator");
-
-        // E-Mail-Zwei-Faktor NUR aktiv, wenn BEIDES zutrifft:
-        //  1) SMTP ist konfiguriert (Email:Host) UND
-        //  2) es wurde bewusst freigeschaltet ("TwoFactor:Enabled": true).
-        // So sperrt allein das Einrichten von SMTP (z. B. fürs Kontaktformular) niemanden aus —
-        // 2FA wird erst scharfgeschaltet, wenn der Mailversand nachweislich funktioniert.
-        // Streng idempotent: nur ändern, wenn der Wert wirklich abweicht — sonst würde jeder
-        // Neustart den SecurityStamp wechseln und angemeldete Nutzer ausloggen.
-        var mailKonfiguriert = !string.IsNullOrWhiteSpace(cfg["Email:Host"])
-                            && cfg.GetValue("TwoFactor:Enabled", false);
-        var gesehen = new HashSet<string>();
-        foreach (var rolle in new[] { Roles.Admin, Roles.Redakteur })
-        {
-            foreach (var staff in await userMgr.GetUsersInRoleAsync(rolle))
-            {
-                if (!gesehen.Add(staff.Id)) continue; // Doppelrollen nicht zweimal anfassen
-
-                if (mailKonfiguriert && !staff.EmailConfirmed)
-                {
-                    staff.EmailConfirmed = true;
-                    await userMgr.UpdateAsync(staff);
-                }
-                if (await userMgr.GetTwoFactorEnabledAsync(staff) != mailKonfiguriert)
-                    await userMgr.SetTwoFactorEnabledAsync(staff, mailKonfiguriert);
-            }
-        }
+        // Konten und Rollen kommen aus Baudorf ID (siehe BaudorfIdSignIn). Lokale Passwörter
+        // aus der Zeit davor werden entfernt: eine Anmeldung damit ist nicht mehr möglich.
+        await db.Users.Where(u => u.PasswordHash != null)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.PasswordHash, (string?)null));
 
         await SeedTeamAsync(db);
         await SeedSettingsAsync(db);

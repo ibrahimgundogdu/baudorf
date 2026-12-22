@@ -69,7 +69,7 @@
                     <a asp-area="" asp-controller="Culture" asp-action="Set" asp-route-culture="en" asp-route-returnUrl="@langReturn" class="@(uiLang == "en" ? "is-active" : "")">EN</a>
                 </span>
                 <span class="bd-admin__user-name">@User.Identity?.Name</span>
-                <a class="bd-admin__konto" asp-area="Identity" asp-page="/Account/Manage/ChangePassword">@L["Konto & Sicherheit"]</a>
+                <a class="bd-admin__konto" href="@BaudorfId.Value.ManageUrl" target="_blank" rel="noopener">@L["Konto & Sicherheit"]</a>
                 <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
                     <button type="submit" class="bd-admin__logout">@L["Abmelden"]</button>
                 </form>

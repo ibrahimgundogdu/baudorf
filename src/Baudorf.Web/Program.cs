@@ -4,6 +4,7 @@ using Baudorf.Web.Data;
 using Baudorf.Web.Models;
 using Baudorf.Web.Models.Entities;
 using Baudorf.Web.Services;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -21,8 +22,9 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
-        options.SignIn.RequireConfirmedAccount = false; // TODO: prod'da e-posta doğrulama açılacak
-        options.Password.RequiredLength = 8;
+        // Anmeldung ausschließlich über Baudorf ID (E-Mail-Code + ggf. Authenticator);
+        // lokal gibt es keine Passwörter mehr.
+        options.SignIn.RequireConfirmedAccount = false;
         options.User.RequireUniqueEmail = true;
 
         // Brute-Force-Schutz: Konto nach 5 Fehlversuchen 15 Min. sperren.
@@ -33,8 +35,46 @@ builder.Services
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders()
     .AddErrorDescriber<GermanIdentityErrorDescriber>()
-    .AddClaimsPrincipalFactory<AdditionalUserClaimsPrincipalFactory>()
-    .AddDefaultUI();
+    .AddClaimsPrincipalFactory<AdditionalUserClaimsPrincipalFactory>();
+
+// --- Baudorf ID (OIDC, auth.baudorf.de) ---
+var baudorfIdSection = builder.Configuration.GetSection(BaudorfIdOptions.SectionName);
+builder.Services.Configure<BaudorfIdOptions>(baudorfIdSection);
+var baudorfId = baudorfIdSection.Get<BaudorfIdOptions>() ?? new BaudorfIdOptions();
+builder.Services.AddScoped<BaudorfIdSignIn>();
+builder.Services.AddAuthentication()
+    .AddOpenIdConnect(BaudorfIdOptions.Scheme, "Baudorf ID", o =>
+    {
+        o.Authority = baudorfId.Authority;
+        o.ClientId = baudorfId.ClientId;
+        o.ClientSecret = baudorfId.ClientSecret;
+        o.ResponseType = "code";
+        o.UsePkce = true;
+        o.Scope.Clear();
+        foreach (var scope in new[] { "openid", "profile", "email", "roles" }) o.Scope.Add(scope);
+        o.MapInboundClaims = false;
+        o.GetClaimsFromUserInfoEndpoint = false;
+        o.TokenValidationParameters.NameClaimType = "name";
+        o.TokenValidationParameters.RoleClaimType = "role";
+
+        // Nach der Anmeldung direkt das lokale Identity-Cookie setzen (siehe BaudorfIdSignIn).
+        o.SignInScheme = IdentityConstants.ApplicationScheme;
+        o.SignOutScheme = IdentityConstants.ApplicationScheme;
+        o.CallbackPath = "/signin-oidc";
+        o.SignedOutCallbackPath = "/signout-callback-oidc";
+        o.RemoteSignOutPath = "/signout-oidc"; // Front-Channel-Logout von Baudorf ID
+
+        o.Events.OnTokenValidated = ctx =>
+            ctx.HttpContext.RequestServices.GetRequiredService<BaudorfIdSignIn>().OnTokenValidatedAsync(ctx);
+        o.Events.OnRemoteFailure = ctx =>
+        {
+            ctx.HttpContext.RequestServices.GetRequiredService<ILogger<BaudorfIdOptions>>()
+                .LogWarning(ctx.Failure, "Anmeldung über Baudorf ID fehlgeschlagen.");
+            ctx.Response.Redirect("/Identity/Account/Login?fehler=true");
+            ctx.HandleResponse();
+            return Task.CompletedTask;
+        };
+    });
 
 // Login-Protokoll: bei jeder Anmeldung einen LoginEvent speichern.
 builder.Services.ConfigureApplicationCookie(options =>
@@ -62,7 +102,17 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 // SecurityStamp seltener prüfen (Standard 30 Min.) — verhindert schnelle Abmeldungen,
 // wenn sich am Konto etwas ändert. 12 Stunden ist für ein kleines Admin-Team ausreichend.
-builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromHours(12));
+builder.Services.Configure<SecurityStampValidatorOptions>(o =>
+{
+    o.ValidationInterval = TimeSpan.FromHours(12);
+    // Beim Erneuern des Cookies den Hinweis auf den zweiten Faktor (amr) aus Baudorf ID behalten.
+    o.OnRefreshingPrincipal = ctx =>
+    {
+        if (ctx.NewPrincipal?.Identity is System.Security.Claims.ClaimsIdentity neu && ctx.CurrentPrincipal is not null)
+            foreach (var amr in ctx.CurrentPrincipal.FindAll("amr")) neu.AddClaim(new System.Security.Claims.Claim("amr", amr.Value));
+        return Task.CompletedTask;
+    };
+});
 
 // --- Site-/SEO-Konfiguration ---
 builder.Services.Configure<SiteOptions>(builder.Configuration.GetSection(SiteOptions.SectionName));
@@ -95,7 +145,8 @@ else
 // --- Autorisierung ---
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("AdminArea", p => p.RequireRole(Roles.Admin, Roles.Redakteur));
+    // Adminbereich: Rolle aus Baudorf ID UND Anmeldung mit zweitem Faktor (amr=mfa).
+    options.AddPolicy("AdminArea", p => p.RequireRole(Roles.Admin, Roles.Redakteur).RequireClaim("amr", "mfa"));
 });
 
 // --- Rate Limiting (Kontaktformular gegen Spam) ---
@@ -188,7 +239,7 @@ var forwardedOptions = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions
     ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
                      | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
 };
-forwardedOptions.KnownNetworks.Clear();
+forwardedOptions.KnownIPNetworks.Clear();
 forwardedOptions.KnownProxies.Clear();
 app.UseForwardedHeaders(forwardedOptions);
 
@@ -225,11 +276,6 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
-
-// Hinweis: Die frühere "Authenticator-Pflicht" (Weiterleitung zur TOTP-Einrichtung) wurde
-// entfernt. Die Zwei-Faktor-Anmeldung läuft jetzt — sofern SMTP konfiguriert ist — direkt beim
-// Login über einen per E-Mail zugestellten Code (siehe LoginWithEmailCode). Ohne SMTP-Konfiguration
-// gilt reine Passwort-Anmeldung; der DbSeeder gleicht das 2FA-Flag der Konten entsprechend ab.
 
 app.MapStaticAssets();
 

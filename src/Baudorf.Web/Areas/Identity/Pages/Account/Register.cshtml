@@ -14,7 +14,7 @@
             <div class="hx-eyebrow hx-eyebrow--light"><span>Vorgemerkte Investoren</span></div>
             <h2>Diskretion<br /><em class="hx-em">durch Vormerkung.</em></h2>
             <ol class="hx-authsteps">
-                <li><span class="hx-authsteps__no">1</span><span>Antrag stellen — wir prüfen Ihr Investitionsprofil.</span></li>
+                <li><span class="hx-authsteps__no">1</span><span>Antrag stellen: Wir prüfen Ihr Investitionsprofil.</span></li>
                 <li><span class="hx-authsteps__no">2</span><span>Persönliche Freischaltung durch Andrea Krüger.</span></li>
                 <li><span class="hx-authsteps__no">3</span><span>Voller Zugang zu Off-Market-Objekten &amp; Kennzahlen.</span></li>
             </ol>
@@ -24,22 +24,14 @@
     <div class="hx-authsplit__panel">
         <div class="hx-authsplit__inner">
             <h1>Investoren-Zugang beantragen</h1>
-            <p class="hx-authsplit__sub">Der Zugang ist vorgemerkten Investoren vorbehalten und wird nach persönlicher Prüfung freigeschaltet.</p>
+            <p class="hx-authsplit__sub">Ihr Baudorf-ID-Konto ist angelegt. Bitte ergänzen Sie Ihr Investitionsprofil. Der Zugang wird nach persönlicher Prüfung freigeschaltet.</p>
 
-            <form method="post" class="hx-authform">
+            <form method="post" class="hx-authform" asp-route-returnUrl="@Model.ReturnUrl">
                 <div asp-validation-summary="ModelOnly" class="hx-vsum"></div>
 
-                <div class="hx-authrow">
-                    <label class="hx-authfield">
-                        <span class="hx-authlabel">Vorname *</span>
-                        <input asp-for="Input.Vorname" autocomplete="given-name" />
-                        <span asp-validation-for="Input.Vorname"></span>
-                    </label>
-                    <label class="hx-authfield">
-                        <span class="hx-authlabel">Nachname *</span>
-                        <input asp-for="Input.Nachname" autocomplete="family-name" />
-                        <span asp-validation-for="Input.Nachname"></span>
-                    </label>
+                <div class="hx-authfield">
+                    <span class="hx-authlabel">Konto</span>
+                    <p style="margin:.3rem 0 0">@Model.AnzeigeName &middot; @Model.Email</p>
                 </div>
 
                 <div class="hx-authrow">
@@ -54,12 +46,6 @@
                         <span asp-validation-for="Input.Telefon"></span>
                     </label>
                 </div>
-
-                <label class="hx-authfield">
-                    <span class="hx-authlabel">E-Mail *</span>
-                    <input asp-for="Input.Email" type="email" autocomplete="username" placeholder="name@beispiel.de" />
-                    <span asp-validation-for="Input.Email"></span>
-                </label>
 
                 <label class="hx-authfield">
                     <span class="hx-authlabel">Investorentyp *</span>
@@ -83,22 +69,9 @@
 
                 <label class="hx-authfield">
                     <span class="hx-authlabel">Warum möchten Sie sich registrieren? *</span>
-                    <textarea asp-for="Input.Registrierungsgrund" rows="3" placeholder="Kurze Beschreibung Ihres Interesses — das hilft uns bei der Freigabe."></textarea>
+                    <textarea asp-for="Input.Registrierungsgrund" rows="3" placeholder="Kurze Beschreibung Ihres Interesses. Das hilft uns bei der Freigabe."></textarea>
                     <span asp-validation-for="Input.Registrierungsgrund"></span>
                 </label>
-
-                <div class="hx-authrow">
-                    <label class="hx-authfield">
-                        <span class="hx-authlabel">Passwort *</span>
-                        <input asp-for="Input.Password" autocomplete="new-password" placeholder="Mind. 8 Zeichen" />
-                        <span asp-validation-for="Input.Password"></span>
-                    </label>
-                    <label class="hx-authfield">
-                        <span class="hx-authlabel">Passwort bestätigen *</span>
-                        <input asp-for="Input.ConfirmPassword" autocomplete="new-password" placeholder="••••••••" />
-                        <span asp-validation-for="Input.ConfirmPassword"></span>
-                    </label>
-                </div>
 
                 <label class="hx-authcheck">
                     <input asp-for="Input.AgbAkzeptiert" type="checkbox" value="true" />
@@ -106,17 +79,9 @@
                 </label>
                 <span asp-validation-for="Input.AgbAkzeptiert" class="field-validation-error"></span>
 
-                @if (Model.TurnstileSiteKey is not null)
-                {
-                    <div class="cf-turnstile" data-sitekey="@Model.TurnstileSiteKey" style="margin-top:1.4rem"></div>
-                }
-
                 <button type="submit" class="hx-authsubmit">Zugang beantragen</button>
             </form>
 
-            <div class="hx-authsplit__alt">
-                Bereits vorgemerkt? <a asp-area="Identity" asp-page="/Account/Login">Anmelden</a>
-            </div>
         </div>
     </div>
 </section>
@@ -124,8 +89,4 @@
 @section Scripts {
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <partial name="_ValidationScriptsPartial" />
-    @if (Model.TurnstileSiteKey is not null)
-    {
-        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-    }
 }

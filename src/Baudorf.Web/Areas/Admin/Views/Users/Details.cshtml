@@ -39,18 +39,9 @@
         </div>
 
         <h3 style="margin-top:1.6rem;">Rollen</h3>
-        @foreach (var role in Model.AlleRollen)
-        {
-            var hat = Model.Rollen.Contains(role);
-            <form method="post" asp-action="SetRole" asp-route-id="@Model.User.Id" class="bd-checkline">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="rolle" value="@role" />
-                <input type="hidden" name="zuweisen" value="@((!hat).ToString().ToLower())" />
-                <button type="submit" class="bd-btn bd-btn--xs @(hat ? "bd-btn--ink" : "bd-btn--plain")">
-                    @role @(hat ? "✓" : "+")
-                </button>
-            </form>
-        }
+        <p>@(Model.Rollen.Count == 0 ? "Keine" : string.Join(", ", Model.Rollen))</p>
+        <p class="bd-muted">Rollen werden in Baudorf ID vergeben und bei der nächsten Anmeldung übernommen.
+            <a href="@BaudorfId.Value.Authority.TrimEnd('/')/Admin/Users" target="_blank" rel="noopener">Baudorf ID öffnen</a></p>
 
         @if (!Model.Rollen.Contains("Admin"))
         {

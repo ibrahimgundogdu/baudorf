@@ -63,23 +63,6 @@ public class UsersController(
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetRole(string id, string rolle, bool zuweisen)
-    {
-        var u = await userMgr.FindByIdAsync(id);
-        if (u is null) return NotFound();
-        if (!Roles.All.Contains(rolle)) return BadRequest();
-
-        if (zuweisen && !await userMgr.IsInRoleAsync(u, rolle))
-            await userMgr.AddToRoleAsync(u, rolle);
-        else if (!zuweisen && await userMgr.IsInRoleAsync(u, rolle))
-            await userMgr.RemoveFromRoleAsync(u, rolle);
-
-        TempData["Success"] = "Rollen aktualisiert.";
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
     /// <summary>
     /// Benutzer endgültig löschen (z. B. Testkonten). Sicherheitsgrenzen: das eigene Konto und
     /// Administrator-Konten sind ausgenommen. Favoriten werden mitgelöscht, Log-Einträge bleiben

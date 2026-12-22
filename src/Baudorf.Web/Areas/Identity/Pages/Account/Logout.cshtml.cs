@@ -1,22 +1,24 @@
-using Baudorf.Web.Models.Entities;
+using Baudorf.Web.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Baudorf.Web.Areas.Identity.Pages.Account;
 
-public class LogoutModel(SignInManager<ApplicationUser> signInManager, ILogger<LogoutModel> logger) : PageModel
+/// <summary>
+/// Abmeldung: lokales Cookie löschen und die Baudorf-ID-Sitzung beenden. Baudorf ID meldet
+/// danach alle Anwendungen ab und schickt den Besucher zurück (returnUrl).
+/// </summary>
+public class LogoutModel(ILogger<LogoutModel> logger) : PageModel
 {
-    public async Task<IActionResult> OnPost(string? returnUrl = null)
+    public IActionResult OnGet() => LocalRedirect("/");
+
+    public IActionResult OnPost(string? returnUrl = null)
     {
-        await signInManager.SignOutAsync();
-        logger.LogInformation("Benutzer hat sich abgemeldet.");
-
-        if (returnUrl != null)
-        {
-            return LocalRedirect(returnUrl);
-        }
-
-        return RedirectToPage("/Account/Login", new { area = "Identity" });
+        logger.LogInformation("Benutzer meldet sich ab.");
+        var ziel = Url.IsLocalUrl(returnUrl) ? returnUrl! : "/";
+        return SignOut(new AuthenticationProperties { RedirectUri = ziel },
+            IdentityConstants.ApplicationScheme, BaudorfIdOptions.Scheme);
     }
 }
