@@ -34,7 +34,7 @@ public class SmtpEmailService(IOptions<EmailOptions> options, ILogger<SmtpEmailS
     {
         if (!_o.IsConfigured)
         {
-            logger.LogWarning("[MAIL] SMTP nicht konfiguriert — E-Mail an {To} NICHT gesendet: {Subject}", to, subject);
+            logger.LogWarning("[MAIL] SMTP nicht konfiguriert, E-Mail an {To} NICHT gesendet.", to);
             return;
         }
 
@@ -56,6 +56,6 @@ public class SmtpEmailService(IOptions<EmailOptions> options, ILogger<SmtpEmailS
         };
 
         await client.SendMailAsync(msg, ct);
-        logger.LogInformation("[MAIL] gesendet an {To}: {Subject}", to, subject);
+        logger.LogInformation("[MAIL] gesendet an {To}.", to); // Betreff nicht loggen: enthält ggf. den Anmeldecode
     }
 }

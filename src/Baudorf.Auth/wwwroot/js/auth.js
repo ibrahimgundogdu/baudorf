@@ -74,8 +74,8 @@
   });
   // Nach Front-Channel-Logout automatisch weiter (wartet kurz auf die Abmelde-Frames).
   var redirect = document.querySelector('[data-redirect]');
-  if (redirect) {
-    var target = redirect.getAttribute('data-redirect');
+  var target = redirect ? redirect.getAttribute('data-redirect') : '';
+  if (target) {
     var frames = Array.prototype.slice.call(document.querySelectorAll('iframe'));
     var pending = frames.length, done = false;
     var go = function () { if (!done) { done = true; window.location.assign(target); } };
