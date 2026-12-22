@@ -49,6 +49,8 @@ builder.Services.AddAuthentication()
         o.ClientId = baudorfId.ClientId;
         o.ClientSecret = baudorfId.ClientSecret;
         o.ResponseType = "code";
+        // Code per Redirect statt form_post: das Auto-Submit-Skript von form_post blockiert die CSP von Baudorf ID.
+        o.ResponseMode = "query";
         o.UsePkce = true;
         o.Scope.Clear();
         foreach (var scope in new[] { "openid", "profile", "email", "roles" }) o.Scope.Add(scope);
