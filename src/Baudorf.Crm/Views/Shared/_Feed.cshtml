@@ -1,0 +1,65 @@
+@model List<FeedEintrag>
+@{
+    var zeigeBezug = ViewData["Bezug"] as bool? ?? false;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+@if (Model.Count == 0)
+{
+  <div class="empty"><svg class="i"><use href="#i-activity" /></svg><p>Noch keine Aktivitäten.</p></div>
+}
+else
+{
+  <ol class="feed">
+  @foreach (var e in Model)
+  {
+    var icon = e.Art switch { "aufgabe" => "i-check-square", "termin" => "i-calendar", "aenderung" => "i-edit", _ => "i-note" };
+    <li class="feed-item feed-@e.Art">
+      <span class="feed-icon"><svg class="i"><use href="#@icon" /></svg></span>
+      <div class="feed-body">
+        <div class="feed-head">
+          <span class="feed-who">@(e.Benutzer ?? "System")</span>
+          <span class="feed-what">
+            @(e.Art switch { "aufgabe" => "Aufgabe", "termin" => "Termin", "aenderung" => "", _ => "Notiz" })
+          </span>
+          @if (e.Art == "aenderung") { <span class="feed-title-inline">@e.Titel</span> }
+          @if (zeigeBezug && e.BezugName is not null) { <span class="feed-on">·</span><a class="feed-ref" href="@e.BezugLink">@e.BezugName</a> }
+          <time class="feed-time" title="@Fmt.DatumZeit(e.Zeit)">@Fmt.Relativ(e.Zeit)</time>
+        </div>
+
+        @if (e.Diff is not null)
+        {
+          <div class="diff">
+            @foreach (var d in e.Diff)
+            {
+              <div class="diff-row">
+                <span class="diff-field">@d.Feld</span>
+                @if (d.Alt.Length > 0) { <span class="diff-old">@d.Alt</span> }
+                <svg class="i i-12"><use href="#i-arrow-right" /></svg>
+                <span class="diff-new">@(d.Neu.Length > 0 ? d.Neu : "leer")</span>
+              </div>
+            }
+          </div>
+        }
+        else if (e.Art != "aenderung")
+        {
+          <div class="card note @(e.Art == "aufgabe" && e.Erledigt ? "done" : "")">
+            <div class="note-title">
+              @if (e.Kategorie is not null) { <span class="tag tag-gray">@e.Kategorie</span> }
+              <strong>@e.Titel</strong>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(e.Text)) { <p class="note-text">@e.Text</p> }
+            @if (e.Art is "aufgabe" or "termin" && e.FaelligAm is not null)
+            {
+              <div class="note-meta"><svg class="i i-12"><use href="#i-clock" /></svg>@Fmt.DatumZeit(e.FaelligAm)@(e.Erledigt ? " · erledigt" : "")</div>
+            }
+          </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(e.Text))
+        {
+          <p class="feed-text">@e.Text</p>
+        }
+      </div>
+    </li>
+  }
+  </ol>
+}

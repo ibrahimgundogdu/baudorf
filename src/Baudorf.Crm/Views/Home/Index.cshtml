@@ -1,0 +1,128 @@
+@model UebersichtVm
+@{
+    ViewData["Title"] = "Übersicht";
+    ViewData["Nav"] = "home";
+    var stunde = Zeit.Jetzt.Hour;
+    var gruss = stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend";
+    var maxPhase = Math.Max(1, Model.Pipeline.Select(p => p.Anzahl).DefaultIfEmpty(0).Max());
+    var pipelineSumme = Model.Pipeline.Where(p => !p.Phase.IstAbschluss).Sum(p => p.Summe);
+}
+<header class="page-head">
+  <div>
+    <div class="overline">@Zeit.Jetzt.ToString("dddd, d. MMMM yyyy", Fmt.De)</div>
+    <h1 class="display">@gruss, @Model.Vorname</h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-secondary" href="/kontakte/neu"><svg class="i"><use href="#i-plus" /></svg>Kontakt</a>
+    <a class="btn btn-primary" href="/deals/neu"><svg class="i"><use href="#i-plus" /></svg>Deal</a>
+  </div>
+</header>
+
+<section class="kpis">
+  <a class="kpi" href="/kontakte">
+    <div class="kpi-label"><span class="rec rec-blue"><svg class="i"><use href="#i-user" /></svg></span>Kontakte</div>
+    <div class="kpi-value">@Model.Kontakte.ToString("#,##0", Fmt.De)</div>
+    <div class="kpi-sub">@(Model.KontakteNeu30 > 0 ? $"+{Model.KontakteNeu30} in 30 Tagen" : "Personen und Unternehmen")</div>
+  </a>
+  <a class="kpi" href="/objekte">
+    <div class="kpi-label"><span class="rec rec-amber"><svg class="i"><use href="#i-building" /></svg></span>Objekte aktiv</div>
+    <div class="kpi-value">@Model.ObjekteAktiv</div>
+    <div class="kpi-sub">von @Model.ObjekteGesamt im Bestand</div>
+  </a>
+  <a class="kpi" href="/deals">
+    <div class="kpi-label"><span class="rec rec-green"><svg class="i"><use href="#i-kanban" /></svg></span>Pipeline</div>
+    <div class="kpi-value">@Fmt.EuroKurz(Model.DealVolumen)</div>
+    <div class="kpi-sub">@Model.DealsOffen offene Deals</div>
+  </a>
+  <a class="kpi" href="/aufgaben">
+    <div class="kpi-label"><span class="rec rec-violet"><svg class="i"><use href="#i-check-square" /></svg></span>Aufgaben</div>
+    <div class="kpi-value">@Model.AufgabenOffen</div>
+    <div class="kpi-sub @(Model.AufgabenUeberfaellig > 0 ? "warn" : "")">@(Model.AufgabenUeberfaellig > 0 ? $"{Model.AufgabenUeberfaellig} überfällig" : "nichts überfällig")</div>
+  </a>
+</section>
+
+<div class="grid-2">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <h2>Meine Aufgaben</h2>
+        <a class="link" href="/aufgaben">Alle<svg class="i i-12"><use href="#i-chevron-right" /></svg></a>
+      </div>
+      @if (Model.MeineAufgaben.Count == 0)
+      {
+        <div class="empty"><svg class="i"><use href="#i-check" /></svg><p>Alles erledigt.</p></div>
+      }
+      else
+      {
+        <div class="tasks">
+          @foreach (var a in Model.MeineAufgaben) { <partial name="_Aufgabe" model="a" /> }
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Pipeline nach Phase</h2>
+        <span class="muted">@Fmt.EuroKurz(pipelineSumme) offen</span>
+      </div>
+      @if (Model.Pipeline.All(p => p.Anzahl == 0))
+      {
+        <div class="empty">
+          <svg class="i"><use href="#i-kanban" /></svg>
+          <p>Noch keine Deals. Legen Sie aus einem Kontakt oder Objekt heraus den ersten Deal an.</p>
+          <a class="btn btn-secondary btn-sm" href="/deals/neu"><svg class="i"><use href="#i-plus" /></svg>Deal anlegen</a>
+        </div>
+      }
+      else
+      {
+        <div class="phase-bars">
+          @foreach (var p in Model.Pipeline)
+          {
+            <a class="phase-bar" href="/deals">
+              <span class="phase-name">@p.Phase.Name</span>
+              <span class="bar"><span class="bar-fill tone-@Fmt.PhaseTon(p.Phase)" style="width:@((100 * p.Anzahl / maxPhase).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
+              <span class="phase-num">@p.Anzahl</span>
+              <span class="phase-sum">@Fmt.EuroKurz(p.Summe)</span>
+            </a>
+          }
+        </div>
+      }
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <h2>Passende Interessenten</h2>
+        <a class="link" href="/matching">@Model.MatchesGesamt Treffer<svg class="i i-12"><use href="#i-chevron-right" /></svg></a>
+      </div>
+      @if (Model.Matches.Count == 0)
+      {
+        <div class="empty"><svg class="i"><use href="#i-match" /></svg><p>Keine Treffer über @MatchingService.MindestScore %.</p></div>
+      }
+      else
+      {
+        <div class="rows">
+          @foreach (var m in Model.Matches)
+          {
+            var name = m.Profil.Kontakt.Anzeigename;
+            <a class="row-link" href="/objekte/@m.Objekt.Id">
+              <span class="av av-28 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span>
+              <span class="row-main">
+                <span class="row-title">@name</span>
+                <span class="row-sub">@m.Objekt.Anzeigename · @(m.Objekt.Ort ?? "")</span>
+              </span>
+              <span class="score @(m.Score >= 85 ? "hi" : "")">@m.Score %</span>
+            </a>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Aktivität im Team</h2></div>
+      @{ ViewData["Bezug"] = true; }
+      <partial name="_Feed" model="Model.Feed" view-data="ViewData" />
+    </section>
+  </div>
+</div>

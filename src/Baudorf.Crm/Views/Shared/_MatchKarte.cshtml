@@ -1,0 +1,24 @@
+@* Objekt-Treffer für ein Suchprofil (Kontakt-Seite, Matching) *@
+@model MatchErgebnis
+@{
+    var o = Model.Objekt;
+}
+<div class="card match">
+  <a class="match-photo ph-@(o.Id % 6)" href="/objekte/@o.Id" aria-hidden="true" tabindex="-1">
+    <svg class="i"><use href="#i-building" /></svg>
+  </a>
+  <div class="match-body">
+    <div class="match-top">
+      <a class="row-title" href="/objekte/@o.Id">@o.Anzeigename</a>
+      <span class="score @(Model.Score >= 85 ? "hi" : Model.Score < MatchingService.MindestScore ? "lo" : "")">@Model.Score %</span>
+    </div>
+    <div class="row-sub">@Fmt.Adresse(o) · @Fmt.Preis(o)</div>
+    <ul class="criteria">
+      @foreach (var c in Model.Kriterien)
+      {
+        var (cls, icon) = c.Status switch { KriteriumStatus.Passt => ("ok", "i-check"), KriteriumStatus.Teilweise => ("part", "i-clock"), _ => ("no", "i-x") };
+        <li class="crit crit-@cls"><svg class="i i-12"><use href="#@icon" /></svg><span class="crit-name">@c.Name</span><span class="crit-val">@c.Wert</span></li>
+      }
+    </ul>
+  </div>
+</div>

@@ -1,0 +1,66 @@
+@model MatchingVm
+@{
+    ViewData["Title"] = "Matching";
+    ViewData["Nav"] = "matching";
+    var a = Model.Auswahl;
+}
+<header class="page-head">
+  <div class="title-row">
+    <span class="rec rec-gold rec-lg"><svg class="i"><use href="#i-match" /></svg></span>
+    <h1 class="title">Matching</h1>
+    <span class="muted">@Model.Profile.Count von @Model.ProfileGesamt.ToString("#,##0", Fmt.De) Suchprofilen mit Treffern</span>
+  </div>
+</header>
+
+<div class="split">
+  <aside class="split-list card">
+    <form method="get" action="/matching" class="search-inline search-block" role="search">
+      <svg class="i"><use href="#i-search" /></svg>
+      <input type="search" name="q" value="@Model.Q" placeholder="Kontakt oder Ort filtern" aria-label="Suchprofile filtern" />
+    </form>
+    <div class="plist">
+      @foreach (var (p, treffer, bester) in Model.Profile)
+      {
+        var name = p.Kontakt.Anzeigename;
+        <a class="pitem @(a?.Id == p.Id ? "active" : "")" href="/matching?profil=@p.Id@(Model.Q is null ? "" : "&q=" + Uri.EscapeDataString(Model.Q))">
+          <span class="av av-28 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span>
+          <span class="row-main">
+            <span class="row-title">@name</span>
+            <span class="row-sub">@(p.Bezeichnung ?? p.Orte ?? p.Regionen ?? "Suchprofil")</span>
+          </span>
+          <span class="pitem-n" title="@treffer passende Objekte, bester Treffer @bester %">@treffer</span>
+        </a>
+      }
+      @if (Model.Profile.Count == 0) { <div class="empty"><p>Keine Suchprofile mit Treffern.</p></div> }
+    </div>
+  </aside>
+
+  <section class="split-main">
+    @if (a is null)
+    {
+      <div class="card empty empty-lg"><svg class="i"><use href="#i-match" /></svg><p>Suchprofil auswählen.</p></div>
+    }
+    else
+    {
+      var name = a.Kontakt.Anzeigename;
+      <div class="card profile-head">
+        <span class="av av-40 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span>
+        <div class="row-main">
+          <a class="row-title" href="/kontakte/@a.KontaktId?tab=suchprofile">@name</a>
+          <div class="criteria-sum">
+            @if (a.Orte is not null || a.Regionen is not null) { <span><svg class="i i-12"><use href="#i-pin" /></svg>@string.Join(", ", new[] { a.Orte, a.Regionen }.Where(x => x != null))@(a.RadiusKm is not null ? $" · {a.RadiusKm} km" : "")</span> }
+            @if (a.KaufpreisVon is not null || a.KaufpreisBis is not null) { <span><svg class="i i-12"><use href="#i-euro" /></svg>@Fmt.EuroKurz(a.KaufpreisVon) – @Fmt.EuroKurz(a.KaufpreisBis)</span> }
+            @if (a.FaktorVon is not null || a.FaktorBis is not null) { <span><svg class="i i-12"><use href="#i-trending" /></svg>Faktor @Fmt.Zahl(a.FaktorVon) – @Fmt.Zahl(a.FaktorBis)</span> }
+            @foreach (var m in a.Merkmale) { <span class="tag tag-violet">@m.Merkmal.Name</span> }
+          </div>
+        </div>
+      </div>
+      <h2 class="sec-h">@Model.Ergebnisse.Count(e => e.Score >= MatchingService.MindestScore) passende Objekte
+        @if (Model.Ergebnisse.Any(e => e.Score < MatchingService.MindestScore)) { <span class="muted">· weitere mit geringerer Übereinstimmung</span> }
+      </h2>
+      <div class="match-list">
+        @foreach (var m in Model.Ergebnisse) { <partial name="_MatchKarte" model="m" /> }
+      </div>
+    }
+  </section>
+</div>

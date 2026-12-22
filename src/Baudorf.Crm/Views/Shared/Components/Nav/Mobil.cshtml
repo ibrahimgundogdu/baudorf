@@ -1,0 +1,14 @@
+@model NavZahlen
+@{
+    string Cls(string k) => Model.Aktiv == k ? "tab active" : "tab";
+}
+<nav class="tabbar" aria-label="Navigation">
+  <a class="@Cls("home")" href="/"><svg class="i"><use href="#i-home" /></svg><span>Übersicht</span></a>
+  <a class="@Cls("kontakte")" href="/kontakte"><svg class="i"><use href="#i-users" /></svg><span>Kontakte</span></a>
+  <a class="@Cls("objekte")" href="/objekte"><svg class="i"><use href="#i-building" /></svg><span>Objekte</span></a>
+  <a class="@Cls("deals")" href="/deals"><svg class="i"><use href="#i-kanban" /></svg><span>Deals</span></a>
+  <a class="@(Model.Aktiv is "mehr" or "aufgaben" or "matching" ? "tab active" : "tab")" href="/mehr">
+    <svg class="i"><use href="#i-more" /></svg><span>Mehr</span>
+    @if (Model.Aufgaben > 0) { <span class="tab-dot" aria-label="@Model.Aufgaben offene Aufgaben"></span> }
+  </a>
+</nav>

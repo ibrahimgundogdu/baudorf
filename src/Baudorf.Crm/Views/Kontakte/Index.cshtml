@@ -1,0 +1,155 @@
+@model KontakteVm
+@{
+    ViewData["Title"] = "Kontakte";
+    ViewData["Nav"] = "kontakte";
+    string Url(string? art = "§", int? rolle = -1, int? merkmal = -1, string? sort = null, int seite = 1, string? q = "§")
+    {
+        var p = new List<string>();
+        var qq = q == "§" ? Model.Q : q;
+        var a = art == "§" ? Model.Art : art;
+        var r = rolle == -1 ? Model.Rolle : rolle;
+        var m = merkmal == -1 ? Model.Merkmal : merkmal;
+        var s = sort ?? Model.Sort;
+        if (!string.IsNullOrEmpty(qq)) p.Add("q=" + Uri.EscapeDataString(qq));
+        if (!string.IsNullOrEmpty(a)) p.Add("art=" + a);
+        if (r is not null) p.Add("rolle=" + r);
+        if (m is not null) p.Add("merkmal=" + m);
+        if (s != "name") p.Add("sort=" + s);
+        if (seite > 1) p.Add("seite=" + seite);
+        return "/kontakte" + (p.Count > 0 ? "?" + string.Join("&", p) : "");
+    }
+    var rolleName = Model.Rollen.FirstOrDefault(r => r.Id == Model.Rolle)?.Name;
+    var merkmalName = Model.Merkmale.FirstOrDefault(m => m.Id == Model.Merkmal)?.Name;
+    var von = (Model.Seite - 1) * Model.ProSeite + 1;
+    var bis = Math.Min(Model.Seite * Model.ProSeite, Model.Gesamt);
+}
+<header class="page-head">
+  <div class="title-row">
+    <span class="rec rec-blue rec-lg"><svg class="i"><use href="#i-user" /></svg></span>
+    <h1 class="title">Kontakte</h1>
+    <span class="muted">@Model.Gesamt.ToString("#,##0", Fmt.De)</span>
+  </div>
+  <div class="head-actions">
+    @if (User.KannBearbeiten())
+    {
+      <a class="btn btn-secondary hide-sm" href="/kontakte/neu?art=Unternehmen"><svg class="i"><use href="#i-building" /></svg>Unternehmen</a>
+      <a class="btn btn-primary" href="/kontakte/neu"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">Neuer Kontakt</span></a>
+    }
+  </div>
+</header>
+
+<div class="viewbar">
+  <div class="segmented" role="tablist" aria-label="Kontaktart">
+    <a class="seg @(Model.Art is null ? "active" : "")" href="@Url(art: null)">Alle <span class="seg-n">@((Model.Personen + Model.Unternehmen).ToString("#,##0", Fmt.De))</span></a>
+    <a class="seg @(Model.Art == "Person" ? "active" : "")" href="@Url(art: "Person")">Personen <span class="seg-n">@Model.Personen.ToString("#,##0", Fmt.De)</span></a>
+    <a class="seg @(Model.Art == "Unternehmen" ? "active" : "")" href="@Url(art: "Unternehmen")">Unternehmen <span class="seg-n">@Model.Unternehmen.ToString("#,##0", Fmt.De)</span></a>
+  </div>
+  <form method="get" action="/kontakte" class="search-inline" role="search">
+    @if (Model.Art is not null) { <input type="hidden" name="art" value="@Model.Art" /> }
+    @if (Model.Rolle is not null) { <input type="hidden" name="rolle" value="@Model.Rolle" /> }
+    @if (Model.Merkmal is not null) { <input type="hidden" name="merkmal" value="@Model.Merkmal" /> }
+    @if (Model.Sort != "name") { <input type="hidden" name="sort" value="@Model.Sort" /> }
+    <svg class="i"><use href="#i-search" /></svg>
+    <input type="search" name="q" value="@Model.Q" placeholder="Name, Firma, E-Mail, Telefon, Ort …" aria-label="Kontakte durchsuchen" />
+  </form>
+</div>
+
+<div class="chips">
+  <details class="dropdown">
+    <summary class="chip @(Model.Rolle is not null ? "chip-on" : "")"><svg class="i"><use href="#i-tag" /></svg>@(rolleName ?? "Rolle")<svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+    <div class="menu">
+      <a href="@Url(rolle: null)">Alle Rollen</a>
+      @foreach (var r in Model.Rollen) { <a class="@(r.Id == Model.Rolle ? "on" : "")" href="@Url(rolle: r.Id)">@r.Name</a> }
+    </div>
+  </details>
+  <details class="dropdown">
+    <summary class="chip @(Model.Merkmal is not null ? "chip-on" : "")"><svg class="i"><use href="#i-layers" /></svg>@(merkmalName ?? "Assetklasse")<svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+    <div class="menu menu-scroll">
+      <a href="@Url(merkmal: null)">Alle</a>
+      @foreach (var g in Model.Merkmale.GroupBy(m => m.Gruppe))
+      {
+        <div class="menu-label">@g.Key</div>
+        @foreach (var m in g) { <a class="@(m.Id == Model.Merkmal ? "on" : "")" href="@Url(merkmal: m.Id)">@m.Name</a> }
+      }
+    </div>
+  </details>
+  <details class="dropdown">
+    <summary class="chip"><svg class="i"><use href="#i-sliders" /></svg>@(Model.Sort switch { "zuletzt" => "Letzter Kontakt", "neu" => "Neueste", _ => "Name A–Z" })<svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+    <div class="menu">
+      <a class="@(Model.Sort == "name" ? "on" : "")" href="@Url(sort: "name")">Name A–Z</a>
+      <a class="@(Model.Sort == "zuletzt" ? "on" : "")" href="@Url(sort: "zuletzt")">Letzter Kontakt</a>
+      <a class="@(Model.Sort == "neu" ? "on" : "")" href="@Url(sort: "neu")">Neueste</a>
+    </div>
+  </details>
+  @if (Model.Rolle is not null || Model.Merkmal is not null || Model.Q is not null)
+  {
+    <a class="chip chip-ghost" href="@Url(rolle: null, merkmal: null, q: null)"><svg class="i i-12"><use href="#i-x" /></svg>Filter zurücksetzen</a>
+  }
+</div>
+
+@if (Model.Zeilen.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-search" /></svg><p>Keine Kontakte gefunden.</p></div>
+}
+else
+{
+  <div class="table-wrap">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th class="col-name">Name</th>
+          <th>Unternehmen</th>
+          <th>E-Mail</th>
+          <th>Telefon</th>
+          <th>Ort</th>
+          <th>Rollen</th>
+          <th>Letzter Kontakt</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var k in Model.Zeilen)
+        {
+          <tr data-href="/kontakte/@k.Id">
+            <td class="col-name">
+              <a href="/kontakte/@k.Id" class="cell-name">
+                @if (k.IstFirma) { <span class="av av-20 av-sq">@Fmt.Initialen(k.Name)</span> }
+                else { <span class="av av-20 av-@Fmt.Farbe(k.Name)">@Fmt.Initialen(k.Name)</span> }
+                <span class="truncate">@k.Name</span>
+                @if (k.Warnung) { <svg class="i i-12 warn" aria-label="Warnhinweis"><use href="#i-alert" /></svg> }
+              </a>
+            </td>
+            <td>@if (k.IstFirma) { <span class="muted">—</span> } else if (k.FirmaId is not null) { <a class="cell-link" href="/kontakte/@k.FirmaId">@k.Firma</a> } else { <span class="muted">@k.Position</span> }</td>
+            <td>@if (k.Email is not null) { <a class="cell-link" href="mailto:@k.Email">@k.Email</a> }</td>
+            <td class="nowrap">@if (k.Telefon is not null) { <a class="cell-link" href="tel:@k.Telefon">@k.Telefon</a> }</td>
+            <td>@k.Ort</td>
+            <td><div class="tags">@foreach (var r in k.Rollen.Take(2)) { <span class="tag tag-gray">@r</span> }@if (k.Rollen.Count > 2) { <span class="tag tag-gray" title="@string.Join(", ", k.Rollen)">+@(k.Rollen.Count - 2)</span> }@if (k.Suchprofile > 0) { <span class="tag tag-violet">@k.Suchprofile Suchprofil@(k.Suchprofile > 1 ? "e" : "")</span> }</div></td>
+            <td class="nowrap muted">@Fmt.Datum(k.LetzterKontakt)</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @* Mobile Liste *@
+  <div class="mlist">
+    @foreach (var k in Model.Zeilen)
+    {
+      <a class="mrow" href="/kontakte/@k.Id">
+        @if (k.IstFirma) { <span class="av av-40 av-sq">@Fmt.Initialen(k.Name)</span> }
+        else { <span class="av av-40 av-@Fmt.Farbe(k.Name)">@Fmt.Initialen(k.Name)</span> }
+        <span class="row-main">
+          <span class="row-title">@k.Name</span>
+          <span class="row-sub">@(k.IstFirma ? (k.Ort ?? "Unternehmen") : k.Firma ?? k.Position ?? k.Ort ?? k.Email)</span>
+        </span>
+        @if (k.Rollen.Count > 0) { <span class="tag tag-gray">@k.Rollen[0]</span> }
+      </a>
+    }
+  </div>
+
+  <div class="pager">
+    <span class="muted">@von–@bis von @Model.Gesamt.ToString("#,##0", Fmt.De)</span>
+    <span class="grow"></span>
+    @if (Model.Seite > 1) { <a class="btn btn-secondary btn-sm" href="@Url(seite: Model.Seite - 1)"><svg class="i"><use href="#i-chevron-left" /></svg>Zurück</a> }
+    @if (Model.Seite < Model.Seiten) { <a class="btn btn-secondary btn-sm" href="@Url(seite: Model.Seite + 1)">Weiter<svg class="i"><use href="#i-chevron-right" /></svg></a> }
+  </div>
+}

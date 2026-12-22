@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>@(ViewData["Title"] ?? "Baudorf CRM")</title>
+  <link rel="icon" href="~/img/favicon-32.png" sizes="32x32" />
+  <link rel="stylesheet" href="~/css/crm.css" asp-append-version="true" />
+</head>
+<body class="plain">
+  <partial name="_Icons" />
+  <main class="plain-card">
+    <img src="~/img/baudorf-emblem-gold.png" alt="" width="40" height="40" class="plain-logo" />
+    @RenderBody()
+  </main>
+</body>
+</html>

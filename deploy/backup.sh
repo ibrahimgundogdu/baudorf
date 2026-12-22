@@ -64,6 +64,7 @@ restic backup --host baudorf --tag baudorf \
   "$APP_DIR/keys" \
   "$APP_DIR/appsettings.Production.json" \
   $( [ -d /var/www/baudorf-auth/keys ] && echo /var/www/baudorf-auth/keys ) \
+  $( [ -d /var/www/baudorf-crm/keys ] && echo /var/www/baudorf-crm/keys ) \
   /etc/baudorf
 
 # 3) Saklama politikası: 14 gün + 8 hafta + 12 ay

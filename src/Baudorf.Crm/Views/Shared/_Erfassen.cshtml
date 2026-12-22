@@ -1,0 +1,29 @@
+@* Notiz/Aufgabe erfassen. Model: (KontaktId, ObjektId, DealId, Kategorien) *@
+@model (int? KontaktId, int? ObjektId, int? DealId, List<Aktivitaetskategorie> Kategorien)
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<form method="post" asp-antiforgery="true" action="/aktivitaeten/neu" class="composer" data-composer id="erfassen">
+  <input type="hidden" name="returnUrl" value="@returnUrl" />
+  <input type="hidden" name="kontaktId" value="@Model.KontaktId" />
+  <input type="hidden" name="objektId" value="@Model.ObjektId" />
+  <input type="hidden" name="dealId" value="@Model.DealId" />
+  <input type="hidden" name="typ" value="Notiz" data-composer-typ />
+  <div class="composer-tabs" role="tablist">
+    <button type="button" class="seg active" data-typ="Notiz" role="tab" aria-selected="true"><svg class="i"><use href="#i-note" /></svg>Notiz</button>
+    <button type="button" class="seg" data-typ="Aufgabe" role="tab" aria-selected="false"><svg class="i"><use href="#i-check-square" /></svg>Aufgabe</button>
+    <button type="button" class="seg" data-typ="Termin" role="tab" aria-selected="false"><svg class="i"><use href="#i-calendar" /></svg>Termin</button>
+  </div>
+  <input class="input composer-title" name="titel" placeholder="Titel" maxlength="300" data-only="Aufgabe Termin" hidden />
+  <textarea class="input" name="beschreibung" rows="3" placeholder="Notiz schreiben … (Gesprächsinhalt, nächste Schritte)"></textarea>
+  <div class="composer-row">
+    <select class="input input-sm" name="kategorieId" aria-label="Kategorie">
+      <option value="">Kategorie</option>
+      @foreach (var k in Model.Kategorien) { <option value="@k.Id">@k.Name</option> }
+    </select>
+    <input class="input input-sm" type="date" name="faelligAm" aria-label="Datum" data-only="Aufgabe Termin" hidden />
+    <input class="input input-sm" type="time" name="uhrzeit" aria-label="Uhrzeit" data-only="Aufgabe Termin" hidden />
+    <span class="grow"></span>
+    <button class="btn btn-primary btn-sm" type="submit">Speichern</button>
+  </div>
+</form>

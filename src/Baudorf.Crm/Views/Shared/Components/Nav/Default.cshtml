@@ -1,0 +1,43 @@
+@model NavZahlen
+@{
+    string Cls(string k) => Model.Aktiv == k ? "nav-item active" : "nav-item";
+    string Aria(string k) => Model.Aktiv == k ? "page" : "false";
+    var name = User.Anzeigename();
+}
+<aside class="sidebar" aria-label="Hauptnavigation">
+  <div class="ws">
+    <img src="~/img/baudorf-emblem-gold.png" alt="" width="22" height="22" />
+    <div class="ws-name">Baudorf CRM</div>
+  </div>
+
+  <button type="button" class="search-btn" data-palette-open>
+    <svg class="i"><use href="#i-search" /></svg><span>Suchen</span><kbd>Strg K</kbd>
+  </button>
+
+  <nav class="nav">
+    <a class="@Cls("home")" aria-current="@Aria("home")" href="/"><svg class="i"><use href="#i-home" /></svg><span>Übersicht</span></a>
+    <a class="@Cls("aufgaben")" aria-current="@Aria("aufgaben")" href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg><span>Aufgaben</span>
+      @if (Model.Aufgaben > 0) { <span class="badge">@Model.Aufgaben</span> }</a>
+
+    <div class="nav-label">Datensätze</div>
+    <a class="@Cls("kontakte")" aria-current="@Aria("kontakte")" href="/kontakte"><span class="rec rec-blue"><svg class="i"><use href="#i-user" /></svg></span><span>Kontakte</span><span class="count">@Model.Kontakte.ToString("#,##0", Fmt.De)</span></a>
+    <a class="@Cls("objekte")" aria-current="@Aria("objekte")" href="/objekte"><span class="rec rec-amber"><svg class="i"><use href="#i-building" /></svg></span><span>Objekte</span><span class="count">@Model.Objekte</span></a>
+    <a class="@Cls("deals")" aria-current="@Aria("deals")" href="/deals"><span class="rec rec-green"><svg class="i"><use href="#i-kanban" /></svg></span><span>Deals</span><span class="count">@Model.Deals</span></a>
+    <a class="@Cls("matching")" aria-current="@Aria("matching")" href="/matching"><span class="rec rec-gold"><svg class="i"><use href="#i-match" /></svg></span><span>Matching</span></a>
+
+    <div class="nav-label">Listen</div>
+    <a class="nav-item" href="/kontakte?art=Unternehmen"><span class="dot dot-blue"></span><span>Unternehmen</span></a>
+    <a class="nav-item" href="/kontakte?sort=neu"><span class="dot dot-violet"></span><span>Neu angelegt</span></a>
+    <a class="nav-item" href="/aufgaben?filter=alle"><span class="dot dot-amber"></span><span>Alle offenen Aufgaben</span></a>
+  </nav>
+
+  <div class="me">
+    <a class="me-link" href="/konto" title="Baudorf-ID-Konto (Sicherheit, 2FA)">
+      <span class="av av-28 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span>
+      <span class="me-text"><span class="me-name">@name</span><span class="me-role">@User.RolleText()</span></span>
+    </a>
+    <form method="post" asp-antiforgery="true" action="/konto/abmelden">
+      <button class="icon-btn" type="submit" title="Abmelden" aria-label="Abmelden"><svg class="i"><use href="#i-logout" /></svg></button>
+    </form>
+  </div>
+</aside>

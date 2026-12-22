@@ -1,0 +1,113 @@
+@model ObjektForm
+@{
+    var neu = Model.Id == 0;
+    ViewData["Title"] = neu ? "Neues Objekt" : "Objekt bearbeiten";
+    ViewData["Nav"] = "objekte";
+    var action = neu ? "/objekte/neu" : $"/objekte/{Model.Id}/bearbeiten";
+    var zurueck = neu ? "/objekte" : $"/objekte/{Model.Id}";
+}
+<nav class="crumbs"><a href="/objekte">Objekte</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
+<header class="page-head"><h1 class="title">@ViewData["Title"]</h1></header>
+
+<form method="post" asp-antiforgery="true" action="@action" class="form">
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err"><svg class="i"><use href="#i-alert" /></svg><span>Bitte die markierten Felder prüfen.</span></div>
+  }
+
+  <section class="card form-sec">
+    <h2>Objekt</h2>
+    <div class="fgrid">
+      <label class="field span-2"><span>Titel</span><input class="input" asp-for="Titel" placeholder="z. B. MFH Velbert-Mitte · 8 WE" /><span asp-validation-for="Titel" class="err"></span></label>
+      <label class="field"><span>Objektnummer</span><input class="input" asp-for="Objektnummer" /></label>
+      <label class="field"><span>Status</span>
+        <select class="input" asp-for="ObjektstatusId"><option value="">–</option>
+          @foreach (var s in Model.StatusListe) { <option value="@s.Id" selected="@(s.Id == Model.ObjektstatusId)">@s.Name</option> }
+        </select>
+      </label>
+      <label class="field"><span>Objektart</span>
+        <select class="input" asp-for="ObjektartId"><option value="">–</option>
+          @foreach (var s in Model.Objektarten) { <option value="@s.Id" selected="@(s.Id == Model.ObjektartId)">@s.Name</option> }
+        </select>
+      </label>
+      <label class="field"><span>Nutzung</span>
+        <select class="input" asp-for="NutzungsartId"><option value="">–</option>
+          @foreach (var s in Model.Nutzungsarten) { <option value="@s.Id" selected="@(s.Id == Model.NutzungsartId)">@s.Name</option> }
+        </select>
+      </label>
+      <label class="field"><span>Vermarktung</span>
+        <select class="input" asp-for="Vermarktungsart"><option value="">–</option><option value="Kauf">Kauf</option><option value="Miete">Miete</option></select>
+      </label>
+      <label class="field"><span>Zuständig</span><input class="input" asp-for="Zustaendig" /></label>
+    </div>
+  </section>
+
+  <section class="card form-sec">
+    <h2>Lage</h2>
+    <div class="fgrid">
+      <label class="field"><span>Straße</span><input class="input" asp-for="Strasse" /></label>
+      <label class="field"><span>Hausnummer</span><input class="input" asp-for="Hausnummer" /></label>
+      <label class="field"><span>PLZ</span><input class="input" asp-for="Plz" inputmode="numeric" /></label>
+      <label class="field"><span>Ort</span><input class="input" asp-for="Ort" /></label>
+      <label class="field"><span>Land</span><input class="input" asp-for="Land" /></label>
+    </div>
+    <p class="hint">PLZ und Ort werden für das Matching (Umkreis, Kreis, Bundesland) verwendet.</p>
+  </section>
+
+  <section class="card form-sec">
+    <h2>Kennzahlen</h2>
+    <div class="fgrid">
+      <label class="field"><span>Kaufpreis (€)</span><input class="input" asp-for="Kaufpreis" inputmode="decimal" /></label>
+      <label class="switch field-switch"><input type="checkbox" asp-for="PreisAufAnfrage" /><span class="switch-ui"></span><span>Preis auf Anfrage</span></label>
+      <label class="field"><span>Jahresnettokaltmiete Ist (€)</span><input class="input" asp-for="JnkmIst" inputmode="decimal" /></label>
+      <label class="field"><span>Jahresnettokaltmiete Soll (€)</span><input class="input" asp-for="JnkmSoll" inputmode="decimal" /></label>
+      <label class="field"><span>Wohnfläche (m²)</span><input class="input" asp-for="Wohnflaeche" inputmode="decimal" /></label>
+      <label class="field"><span>Nutzfläche (m²)</span><input class="input" asp-for="Nutzflaeche" inputmode="decimal" /></label>
+      <label class="field"><span>Grundstück (m²)</span><input class="input" asp-for="Grundstuecksflaeche" inputmode="decimal" /></label>
+      <label class="field"><span>Zimmer</span><input class="input" asp-for="Zimmer" inputmode="decimal" /></label>
+      <label class="field"><span>Baujahr</span><input class="input" asp-for="Baujahr" inputmode="numeric" /><span asp-validation-for="Baujahr" class="err"></span></label>
+      <label class="field"><span>Modernisiert</span><input class="input" asp-for="ModernisiertJahr" inputmode="numeric" /></label>
+      <label class="field"><span>Zustand</span><input class="input" asp-for="Objektzustand" /></label>
+    </div>
+    <p class="hint">Faktor und Rendite werden aus Kaufpreis und Jahresnettokaltmiete berechnet.</p>
+  </section>
+
+  <section class="card form-sec">
+    <h2>Auftrag &amp; Energie</h2>
+    <div class="fgrid">
+      <label class="field"><span>Auftragsart</span><input class="input" asp-for="Auftragsart" placeholder="Alleinauftrag, einfacher Auftrag …" /></label>
+      <label class="field"><span>Auftrag bis</span><input class="input" asp-for="AuftragBis" type="date" /></label>
+      <label class="field"><span>Provision</span><input class="input" asp-for="Provision" placeholder="3,57 % inkl. MwSt." /></label>
+      <label class="field"><span>Energieeffizienzklasse</span>
+        <select class="input" asp-for="Effizienzklasse"><option value="">–</option>
+          @foreach (var k in new[] { "A+", "A", "B", "C", "D", "E", "F", "G", "H" }) { <option value="@k" selected="@(k == Model.Effizienzklasse)">@k</option> }
+        </select>
+      </label>
+      <label class="field"><span>Energiekennwert (kWh/m²·a)</span><input class="input" asp-for="Energiekennwert" /></label>
+      <label class="field"><span>Energieträger</span><input class="input" asp-for="Energietraeger" /></label>
+    </div>
+  </section>
+
+  <section class="card form-sec">
+    <h2>Beschreibung</h2>
+    <label class="field"><span>Objektbeschreibung</span><textarea class="input" asp-for="Objektbeschreibung" rows="5"></textarea></label>
+    <label class="field"><span>Lage</span><textarea class="input" asp-for="Lagebeschreibung" rows="3"></textarea></label>
+    <label class="field"><span>Ausstattung</span><textarea class="input" asp-for="Ausstattungsbeschreibung" rows="3"></textarea></label>
+    <label class="field"><span>Interne Notiz (nur im CRM)</span><textarea class="input" asp-for="InterneNotiz" rows="2"></textarea></label>
+    @foreach (var g in Model.AlleMerkmale.GroupBy(m => m.Gruppe))
+    {
+      <fieldset class="checks">
+        <legend>@g.Key</legend>
+        @foreach (var m in g)
+        {
+          <label class="check-pill"><input type="checkbox" name="Merkmale" value="@m.Id" checked="@Model.Merkmale.Contains(m.Id)" /><span>@m.Name</span></label>
+        }
+      </fieldset>
+    }
+  </section>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="@zurueck">Abbrechen</a>
+    <button class="btn btn-primary" type="submit">@(neu ? "Anlegen" : "Speichern")</button>
+  </div>
+</form>

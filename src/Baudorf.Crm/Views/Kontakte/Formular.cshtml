@@ -1,0 +1,105 @@
+@model KontaktForm
+@{
+    var neu = Model.Id == 0;
+    var firma = Model.Kontaktart == Kontaktarten.Unternehmen;
+    ViewData["Title"] = neu ? (firma ? "Neues Unternehmen" : "Neuer Kontakt") : "Kontakt bearbeiten";
+    ViewData["Nav"] = "kontakte";
+    var action = neu ? "/kontakte/neu" : $"/kontakte/{Model.Id}/bearbeiten";
+    var zurueck = neu ? "/kontakte" : $"/kontakte/{Model.Id}";
+}
+<nav class="crumbs"><a href="/kontakte">Kontakte</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
+<header class="page-head"><h1 class="title">@ViewData["Title"]</h1></header>
+
+<form method="post" asp-antiforgery="true" action="@action" class="form" data-kontaktart-form>
+  <div asp-validation-summary="ModelOnly" class="alert alert-err"></div>
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err"><svg class="i"><use href="#i-alert" /></svg><span>Bitte die markierten Felder prüfen.</span></div>
+  }
+
+  <section class="card form-sec">
+    <h2>Stammdaten</h2>
+    <div class="segmented" role="radiogroup" aria-label="Kontaktart">
+      <label class="seg @(firma ? "" : "active")"><input type="radio" name="Kontaktart" value="Person" checked="@(!firma)" />Person</label>
+      <label class="seg @(firma ? "active" : "")"><input type="radio" name="Kontaktart" value="Unternehmen" checked="@firma" />Unternehmen</label>
+    </div>
+
+    <div class="fgrid" data-art="Unternehmen" hidden="@(!firma)">
+      <label class="field span-2"><span>Firmenname</span><input class="input" asp-for="Firmenname" /><span asp-validation-for="Firmenname" class="err"></span></label>
+    </div>
+
+    <div class="fgrid" data-art="Person" hidden="@firma">
+      <label class="field"><span>Anrede</span>
+        <select class="input" asp-for="Anrede"><option value="">–</option><option>Herr</option><option>Frau</option><option>Divers</option></select>
+      </label>
+      <label class="field"><span>Titel</span><input class="input" asp-for="Titel" placeholder="Dr." /></label>
+      <label class="field"><span>Vorname</span><input class="input" asp-for="Vorname" autocomplete="off" /></label>
+      <label class="field"><span>Nachname</span><input class="input" asp-for="Nachname" autocomplete="off" /><span asp-validation-for="Nachname" class="err"></span></label>
+      <div class="field">
+        <span>Unternehmen</span>
+        <div class="picker" data-picker="/suche/kontakte?art=Unternehmen">
+          <input class="input" type="text" name="FirmaName" value="@Model.FirmaName" placeholder="Firma suchen …" autocomplete="off" data-picker-text />
+          <input type="hidden" name="FirmaId" value="@Model.FirmaId" data-picker-id />
+          <div class="picker-list" data-picker-list hidden></div>
+        </div>
+        <span asp-validation-for="FirmaId" class="err"></span>
+      </div>
+      <label class="field"><span>Position</span><input class="input" asp-for="Position" /></label>
+      <label class="field"><span>Geburtsdatum</span><input class="input" asp-for="Geburtsdatum" type="date" /></label>
+    </div>
+  </section>
+
+  <section class="card form-sec">
+    <h2>Kontaktdaten</h2>
+    <div class="fgrid">
+      <label class="field"><span>E-Mail</span><input class="input" asp-for="Email" type="email" /><span asp-validation-for="Email" class="err"></span></label>
+      <label class="field"><span>Mobil</span><input class="input" asp-for="Mobil" type="tel" /></label>
+      <label class="field"><span>Telefon</span><input class="input" asp-for="Telefon" type="tel" /></label>
+      <label class="field"><span>Webseite</span><input class="input" asp-for="Webseite" /></label>
+      <label class="field span-2"><span>Straße und Hausnummer</span><input class="input" asp-for="Strasse" /></label>
+      <label class="field"><span>PLZ</span><input class="input" asp-for="Plz" inputmode="numeric" /></label>
+      <label class="field"><span>Ort</span><input class="input" asp-for="Ort" /></label>
+      <label class="field"><span>Land</span><input class="input" asp-for="Land" placeholder="Deutschland" /></label>
+    </div>
+  </section>
+
+  <section class="card form-sec">
+    <h2>Einordnung</h2>
+    <div class="fgrid">
+      <label class="field"><span>Quelle</span>
+        <select class="input" asp-for="QuelleId"><option value="">–</option>
+          @foreach (var q in Model.Quellen) { <option value="@q.Id" selected="@(q.Id == Model.QuelleId)">@q.Name</option> }
+        </select>
+      </label>
+      <label class="field"><span>Zuständig</span><input class="input" asp-for="Zustaendig" /></label>
+    </div>
+    <fieldset class="checks">
+      <legend>Rollen</legend>
+      @foreach (var r in Model.AlleRollen)
+      {
+        <label class="check-pill"><input type="checkbox" name="Rollen" value="@r.Id" checked="@Model.Rollen.Contains(r.Id)" /><span>@r.Name</span></label>
+      }
+    </fieldset>
+    @foreach (var g in Model.AlleMerkmale.GroupBy(m => m.Gruppe))
+    {
+      <fieldset class="checks">
+        <legend>@(g.Key == "Assetklasse" ? "Investiert in (Assetklasse)" : g.Key)</legend>
+        @foreach (var m in g)
+        {
+          <label class="check-pill"><input type="checkbox" name="Merkmale" value="@m.Id" checked="@Model.Merkmale.Contains(m.Id)" /><span>@m.Name</span></label>
+        }
+      </fieldset>
+    }
+  </section>
+
+  <section class="card form-sec">
+    <h2>Hinweise</h2>
+    <label class="field"><span>Warnhinweis (wird oben im Datensatz angezeigt)</span><textarea class="input" asp-for="Warnhinweis" rows="2"></textarea></label>
+    <label class="switch"><input type="checkbox" asp-for="Werbeeinwilligung" /><span class="switch-ui"></span><span>Werbeeinwilligung liegt vor (DSGVO)</span></label>
+  </section>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="@zurueck">Abbrechen</a>
+    <button class="btn btn-primary" type="submit">@(neu ? "Anlegen" : "Speichern")</button>
+  </div>
+</form>

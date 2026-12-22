@@ -1,0 +1,21 @@
+@{
+    Layout = "_Einfach";
+    int code = ViewBag.Code ?? 500;
+    ViewData["Title"] = (code == 404 ? "Nicht gefunden" : "Fehler") + " · Baudorf CRM";
+}
+@if (code == 404)
+{
+  <h1>Seite nicht gefunden</h1>
+  <p>Der Datensatz existiert nicht oder wurde entfernt.</p>
+}
+else if (code == 403)
+{
+  <h1>Keine Berechtigung</h1>
+  <p>Für diese Aktion fehlt Ihnen die nötige Rolle.</p>
+}
+else
+{
+  <h1>Etwas ist schiefgelaufen</h1>
+  <p>Der Fehler wurde protokolliert. Bitte versuchen Sie es erneut.</p>
+}
+<a class="btn btn-primary" href="/">Zur Übersicht</a>

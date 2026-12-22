@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+@{
+    var nav = ViewData["Nav"] as string ?? "";
+    var titel = ViewData["Title"] as string;
+}
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#FAF9F7" />
+  <title>@(titel is null ? "Baudorf CRM" : titel + " · Baudorf CRM")</title>
+  <link rel="icon" href="~/img/favicon-32.png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="~/img/favicon-180.png" />
+  <link rel="stylesheet" href="~/css/crm.css" asp-append-version="true" />
+</head>
+<body>
+  <partial name="_Icons" />
+  <div class="app">
+    @await Component.InvokeAsync("Nav", new { aktiv = nav })
+    <main class="main" id="inhalt">
+      @if (TempData["Hinweis"] is string hinweis)
+      {
+        <div class="toast" role="status" data-toast><svg class="i"><use href="#i-check" /></svg>@hinweis</div>
+      }
+      @if (TempData["Fehler"] is string fehler)
+      {
+        <div class="toast toast-err" role="alert" data-toast><svg class="i"><use href="#i-alert" /></svg>@fehler</div>
+      }
+      @RenderBody()
+    </main>
+    @await Component.InvokeAsync("Nav", new { aktiv = nav, mobil = true })
+  </div>
+
+  @* Befehlspalette (Strg/⌘ + K) *@
+  <div class="palette-scrim" data-palette hidden>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Suche">
+      <div class="palette-input">
+        <svg class="i"><use href="#i-search" /></svg>
+        <input type="search" placeholder="Kontakte, Objekte oder Befehle suchen …" autocomplete="off" data-palette-input aria-label="Suchbegriff" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="palette-list" data-palette-list>
+        <div class="palette-group">Schnellzugriff</div>
+        <a class="palette-item" href="/kontakte/neu"><svg class="i"><use href="#i-plus" /></svg><span>Neuer Kontakt</span></a>
+        <a class="palette-item" href="/objekte/neu"><svg class="i"><use href="#i-plus" /></svg><span>Neues Objekt</span></a>
+        <a class="palette-item" href="/deals/neu"><svg class="i"><use href="#i-plus" /></svg><span>Neuer Deal</span></a>
+        <a class="palette-item" href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg><span>Meine Aufgaben</span></a>
+        <a class="palette-item" href="/matching"><svg class="i"><use href="#i-match" /></svg><span>Matching</span></a>
+      </div>
+    </div>
+  </div>
+
+  <script src="~/js/crm.js" asp-append-version="true"></script>
+</body>
+</html>

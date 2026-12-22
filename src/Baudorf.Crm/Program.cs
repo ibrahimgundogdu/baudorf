@@ -1,0 +1,171 @@
+using System.Globalization;
+using Baudorf.Crm.Data;
+using Baudorf.Crm.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+var config = builder.Configuration;
+
+// --- Datenbank baudorf-crm (Schema aus tools/crm-migration, keine EF-Migrationen)
+var connectionString = config.GetConnectionString("DefaultConnection")
+    ?? config["DB_CONNECTION"]
+    ?? throw new InvalidOperationException("Keine Verbindung zur CRM-Datenbank konfiguriert (DB_CONNECTION).");
+builder.Services.AddDbContext<CrmDbContext>(o => o.UseNpgsql(connectionString));
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<OrtsIndex>();
+builder.Services.AddScoped<MatchingService>();
+builder.Services.AddScoped<VerlaufService>();
+builder.Services.AddScoped<FeedService>();
+
+// --- Anmeldung ausschließlich über Baudorf ID (auth.baudorf.de)
+var id = config.GetSection("BaudorfId");
+var authority = id["Authority"] ?? "https://auth.baudorf.de";
+builder.Services.AddAuthentication(o =>
+    {
+        o.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+        o.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
+    })
+    .AddCookie(o =>
+    {
+        o.Cookie.Name = "__Host-baudorf-crm";
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        o.Cookie.SameSite = SameSiteMode.Lax;
+        o.ExpireTimeSpan = TimeSpan.FromHours(12);
+        o.SlidingExpiration = true;
+        o.AccessDeniedPath = "/konto/kein-zugang";
+    })
+    .AddOpenIdConnect(o =>
+    {
+        o.Authority = authority;
+        o.ClientId = id["ClientId"] ?? "crm";
+        o.ClientSecret = id["ClientSecret"]; // NUR appsettings.Production.json / Development.json
+        o.ResponseType = "code";
+        // Code per Redirect: das form_post-Auto-Submit blockiert die CSP von Baudorf ID.
+        o.ResponseMode = "query";
+        o.UsePkce = true;
+        o.Scope.Clear();
+        foreach (var s in new[] { "openid", "profile", "email", "roles" }) o.Scope.Add(s);
+        o.MapInboundClaims = false;
+        o.GetClaimsFromUserInfoEndpoint = false;
+        o.SaveTokens = false;
+        o.TokenValidationParameters.NameClaimType = "name";
+        o.TokenValidationParameters.RoleClaimType = "role";
+        o.CallbackPath = "/signin-oidc";
+        o.SignedOutCallbackPath = "/signout-callback-oidc";
+        o.RemoteSignOutPath = "/signout-oidc"; // Front-Channel-Logout von Baudorf ID
+        o.Events.OnTokenValidated = ctx =>
+        {
+            // id_token für die Abmeldung (id_token_hint) im Cookie behalten — sonst nichts.
+            var idToken = ctx.TokenEndpointResponse?.IdToken ?? ctx.ProtocolMessage?.IdToken;
+            if (!string.IsNullOrEmpty(idToken))
+                ctx.Properties!.StoreTokens([new AuthenticationToken { Name = "id_token", Value = idToken }]);
+            return Task.CompletedTask;
+        };
+        o.Events.OnRemoteFailure = ctx =>
+        {
+            ctx.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>()
+                .LogWarning(ctx.Failure, "Anmeldung über Baudorf ID fehlgeschlagen.");
+            ctx.Response.Redirect("/konto/fehler");
+            ctx.HandleResponse();
+            return Task.CompletedTask;
+        };
+    });
+
+builder.Services.AddAuthorization(o =>
+{
+    // Jede Seite verlangt eine CRM-Rolle aus Baudorf ID (Baudorf ID lässt ohne Rolle gar nicht erst durch).
+    o.AddPolicy(CrmRollen.PolicyZugang, p => p.RequireAuthenticatedUser().RequireRole(CrmRollen.Alle));
+    o.AddPolicy(CrmRollen.PolicyBearbeiten, p => p.RequireRole(CrmRollen.Admin, CrmRollen.Vertrieb));
+    // Admin zusätzlich nur mit zweitem Faktor (Baudorf ID erzwingt 2FA für Admins).
+    o.AddPolicy(CrmRollen.PolicyAdmin, p => p.RequireRole(CrmRollen.Admin).RequireClaim("amr", "mfa"));
+    o.FallbackPolicy = o.GetPolicy(CrmRollen.PolicyZugang);
+});
+
+builder.Services.AddControllersWithViews(o => o.Filters.Add(new AuthorizeFilter(CrmRollen.PolicyZugang)))
+    .AddViewOptions(o => o.HtmlHelperOptions.ClientValidationEnabled = false);
+builder.Services.AddAntiforgery(o =>
+{
+    o.Cookie.Name = "__Host-baudorf-crm-af";
+    o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    o.HeaderName = "X-CSRF-TOKEN";
+});
+
+// --- Data Protection (Cookie-Schlüssel überleben Neustarts)
+var keysPath = config["DataProtection:KeysPath"];
+if (string.IsNullOrWhiteSpace(keysPath)) keysPath = Path.Combine(builder.Environment.ContentRootPath, "keys");
+Directory.CreateDirectory(keysPath);
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+    .SetApplicationName("Baudorf.Crm");
+
+var app = builder.Build();
+
+// Hinter Nginx: Schema (https) und echte Client-IP übernehmen.
+var forwarded = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwarded.KnownIPNetworks.Clear();
+forwarded.KnownProxies.Clear();
+app.UseForwardedHeaders(forwarded);
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/fehler");
+    app.UseHsts();
+}
+app.UseHttpsRedirection();
+
+var de = new CultureInfo("de-DE");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(de),
+    SupportedCultures = [de],
+    SupportedUICultures = [de]
+});
+
+// Sicherheits-Header. Nur der Front-Channel-Logout darf von Baudorf ID eingebettet werden.
+var authOrigin = new Uri(authority).GetLeftPart(UriPartial.Authority);
+app.Use(async (ctx, next) =>
+{
+    var h = ctx.Response.Headers;
+    var logout = ctx.Request.Path.StartsWithSegments("/signout-oidc");
+    h["X-Content-Type-Options"] = "nosniff";
+    h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    h["X-Robots-Tag"] = "noindex, nofollow";
+    if (!logout) h["X-Frame-Options"] = "DENY";
+    h["Content-Security-Policy"] = string.Join("; ",
+        "default-src 'self'",
+        "img-src 'self' data:",
+        "style-src 'self'",
+        "style-src-attr 'unsafe-inline'", // nur style="" (Balkenbreiten), keine <style>-Blöcke
+        "script-src 'self'",
+        "connect-src 'self'",
+        "form-action 'self' " + authOrigin,
+        "frame-ancestors " + (logout ? authOrigin : "'none'"),
+        "base-uri 'self'",
+        "object-src 'none'");
+    await next();
+});
+
+app.UseStaticFiles();
+app.UseStatusCodePagesWithReExecute("/fehler", "?code={0}");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous();
+
+app.Run();

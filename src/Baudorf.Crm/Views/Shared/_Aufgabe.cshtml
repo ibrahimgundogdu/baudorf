@@ -1,0 +1,25 @@
+@model Aktivitaet
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var ueberfaellig = !Model.Erledigt && Model.FaelligAm is not null && Model.FaelligAm.Value.Date < Zeit.Jetzt.Date;
+    var zeigeBezug = ViewData["Bezug"] as bool? ?? true;
+}
+<div class="task @(Model.Erledigt ? "done" : "")">
+  <form method="post" asp-antiforgery="true" action="/aktivitaeten/@Model.Id/erledigt" data-task-toggle>
+    <input type="hidden" name="erledigt" value="@(Model.Erledigt ? "false" : "true")" />
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <button type="submit" class="check @(Model.Erledigt ? "on" : "")" aria-label="@(Model.Erledigt ? "Als offen markieren" : "Als erledigt markieren")">
+      <svg class="i"><use href="#i-check" /></svg>
+    </button>
+  </form>
+  <div class="task-body">
+    <div class="task-title">@Model.Titel</div>
+    <div class="task-meta">
+      @if (zeigeBezug && Model.Kontakt is not null) { <a href="/kontakte/@Model.KontaktId">@Model.Kontakt.Anzeigename</a> }
+      else if (zeigeBezug && Model.Objekt is not null) { <a href="/objekte/@Model.ObjektId">@Model.Objekt.Anzeigename</a> }
+      @if (Model.Kategorie is not null) { <span>@Model.Kategorie.Name</span> }
+      @if (!string.IsNullOrEmpty(Model.Zustaendig)) { <span>@Model.Zustaendig</span> }
+    </div>
+  </div>
+  <span class="task-due @(ueberfaellig ? "late" : "")">@Fmt.Faellig(Model.FaelligAm)</span>
+</div>
