@@ -61,7 +61,7 @@ img { display: block; }
 
 /* ---------- App-Rahmen ---------- */
 .app { display: grid; grid-template-columns: var(--sidebar) 1fr; min-height: 100vh; }
-.main { min-width: 0; padding: 28px 36px 64px; max-width: 1480px; width: 100%; }
+.main { min-width: 0; padding: 28px 36px 64px; width: 100%; }
 
 .sidebar {
   position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px;
