@@ -1,0 +1,100 @@
+@model Bericht
+@{
+    ViewData["Title"] = T("Kontrollgang Nr.", "Inspection no.") + " " + Model.Nummer;
+    var hinweise = ViewData["Hinweise"] as List<Hinweis> ?? [];
+    var fotos = Model.Fotos.OrderBy(f => f.Reihenfolge).ToList();
+    var gruppen = Model.PruefPunkte.OrderBy(p => p.Reihenfolge).GroupBy(p => p.Gruppe).ToList();
+    var dauer = Model.Ende > Model.Beginn ? (int)(Model.Ende - Model.Beginn).TotalMinutes : (int?)null;
+}
+<nav class="crumbs" aria-label="Breadcrumb" style="margin-bottom:14px"><a href="/kundenbereich/berichte">@T("Berichte", "Reports")</a> › @Model.Objekt.Bezeichnung, @Model.Objekt.Ort</nav>
+<div class="p-head">
+  <div>
+    <small>@T("Kontrollgang Nr.", "Inspection no.") @Model.Nummer · @Model.Objekt.Bezeichnung, @Model.Objekt.Ort</small>
+    <h1>@Anzeige.Datum(Model.Beginn)</h1>
+  </div>
+  @if (Model.Status == BerichtStatus.InOrdnung) { <span class="pill">@T("Alles in Ordnung", "All in order")</span> } else { <span class="pill pill--warn">@T("Mit Hinweis", "With note")</span> }
+</div>
+
+<div class="p-grid">
+  <div class="p-col">
+    @if (!string.IsNullOrWhiteSpace(Model.Zusammenfassung))
+    {
+      <section class="panel"><div class="panel__h"><h2>@T("Zusammenfassung", "Summary")</h2></div><p style="font-size:15.5px">@Model.Zusammenfassung</p></section>
+    }
+    @if (fotos.Count > 0)
+    {
+      <section class="panel">
+        <div class="panel__h"><h2>@T("Fotos", "Photos") <span class="small">(@fotos.Count)</span></h2></div>
+        <div class="gallery">
+          @foreach (var f in fotos.Take(3))
+          {
+            <figure><a href="/dateien/foto/@f.Id" target="_blank" rel="noopener"><img src="/dateien/foto/@f.Id" alt="@f.Raum" loading="lazy" /></a><figcaption class="stamp">@f.Raum · @Anzeige.Uhrzeit(f.AufgenommenAm)</figcaption></figure>
+          }
+        </div>
+        @if (fotos.Count > 3)
+        {
+          <div class="gallery-more">
+            @foreach (var f in fotos.Skip(3))
+            {
+              <figure><a href="/dateien/foto/@f.Id" target="_blank" rel="noopener"><img src="/dateien/foto/@f.Id" alt="@f.Raum" loading="lazy" /></a><figcaption class="stamp">@f.Raum · @Anzeige.Uhrzeit(f.AufgenommenAm)</figcaption></figure>
+            }
+          </div>
+        }
+      </section>
+    }
+    @if (gruppen.Count > 0)
+    {
+      <section class="panel">
+        <div class="panel__h"><h2>@T("Prüfpunkte", "Checkpoints")</h2></div>
+        <div class="checkcols">
+          @foreach (var g in gruppen)
+          {
+            <div>
+              <h3>@g.Key</h3>
+              <ul class="checks">
+                @foreach (var p in g)
+                {
+                  <li><svg class="i @(p.Ok ? "" : "bad")"><use href="#i-@(p.Ok ? "check" : "alert")" /></svg>@p.Bezeichnung<b>@p.Ergebnis</b></li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <div class="p-col">
+    <section class="panel">
+      <div class="panel__h"><h2>@T("Details", "Details")</h2></div>
+      <dl class="dl">
+        <div><dt>@T("Durchgeführt von", "Carried out by")</dt><dd>@Model.DurchgefuehrtVon</dd></div>
+        <div><dt>@T("Zeitraum", "Time")</dt><dd>@Anzeige.Uhrzeit(Model.Beginn) @T("bis", "to") @Anzeige.Uhrzeit(Model.Ende)@(dauer is int d ? $" ({d} Min.)" : "")</dd></div>
+        @if (Model.Witterung is not null) { <div><dt>@T("Witterung", "Weather")</dt><dd>@Model.Witterung</dd></div> }
+        @if (Model.InnenTemperatur is decimal t) { <div><dt>@T("Innentemperatur", "Indoor temperature")</dt><dd>@t.ToString("0.0") °C</dd></div> }
+        @if (Model.Luftfeuchte is int lf) { <div><dt>@T("Luftfeuchte", "Humidity")</dt><dd>@lf %</dd></div> }
+      </dl>
+    </section>
+    @if (Model.Zaehlerstaende.Count > 0)
+    {
+      <section class="panel">
+        <div class="panel__h"><h2>@T("Zählerstände", "Meter readings")</h2></div>
+        <dl class="dl">
+          @foreach (var z in Model.Zaehlerstaende)
+          {
+            <div><dt>@z.Art</dt><dd>@z.Wert.ToString("#,##0.##") @z.Einheit@if (z.Veraenderung is decimal v) { <small>+@v.ToString("#,##0.##")</small> }</dd></div>
+          }
+        </dl>
+      </section>
+    }
+    @foreach (var h in hinweise)
+    {
+      if (h.Status == HinweisStatus.Offen) { <partial name="_Entscheidung" model="h" /> }
+      else
+      {
+        <div class="confirmed"><svg class="i"><use href="#i-check" /></svg><span><strong>@h.Titel</strong>@(h.Status switch { HinweisStatus.Freigegeben => T("Von Ihnen freigegeben", "Approved by you"), HinweisStatus.Rueckfrage => T("Rückfrage gestellt", "Question sent"), _ => T("Erledigt", "Done") })</span></div>
+      }
+    }
+    <div class="confirmed"><svg class="i"><use href="#i-shield" /></svg><span><strong>@T("Geschützter Bericht", "Protected report")</strong>@T("Nur für Sie und die von Ihnen benannten Personen sichtbar.", "Visible only to you and the persons you name.")</span></div>
+  </div>
+</div>

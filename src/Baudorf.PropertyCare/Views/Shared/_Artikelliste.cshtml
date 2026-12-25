@@ -1,0 +1,14 @@
+<div class="articles">
+  @foreach (var a in Inhalte.Ratgeber)
+  {
+    <a class="article" href="~/ratgeber/@a.Slug">
+      <img src="@Bilder.Src(a.Bild, 800)" width="800" height="500" alt="" loading="lazy" />
+      <div class="article__body">
+        <div class="article__meta"><b>@a.Kategorie</b><span>@a.Minuten @T("Min. Lesezeit", "min read")</span></div>
+        <h3>@a.Titel</h3>
+        <p>@a.Teaser</p>
+        <span class="link" style="margin-top:6px;justify-self:start">@T("Weiterlesen", "Read more")<svg class="i"><use href="#i-arrow" /></svg></span>
+      </div>
+    </a>
+  }
+</div>

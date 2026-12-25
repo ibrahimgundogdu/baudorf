@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = T("Ablauf", "Process");
+    ViewData["Nav"] = "ablauf";
+    ViewData["Ablaufseite"] = true;
+}
+<section class="pagehead" id="inhalt">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › @T("Ablauf", "Process")</nav>
+    <span class="over">@T("So arbeiten wir", "How we work")</span>
+    <h1 class="h1">@T("Von der ersten Frage zum persönlichen Mandat", "From your first question to a personal mandate")</h1>
+    <p class="lead" style="max-width:720px">@T("Wir klären Zuständigkeit, Berechtigungen und Wünsche, bevor wir Aufgaben übernehmen.", "We clarify responsibilities, authorisations and wishes before we take on any task.")</p>
+  </div>
+</section>
+<partial name="_Ablauf" />
+<partial name="_Akte" />
+<partial name="_Cta" />

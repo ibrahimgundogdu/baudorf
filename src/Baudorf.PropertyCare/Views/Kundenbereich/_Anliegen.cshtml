@@ -1,0 +1,9 @@
+<section class="panel">
+  <div class="panel__h"><h2>@T("Ein Anliegen an uns?", "Anything we can do?")</h2></div>
+  <form method="post" asp-antiforgery="true" action="/kundenbereich/anliegen" style="display:grid;gap:10px">
+    <input type="hidden" name="zurueck" value="@(Context.Request.Path + Context.Request.QueryString)" />
+    <label class="sr" for="anliegen-text">@T("Ihre Nachricht", "Your message")</label>
+    <textarea id="anliegen-text" name="text" maxlength="3000" required rows="3" placeholder="@T("Schreiben Sie uns kurz, worum es geht.", "Briefly tell us what it is about.")" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);font:inherit;font-size:14.5px"></textarea>
+    <button class="btn btn--sm btn--dark" type="submit" style="justify-self:start"><svg class="i"><use href="#i-send" /></svg>@T("Senden", "Send")</button>
+  </form>
+</section>

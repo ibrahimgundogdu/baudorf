@@ -1,0 +1,30 @@
+@{ var seite = ViewData["Ablaufseite"] is true; }
+<section class="sec">
+  <div class="wrap">
+    @if (!seite)
+    {
+      <div class="sec__head sec__head--split">
+        <div style="display:grid;gap:20px">
+          <span class="over">@T("So arbeiten wir", "How we work")</span>
+          <h2 class="h2">@T("Von der ersten Frage", "From your first question")<br />@T("zum persönlichen Mandat.", "to a personal mandate.")</h2>
+        </div>
+        <p class="lead">@T("Wir klären Zuständigkeit, Berechtigungen und Wünsche, bevor wir Aufgaben übernehmen.", "We clarify responsibilities, authorisations and wishes before we take on any task.")</p>
+      </div>
+    }
+    <ol class="process" style="padding:0;margin:0">
+      <li><strong>@T("Erstgespräch", "First consultation")</strong><span>@T("Wir hören zu, verstehen Ihre Situation und klären, was Ihnen persönlich wichtig ist.", "We listen, understand your situation and clarify what matters to you.")</span><em>@T("Telefon, Video oder vor Ort", "Phone, video or on site")</em></li>
+      <li><strong>@T("Objektaufnahme", "Property survey")</strong><span>@T("Wir vereinbaren vor Ort den Umfang, Zugang und Dokumentationsbedarf.", "On site we agree on scope, access and documentation needs.")</span><em>@T("Begehung & Schlüsselprotokoll", "Walk-through & key log")</em></li>
+      <li><strong>@T("Ihr Mandat", "Your mandate")</strong><span>@T("Sie erhalten ein auf Ihre Bedürfnisse zugeschnittenes, transparentes Angebot.", "You receive a transparent offer tailored to your needs.")</span><em>@T("Umfang & Vergütung schriftlich", "Scope & fee in writing")</em></li>
+      <li><strong>@T("Wir sind vor Ort", "We are on site")</strong><span>@T("Wir übernehmen die vereinbarten Aufgaben und halten Sie informiert.", "We carry out the agreed tasks and keep you informed.")</span><em>@T("Berichte im Kundenbereich", "Reports in the client area")</em></li>
+    </ol>
+    <div class="trust">
+      <h3 class="h3">@T("Vertrauen wird bei uns vereinbart,", "With us, trust is agreed,") <span class="gold">@T("nicht versprochen.", "not promised.")</span></h3>
+      <div class="trust__grid">
+        <div><svg class="i"><use href="#i-key" /></svg><strong>@T("Schlüsselprotokoll", "Key log")</strong><span>@T("Übergabe, Aufbewahrung und jeder Zutritt werden schriftlich festgehalten.", "Handover, safekeeping and every entry are recorded in writing.")</span></div>
+        <div><svg class="i"><use href="#i-user" /></svg><strong>@T("Berechtigte vorab festgelegt", "Authorised persons defined in advance")</strong><span>@T("Nur benannte Personen erhalten Berichte. Abstimmung mit der auftragsberechtigten Person.", "Only named persons receive reports. Coordination with the person entitled to instruct us.")</span></div>
+        <div><svg class="i"><use href="#i-shield" /></svg><strong>@T("Datenschutz nach DSGVO", "Data protection under GDPR")</strong><span>@T("Nur erforderliche Daten. Kundenbereich über Baudorf ID mit optionalem Zwei-Faktor-Schutz.", "Only necessary data. Client area via Baudorf ID with optional two-factor protection.")</span></div>
+        <div><svg class="i"><use href="#i-alert" /></svg><strong>@T("Klare Grenzen", "Clear limits")</strong><span>@T("Kein 24-Stunden-Notdienst, keine Rechts- oder Steuerberatung, keine verdeckte Überwachung.", "No 24-hour emergency service, no legal or tax advice, no covert surveillance.")</span></div>
+      </div>
+    </div>
+  </div>
+</section>

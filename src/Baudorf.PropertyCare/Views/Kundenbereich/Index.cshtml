@@ -1,0 +1,102 @@
+@model UebersichtVm
+@{
+    ViewData["Title"] = T("Übersicht", "Overview");
+    var vorname = (ViewData["Kunde"] as string ?? "").Split(' ').FirstOrDefault() ?? "";
+    var filter = ViewData["Filter"] as int?;
+    var letzte = Model.LetzterBericht.Values.Where(b => b is not null).OrderByDescending(b => b!.Beginn).FirstOrDefault();
+    var naechster = Model.NaechsterBesuch;
+    var stunde = Anzeige.Lokal(DateTime.UtcNow).Hour;
+    var gruss = stunde < 11 ? T("Guten Morgen", "Good morning") : stunde < 18 ? T("Guten Tag", "Good afternoon") : T("Guten Abend", "Good evening");
+}
+<div class="p-head">
+  <div>
+    <small>@Anzeige.Wochentag(DateTime.UtcNow)</small>
+    <h1>@gruss@(string.IsNullOrEmpty(vorname) ? "" : ", " + vorname)</h1>
+  </div>
+  @if (Model.Objekte.Count > 1)
+  {
+    <nav class="tabs" style="margin:0;border:0" aria-label="@T("Objekt wählen", "Choose property")">
+      <a href="/kundenbereich" class="@(filter is null ? "on" : "")">@T("Alle Objekte", "All properties")</a>
+      @foreach (var o in Model.Objekte) { <a href="/kundenbereich?objekt=@o.Id" class="@(filter == o.Id ? "on" : "")">@o.Ort</a> }
+    </nav>
+  }
+</div>
+
+<div class="kpis">
+  <div class="kpi"><small>@T("Betreute Objekte", "Properties in our care")</small><strong>@Model.Objekte.Count</strong><span>@string.Join(" · ", Model.Objekte.Select(o => Anzeige.Mandat(o.Mandat)).Distinct())</span></div>
+  <div class="kpi"><small>@T("Letzter Kontrollgang", "Last inspection")</small><strong>@(letzte is null ? T("Keiner", "None") : Anzeige.DatumKurz(letzte.Beginn))</strong><span>@(letzte is null ? T("Noch kein Bericht", "No report yet") : letzte.Status == BerichtStatus.InOrdnung ? T("Alles in Ordnung", "All in order") : T("Mit Hinweis", "With note"))</span></div>
+  <div class="kpi @(Model.OffeneHinweise.Count > 0 ? "kpi--warn" : "")"><small>@T("Offene Hinweise", "Open notes")</small><strong>@Model.OffeneHinweise.Count</strong><span>@(Model.OffeneHinweise.Count > 0 ? T("Ihre Entscheidung erbeten", "Your decision requested") : T("Nichts zu tun", "Nothing to do"))</span></div>
+  <div class="kpi"><small>@T("Nächster Besuch", "Next visit")</small><strong>@(naechster is null ? T("Offen", "Open") : Anzeige.DatumKurz(naechster.GeplantAm))</strong><span>@(naechster is null ? T("Nach Vereinbarung", "By arrangement") : Anzeige.Uhrzeit(naechster.GeplantAm) + " · " + naechster.Durch)</span></div>
+</div>
+
+<div class="p-grid">
+  <div class="p-col">
+    <section class="panel">
+      <div class="panel__h"><h2>@T("Ihre Objekte", "Your properties")</h2></div>
+      <div class="objs">
+        @foreach (var o in Model.Objekte.Where(o => filter is null || o.Id == filter))
+        {
+          var b = Model.LetzterBericht.GetValueOrDefault(o.Id);
+          <a class="obj" href="@(b is null ? "/kundenbereich/berichte" : "/kundenbereich/bericht/" + b.Id)">
+            @if (o.TitelbildPfad is not null) { <img src="/dateien/titelbild/@o.Id" width="72" height="56" alt="" loading="lazy" /> } else { <span class="ph"></span> }
+            <div><strong>@o.Bezeichnung, @o.Ort</strong><span>@Anzeige.Leistung(o.Leistung) · @Anzeige.Mandat(o.Mandat)</span></div>
+            @if (b is null) { <span class="pill pill--muted">@T("Noch kein Bericht", "No report yet")</span> }
+            else if (b.Status == BerichtStatus.InOrdnung) { <span class="pill">@T("In Ordnung", "All in order")</span> }
+            else { <span class="pill pill--warn">@T("Hinweis", "Note")</span> }
+          </a>
+        }
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__h"><h2>@T("Letzte Aktivitäten", "Recent activity")</h2><a href="/kundenbereich/berichte">@T("Alle Berichte", "All reports")</a></div>
+      @if (Model.Aktivitaeten.Count == 0)
+      {
+        <p class="small">@T("Sobald der erste Bericht vorliegt, sehen Sie ihn hier.", "As soon as the first report is ready, you will see it here.")</p>
+      }
+      else
+      {
+        <ul class="feed">
+          @foreach (var a in Model.Aktivitaeten)
+          {
+            <li>
+              <span class="ic"><svg class="i"><use href="#i-@a.Icon" /></svg></span>
+              <div>
+                @if (a.Link is not null) { <a href="@a.Link"><strong>@a.Titel</strong></a> } else { <strong>@a.Titel</strong> }
+                <span>@a.Text</span>
+              </div>
+              <time datetime="@a.Zeit.ToString("o")">@Anzeige.Relativ(a.Zeit)</time>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+
+  <div class="p-col">
+    @foreach (var h in Model.OffeneHinweise.Take(2)) { <partial name="_Entscheidung" model="h" /> }
+
+    @if (naechster is not null)
+    {
+      <section class="visit on-dark">
+        <small>@T("Nächster Besuch", "Next visit")</small>
+        <strong>@Anzeige.Wochentag(naechster.GeplantAm), @Anzeige.Uhrzeit(naechster.GeplantAm)</strong>
+        <span>@naechster.Objekt.Bezeichnung, @naechster.Objekt.Ort · @naechster.Durch</span>
+        <ul>
+          @foreach (var z in naechster.Aufgaben.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) { <li><svg class="i"><use href="#i-check" /></svg>@z</li> }
+          @if (!string.IsNullOrWhiteSpace(naechster.KundenWunsch))
+          {
+            @foreach (var z in naechster.KundenWunsch.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) { <li><svg class="i"><use href="#i-user" /></svg>@z</li> }
+          }
+        </ul>
+        <form method="post" asp-antiforgery="true" action="/kundenbereich/besuch/@naechster.Id/wunsch">
+          <label class="sr" for="wunsch">@T("Wunsch für diesen Besuch", "Request for this visit")</label>
+          <input id="wunsch" name="text" maxlength="500" placeholder="@T("Wunsch für diesen Besuch, z. B. Pflanzen gießen", "Request for this visit, e.g. water the plants")" />
+          <button type="submit"><svg class="i"><use href="#i-plus" /></svg>@T("Hinzufügen", "Add")</button>
+        </form>
+      </section>
+    }
+
+    <partial name="_Anliegen" />
+  </div>
+</div>

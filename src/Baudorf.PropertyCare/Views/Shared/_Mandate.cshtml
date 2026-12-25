@@ -1,0 +1,31 @@
+@{ var seite = ViewData["Mandatseite"] is true; }
+<section class="sec sec--paper">
+  <div class="wrap">
+    @if (!seite)
+    {
+      <div class="sec__head sec__head--center">
+        <span class="over">@T("Ihr Betreuungsrahmen", "Your care framework")</span>
+        <h2 class="h2">@T("Fünf Leistungen.", "Five services.")<br />@T("Drei Betreuungsmodelle.", "Three care models.")</h2>
+        <p class="lead">@T("Die Leistungen beschreiben, was wir für Sie tun. Die Modelle bestimmen, wie umfassend und wie häufig. Die Vergütung erhalten Sie individuell auf Anfrage.", "The services describe what we do for you. The models define how comprehensively and how often. Fees are quoted individually on request.")</p>
+      </div>
+    }
+    <div class="mandates">
+      @foreach (var m in Inhalte.Mandate)
+      {
+        <article class="mandate @(m.Hervorgehoben ? "mandate--hl on-dark" : "")">
+          <span class="mandate__for">@m.Fuer</span>
+          <h3>@m.Name</h3>
+          <p>@m.Text</p>
+          <ul>
+            @foreach (var p in m.Punkte) { <li><svg class="i"><use href="#i-check" /></svg>@p</li> }
+          </ul>
+          <div class="mandate__foot">
+            <span>@m.Abschluss</span>
+            <a class="btn btn--sm @(m.Hervorgehoben ? "btn--gold" : "btn--ghost")" href="~/kontakt?anliegen=mandat">@m.Name @T("anfragen", "enquiry")</a>
+          </div>
+        </article>
+      }
+    </div>
+    <p class="center-note">@T("Auch einzelne Einsätze sind möglich. Vor Beauftragung erhalten Sie ein transparentes Angebot mit Leistungsumfang und Vergütung.", "One-off assignments are also possible. Before you commission us, you receive a transparent offer with scope and fee.")</p>
+  </div>
+</section>

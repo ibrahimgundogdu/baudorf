@@ -1,0 +1,19 @@
+@{
+    var s = SiteOpt.Value;
+    var titel = ViewData["CtaTitel"] as string ?? T("Was dürfen wir für Sie übernehmen?", "What may we take care of for you?");
+    var anliegen = ViewData["CtaAnliegen"] as string;
+}
+<section class="sec">
+  <div class="wrap">
+    <div class="cta">
+      <div>
+        <h2>@titel</h2>
+        <p>@T("Wir melden uns in der Regel innerhalb von fünf Stunden persönlich, auch am Wochenende während unserer Servicezeiten.", "As a rule we reply personally within five hours, weekends included, during our service hours.")</p>
+      </div>
+      <div class="cta__btns">
+        <a class="btn btn--gold" href="~/kontakt@(anliegen is null ? "" : "?anliegen=" + anliegen)">@T("Vertraulich anfragen", "Enquire confidentially")<svg class="i"><use href="#i-arrow" /></svg></a>
+        <a class="btn btn--ghost" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
+      </div>
+    </div>
+  </div>
+</section>

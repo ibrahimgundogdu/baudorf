@@ -1,0 +1,19 @@
+@model int
+@{
+    ViewData["Title"] = Model == 404 ? T("Seite nicht gefunden", "Page not found") : T("Ein Fehler ist aufgetreten", "An error occurred");
+}
+<section class="sec" id="inhalt">
+  <div class="wrap">
+    <div class="empty">
+      <svg class="i"><use href="#i-@(Model == 404 ? "pin" : "alert")" /></svg>
+      <h1 class="h2">@ViewData["Title"]</h1>
+      <p>@(Model == 404
+          ? T("Die Seite existiert nicht oder wurde verschoben.", "The page does not exist or has been moved.")
+          : T("Bitte versuchen Sie es in einem Moment erneut. Oder rufen Sie uns einfach an.", "Please try again in a moment. Or simply give us a call."))</p>
+      <div class="proof__ctas">
+        <a class="btn btn--dark" href="~/">@T("Zur Startseite", "Go to home page")</a>
+        <a class="btn btn--ghost" href="tel:@SiteOpt.Value.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@SiteOpt.Value.Telefon</a>
+      </div>
+    </div>
+  </div>
+</section>

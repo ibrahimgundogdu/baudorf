@@ -1,0 +1,11 @@
+@{ var titel = ViewData["Title"] as string; }
+<section class="pagehead" id="inhalt">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › @titel</nav>
+    <h1 class="h1">@titel</h1>
+    @if (IstEn)
+    {
+      <p class="lead" style="max-width:720px">This page is provided in German only. The German version is legally binding.</p>
+    }
+  </div>
+</section>

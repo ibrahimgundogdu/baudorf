@@ -1,0 +1,18 @@
+@{ ViewData["Title"] = T("Vertragsbedingungen", "Terms of contract"); var s = SiteOpt.Value; }
+<partial name="_RechtKopf" />
+<section class="sec">
+  <div class="wrap">
+    <div class="prose" lang="de">
+      <p>Jedes Mandat von BAUDORF PROPERTY CARE wird individuell vereinbart. Leistungsumfang, Häufigkeit der Einsätze, Vergütung, Laufzeit und Kündigung sowie die berechtigten Empfänger von Berichten werden vor Beauftragung schriftlich festgehalten.</p>
+      <p>Die vollständigen Vertragsbedingungen erhalten Sie zusammen mit Ihrem persönlichen Angebot. Gerne senden wir sie Ihnen auch vorab zu.</p>
+      <h2>Grundsätze, die immer gelten</h2>
+      <ul>
+        <li>Kein 24-Stunden-Notdienst; Einsätze erfolgen innerhalb der vereinbarten Servicezeiten.</li>
+        <li>Keine Rechts-, Steuer- oder Erbberatung und keine Bauabnahme.</li>
+        <li>Keine verdeckte Überwachung von Personen.</li>
+        <li>Handwerkerleistungen beauftragen wir nur nach Ihrer Freigabe.</li>
+      </ul>
+      <p><a href="mailto:@s.Email">@s.Email</a> · <a href="tel:@s.TelefonLink">@s.Telefon</a></p>
+    </div>
+  </div>
+</section>

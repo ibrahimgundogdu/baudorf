@@ -1,0 +1,14 @@
+@{ ViewData["Title"] = T("Vielen Dank", "Thank you"); var s = SiteOpt.Value; }
+<section class="sec" id="inhalt">
+  <div class="wrap">
+    <div class="empty">
+      <svg class="i"><use href="#i-check" /></svg>
+      <h1 class="h2">@T("Vielen Dank für Ihr Vertrauen", "Thank you for your trust")</h1>
+      <p style="max-width:560px">@T("Ihre Anfrage ist bei uns angekommen. Wir melden uns in der Regel innerhalb von fünf Stunden persönlich, auch am Wochenende während unserer Servicezeiten.", "Your enquiry has reached us. As a rule we reply personally within five hours, weekends included, during our service hours.")</p>
+      <div class="proof__ctas">
+        <a class="btn btn--dark" href="~/">@T("Zur Startseite", "Go to home page")</a>
+        <a class="btn btn--ghost" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,7 @@
+@model Leistung
+<a class="card" href="~/leistungen/@Model.Slug">
+  <span class="card__num">@Model.Nummer<span class="card__arrow"><svg class="i"><use href="#i-arrow" /></svg></span></span>
+  <h3>@Model.Titel</h3>
+  <p>@Model.Kurz</p>
+  <span class="tag">@Model.Tag</span>
+</a>

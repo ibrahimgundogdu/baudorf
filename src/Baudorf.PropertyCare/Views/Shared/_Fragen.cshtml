@@ -1,0 +1,43 @@
+@{ var s = SiteOpt.Value; var seite = ViewData["FaqSeite"] is true; var fragen = seite ? Inhalte.Fragen : Inhalte.Fragen.Take(6).ToArray(); }
+<section class="sec">
+  <div class="wrap faq">
+    <div class="faq__aside">
+      <span class="over">@T("Gut zu wissen", "Good to know")</span>
+      @if (seite) { <h1 class="h2">@T("Ihre Fragen.", "Your questions.")</h1> } else { <h2 class="h2">@T("Ihre Fragen.", "Your questions.")</h2> }
+      <p class="lead">@T("Klare Antworten auf die häufigsten Fragen zu Auftrag, Ablauf und Abgrenzung.", "Clear answers to the most common questions about mandate, process and scope.")</p>
+      <div class="faq__help">
+        <strong>@T("Ihre Frage ist nicht dabei?", "Your question is not listed?")</strong>
+        <span>@T("Rufen Sie uns an oder schreiben Sie per WhatsApp. Täglich 9 bis 18 Uhr.", "Call us or send a WhatsApp message. Daily 9 am to 6 pm.")</span>
+        <a class="link" style="justify-self:start;margin-top:6px" href="tel:@s.TelefonLink">@s.Telefon<svg class="i"><use href="#i-arrow" /></svg></a>
+      </div>
+    </div>
+    <div>
+      @for (var i = 0; i < fragen.Length; i++)
+      {
+        <details class="qa" open="@(i == 0)">
+          <summary>@fragen[i].F<svg class="i"><use href="#i-chevron" /></svg></summary>
+          <p>@fragen[i].A</p>
+        </details>
+      }
+      @if (!seite)
+      {
+        <a class="link" style="margin-top:28px" href="~/faq">@T("Alle Fragen", "All questions")<svg class="i"><use href="#i-arrow" /></svg></a>
+      }
+    </div>
+  </div>
+</section>
+@if (seite)
+{
+  <script type="application/ld+json">
+  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
+  {
+      ["@context"] = "https://schema.org",
+      ["@type"] = "FAQPage",
+      ["mainEntity"] = Inhalte.Fragen.Select(f => new Dictionary<string, object>
+      {
+          ["@type"] = "Question", ["name"] = f.F.ToString(),
+          ["acceptedAnswer"] = new Dictionary<string, string> { ["@type"] = "Answer", ["text"] = f.A.ToString() }
+      })
+  }))
+  </script>
+}

@@ -1,0 +1,25 @@
+@{
+    ViewData["Title"] = T("Über uns", "About us");
+    ViewData["Nav"] = "ueber-uns";
+    ViewData["UeberSeite"] = true;
+}
+<div id="inhalt"></div>
+<partial name="_Andrea" />
+<section class="sec sec--paper">
+  <div class="wrap">
+    <div class="sec__head sec__head--split">
+      <div style="display:grid;gap:20px">
+        <span class="over">@T("Unsere Haltung", "Our approach")</span>
+        <h2 class="h2">@T("Diskret. Persönlich. Nachvollziehbar.", "Discreet. Personal. Traceable.")</h2>
+      </div>
+      <p class="lead">@T("Wir arbeiten in einer kleinen Region mit festen Ansprechpartnern. So kennen wir Ihr Objekt und Sie kennen uns.", "We work in a compact region with fixed contacts. That way we know your property and you know us.")</p>
+    </div>
+    <div class="trust__grid">
+      <div><svg class="i"><use href="#i-user" /></svg><strong>@T("Feste Ansprechpartnerin", "A fixed contact")</strong><span>@T("Andrea Krüger und ihr Team kennen Ihr Objekt persönlich.", "Andrea Krüger and her team know your property personally.")</span></div>
+      <div><svg class="i"><use href="#i-home" /></svg><strong>@T("Architektinnenblick", "An architect's eye")</strong><span>@T("Wir erkennen Veränderungen am Gebäude früh und dokumentieren sie sachlich.", "We spot changes to the building early and document them objectively.")</span></div>
+      <div><svg class="i"><use href="#i-pin" /></svg><strong>@T("Regional verwurzelt", "Rooted in the region")</strong><span>@T("Ruhrgebiet, Essen, Düsseldorf, Wuppertal und Umgebung.", "Ruhr region, Essen, Düsseldorf, Wuppertal and surroundings.")</span></div>
+      <div><svg class="i"><use href="#i-shield" /></svg><strong>@T("Unabhängig buchbar", "Booked independently")</strong><span>@T("Property Care ist unabhängig von einem Maklerauftrag.", "Property Care is independent of any brokerage mandate.")</span></div>
+    </div>
+  </div>
+</section>
+<partial name="_Cta" />

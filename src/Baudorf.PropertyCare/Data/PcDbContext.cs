@@ -1,0 +1,35 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Baudorf.PropertyCare.Data;
+
+public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(options)
+{
+    public DbSet<Anfrage> Anfragen => Set<Anfrage>();
+    public DbSet<Objekt> Objekte => Set<Objekt>();
+    public DbSet<ObjektZugang> Zugaenge => Set<ObjektZugang>();
+    public DbSet<Bericht> Berichte => Set<Bericht>();
+    public DbSet<BerichtFoto> Fotos => Set<BerichtFoto>();
+    public DbSet<PruefPunkt> PruefPunkte => Set<PruefPunkt>();
+    public DbSet<Zaehlerstand> Zaehlerstaende => Set<Zaehlerstand>();
+    public DbSet<Hinweis> Hinweise => Set<Hinweis>();
+    public DbSet<Dokument> Dokumente => Set<Dokument>();
+    public DbSet<Besuch> Besuche => Set<Besuch>();
+    public DbSet<SchluesselEintrag> Schluessel => Set<SchluesselEintrag>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<Anfrage>().HasIndex(x => x.ErstelltAm);
+
+        b.Entity<ObjektZugang>().HasIndex(x => new { x.ObjektId, x.Email }).IsUnique();
+        b.Entity<ObjektZugang>().HasIndex(x => x.Email);
+        b.Entity<ObjektZugang>().HasIndex(x => x.Sub);
+
+        b.Entity<Bericht>().HasIndex(x => new { x.ObjektId, x.Nummer }).IsUnique();
+        b.Entity<Bericht>().Property(x => x.InnenTemperatur).HasPrecision(4, 1);
+        b.Entity<Zaehlerstand>().Property(x => x.Wert).HasPrecision(14, 2);
+        b.Entity<Zaehlerstand>().Property(x => x.Veraenderung).HasPrecision(14, 2);
+        b.Entity<Hinweis>().Property(x => x.AngebotBetrag).HasPrecision(10, 2);
+        b.Entity<Hinweis>().HasIndex(x => new { x.ObjektId, x.Status });
+        b.Entity<Besuch>().HasIndex(x => new { x.ObjektId, x.GeplantAm });
+    }
+}

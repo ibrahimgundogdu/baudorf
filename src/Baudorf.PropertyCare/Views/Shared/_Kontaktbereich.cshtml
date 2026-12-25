@@ -1,0 +1,30 @@
+@model AnfrageForm
+@{
+    var s = SiteOpt.Value;
+    var istSeite = ViewData["Kontaktseite"] is true;
+}
+<section class="sec sec--dark on-dark" id="kontakt">
+  <div class="wrap contact">
+    <div>
+      <span class="over">@T("Vertraulicher Erstkontakt", "Confidential first contact")</span>
+      @if (istSeite)
+      {
+        <h1 class="h2" style="margin:22px 0">@T("Was dürfen wir für Sie übernehmen?", "What may we take care of for you?")</h1>
+      }
+      else
+      {
+        <h2 class="h2" style="margin:22px 0">@T("Was dürfen wir für Sie übernehmen?", "What may we take care of for you?")</h2>
+      }
+      <p class="lead">@T("Schildern Sie uns Ihre Situation. Gemeinsam finden wir heraus, welche Betreuung sinnvoll ist. Wir melden uns in der Regel innerhalb von fünf Stunden persönlich zurück, auch am Wochenende während unserer Servicezeiten.",
+                         "Tell us about your situation. Together we will find out which kind of care makes sense. As a rule we reply personally within five hours, weekends included, during our service hours.")</p>
+      <div class="channels">
+        <a href="tel:@s.TelefonLink"><span class="ic"><svg class="i"><use href="#i-phone" /></svg></span><span><small>@T("Telefon", "Phone")</small>@s.Telefon</span></a>
+        <a href="https://wa.me/@s.WhatsApp" rel="noopener"><span class="ic"><svg class="i"><use href="#i-chat" /></svg></span><span><small>WhatsApp</small>@T("Nachricht schreiben", "Send a message")</span></a>
+        <a href="mailto:@s.Email"><span class="ic"><svg class="i"><use href="#i-mail" /></svg></span><span><small>@T("E-Mail", "Email")</small>@s.Email</span></a>
+        <div><span class="ic"><svg class="i"><use href="#i-pin" /></svg></span><span><small>@T("Büro", "Office")</small>Auf der Egge 68 · 42555 Velbert</span></div>
+      </div>
+      <p class="hours"><svg class="i"><use href="#i-clock" /></svg>@T("Servicezeiten täglich 9 bis 18 Uhr · kein 24-Stunden-Notdienst", "Service hours daily 9 am to 6 pm · no 24-hour emergency service")</p>
+    </div>
+    <partial name="_Formular" model="Model" />
+  </div>
+</section>

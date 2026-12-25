@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Baudorf.Auth/Baudorf.Auth.csproj" />
     <Project Path="src/Baudorf.Crm/Baudorf.Crm.csproj" />
+    <Project Path="src/Baudorf.PropertyCare/Baudorf.PropertyCare.csproj" />
     <Project Path="src/Baudorf.Shared/Baudorf.Shared.csproj" />
     <Project Path="src/Baudorf.Web/Baudorf.Web.csproj" />
   </Folder>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+@{
+    var s = SiteOpt.Value;
+    var titel = ViewData["Title"] as string;
+    var beschreibung = ViewData["Description"] as string
+        ?? T("Persönliche Immobilienrepräsentanz im Ruhrgebiet: Kontrollgänge mit Fotobericht, Nachlassbetreuung, Leerstand, Fürsorge für Angehörige. Ein Geschäftsbereich der BAUDORF Immobilien GmbH.",
+             "Personal property representation in the Ruhr region: inspections with photo reports, inherited property care, vacancy, care for relatives. A division of BAUDORF Immobilien GmbH.");
+    var heroNav = ViewData["HeroNav"] is true;
+    var aktiv = ViewData["Nav"] as string ?? "";
+    var basis = s.BaseUrl.TrimEnd('/');
+    var pfad = Context.Request.Path.Value ?? "/";
+    var urlDe = basis + pfad;
+    var urlEn = basis + "/en" + (pfad == "/" ? "" : pfad);
+    var vollTitel = titel is null ? T("BAUDORF PROPERTY CARE · Ihre persönliche Immobilienrepräsentanz", "BAUDORF PROPERTY CARE · Your personal property representation") : titel + " · BAUDORF PROPERTY CARE";
+}
+<html lang="@Code">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>@vollTitel</title>
+  <meta name="description" content="@beschreibung" />
+  <link rel="canonical" href="@(IstEn ? urlEn : urlDe)" />
+  <link rel="alternate" hreflang="de" href="@urlDe" />
+  <link rel="alternate" hreflang="en" href="@urlEn" />
+  <link rel="alternate" hreflang="x-default" href="@urlDe" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="@vollTitel" />
+  <meta property="og:description" content="@beschreibung" />
+  <meta property="og:url" content="@(IstEn ? urlEn : urlDe)" />
+  <meta property="og:image" content="@basis/img/hero-1200.webp" />
+  <meta property="og:locale" content="@(IstEn ? "en_GB" : "de_DE")" />
+  <meta name="theme-color" content="#111D1A" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="/img/favicon-180.png" />
+  <link rel="stylesheet" href="/css/site.css" asp-append-version="true" />
+  @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="@(heroNav ? "has-hero" : "")">
+  <a class="skip" href="#inhalt">@T("Zum Inhalt", "Skip to content")</a>
+  <partial name="_Icons" />
+
+  <header class="nav @(heroNav ? "nav--light" : "")" data-nav>
+    <div class="nav__in wrap">
+      <a class="logo" href="~/" aria-label="BAUDORF PROPERTY CARE, @T("Startseite", "Home")">
+        <span class="logo__name">BAUDORF</span>
+        <span class="logo__sub">PROPERTY CARE</span>
+      </a>
+      <nav class="nav__links" aria-label="@T("Hauptnavigation", "Main navigation")">
+        <a href="~/leistungen" class="@(aktiv == "leistungen" ? "is-active" : "")">@T("Leistungen", "Services")</a>
+        <a href="~/mandate" class="@(aktiv == "mandate" ? "is-active" : "")">@T("Mandate", "Mandates")</a>
+        <a href="~/ablauf" class="@(aktiv == "ablauf" ? "is-active" : "")">@T("Ablauf", "Process")</a>
+        <a href="~/ueber-uns" class="@(aktiv == "ueber-uns" ? "is-active" : "")">@T("Über uns", "About us")</a>
+        <a href="~/ratgeber" class="@(aktiv == "ratgeber" ? "is-active" : "")">@T("Ratgeber", "Guides")</a>
+        <a href="~/faq" class="@(aktiv == "faq" ? "is-active" : "")">FAQ</a>
+      </nav>
+      <div class="nav__right">
+        <span class="lang" aria-label="@T("Sprache", "Language")">
+          <a href="@Umschalten(Context.Request, false)" lang="de" hreflang="de" class="@(IstEn ? "" : "is-active")" aria-current="@(IstEn ? null : "true")">DE</a>
+          <span aria-hidden="true">·</span>
+          <a href="@Umschalten(Context.Request, true)" lang="en" hreflang="en" class="@(IstEn ? "is-active" : "")" aria-current="@(IstEn ? "true" : null)">EN</a>
+        </span>
+        <a class="nav__portal" href="/kundenbereich"><svg class="i"><use href="#i-lock" /></svg>@T("Kundenbereich", "Client area")</a>
+        <a class="btn btn--sm @(heroNav ? "btn--white" : "btn--dark")" href="~/kontakt">@T("Erstgespräch", "Consultation")</a>
+        <button class="nav__burger" type="button" aria-expanded="false" aria-controls="menu" data-menu-toggle>
+          <svg class="i"><use href="#i-menu" /></svg><span class="sr">@T("Menü", "Menu")</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="menu" id="menu" hidden data-menu>
+    <nav class="menu__links" aria-label="@T("Menü", "Menu")">
+      <a href="~/leistungen">@T("Leistungen", "Services")</a>
+      <a href="~/mandate">@T("Mandate", "Mandates")</a>
+      <a href="~/ablauf">@T("Ablauf", "Process")</a>
+      <a href="~/ueber-uns">@T("Über uns", "About us")</a>
+      <a href="~/ratgeber">@T("Ratgeber", "Guides")</a>
+      <a href="~/faq">FAQ</a>
+      <a href="~/kontakt">@T("Kontakt", "Contact")</a>
+    </nav>
+    <div class="menu__foot">
+      <a class="btn btn--gold btn--block" href="~/kontakt">@T("Erstgespräch vereinbaren", "Book a first consultation")<svg class="i"><use href="#i-arrow" /></svg></a>
+      <a class="btn btn--ghost btn--block" href="/kundenbereich"><svg class="i"><use href="#i-lock" /></svg>@T("Kundenbereich", "Client area")</a>
+      <div class="menu__lang">
+        <a href="@Umschalten(Context.Request, false)" class="@(IstEn ? "" : "is-active")">Deutsch</a>
+        <a href="@Umschalten(Context.Request, true)" class="@(IstEn ? "is-active" : "")">English</a>
+      </div>
+    </div>
+  </div>
+
+  <main id="inhalt">
+    @RenderBody()
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__grid">
+      <div class="foot__brand">
+        <a class="logo logo--light" href="~/"><span class="logo__name">BAUDORF</span><span class="logo__sub">PROPERTY CARE</span></a>
+        <p>@T("Ihre persönliche Immobilienrepräsentanz.", "Your personal property representation.")<br />@T("Ein Geschäftsbereich der BAUDORF Immobilien GmbH.", "A division of BAUDORF Immobilien GmbH.")</p>
+      </div>
+      <div>
+        <h2 class="foot__h">@T("Leistungen", "Services")</h2>
+        @foreach (var l in Inhalte.Leistungen)
+        {
+          <a href="~/leistungen/@l.Slug">@l.Titel</a>
+        }
+      </div>
+      <div>
+        <h2 class="foot__h">@T("Unternehmen", "Company")</h2>
+        <a href="~/mandate">@T("Mandate", "Mandates")</a>
+        <a href="~/ablauf">@T("Ablauf", "Process")</a>
+        <a href="~/ueber-uns">@T("Über uns", "About us")</a>
+        <a href="~/ratgeber">@T("Ratgeber", "Guides")</a>
+        <a href="~/faq">FAQ</a>
+      </div>
+      <div>
+        <h2 class="foot__h">@T("Kontakt", "Contact")</h2>
+        <a href="tel:@s.TelefonLink">@s.Telefon</a>
+        <a href="https://wa.me/@s.WhatsApp" rel="noopener">WhatsApp</a>
+        <a href="mailto:@s.Email">@s.Email</a>
+        <span>Auf der Egge 68</span>
+        <span>42555 Velbert</span>
+      </div>
+    </div>
+    <div class="wrap foot__bar">
+      <span>© @DateTime.UtcNow.Year BAUDORF Immobilien GmbH · @T("Geschäftsbereich PROPERTY CARE", "PROPERTY CARE division")</span>
+      <span class="foot__legal">
+        <a href="~/impressum">@T("Impressum", "Legal notice")</a>
+        <a href="~/datenschutz">@T("Datenschutz", "Privacy")</a>
+        <a href="~/vertragsbedingungen">@T("Vertragsbedingungen", "Terms of contract")</a>
+      </span>
+    </div>
+  </footer>
+
+  <nav class="dock" aria-label="@T("Schnellkontakt", "Quick contact")">
+    <a href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@T("Anrufen", "Call")</a>
+    <a href="https://wa.me/@s.WhatsApp" rel="noopener"><svg class="i"><use href="#i-chat" /></svg>WhatsApp</a>
+    <a href="~/kontakt" class="dock__main">@T("Anfrage", "Enquiry")<svg class="i"><use href="#i-arrow" /></svg></a>
+  </nav>
+
+  <script src="/js/site.js" asp-append-version="true" defer></script>
+  @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

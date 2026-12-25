@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+@{
+    var s = SiteOpt.Value;
+    var nav = ViewData["Nav"] as string ?? "";
+    var kunde = ViewData["Kunde"] as string ?? "";
+    var initialen = string.Concat(kunde.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    var pfad = Context.Request.Path + Context.Request.QueryString;
+    (string Key, string Href, string Icon, string Text)[] menue =
+    [
+        ("uebersicht", "/kundenbereich", "grid", T("Übersicht", "Overview")),
+        ("berichte", "/kundenbereich/berichte", "file", T("Berichte", "Reports")),
+        ("hinweise", "/kundenbereich/hinweise", "alert", T("Hinweise", "Notes")),
+        ("dokumente", "/kundenbereich/dokumente", "doc", T("Dokumente", "Documents")),
+        ("schluessel", "/kundenbereich/schluessel", "key", T("Schlüssel", "Keys")),
+    ];
+}
+<html lang="@Code">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>@ViewData["Title"] · @T("Kundenbereich", "Client area") · BAUDORF PROPERTY CARE</title>
+  <meta name="theme-color" content="#111D1A" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" />
+  <link rel="stylesheet" href="/css/site.css" asp-append-version="true" />
+</head>
+<body>
+  <a class="skip" href="#inhalt">@T("Zum Inhalt", "Skip to content")</a>
+  <partial name="_Icons" />
+  <div class="portal">
+    <aside class="side" aria-label="@T("Kundenbereich", "Client area")">
+      <a class="logo logo--light" href="/kundenbereich">
+        <span class="logo__name">BAUDORF</span>
+        <span class="logo__sub">PROPERTY CARE</span>
+      </a>
+      <nav class="side__nav">
+        @foreach (var m in menue)
+        {
+          <a href="@m.Href" class="@(nav == m.Key ? "on" : "")" aria-current="@(nav == m.Key ? "page" : null)"><svg class="i"><use href="#i-@m.Icon" /></svg>@m.Text</a>
+        }
+      </nav>
+      <div class="side__contact">
+        <div class="person">
+          <img src="/img/andrea-500.webp" width="500" height="624" alt="" />
+          <div><strong>Andrea Krüger</strong><span>@T("Ihre Ansprechpartnerin", "Your contact")</span></div>
+        </div>
+        <div class="side__btns">
+          <a href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@T("Anrufen", "Call")</a>
+          <a href="https://wa.me/@s.WhatsApp" rel="noopener"><svg class="i"><use href="#i-chat" /></svg>WhatsApp</a>
+        </div>
+      </div>
+      <div class="side__user">
+        <span class="av" aria-hidden="true">@initialen</span>
+        <span><strong>@kunde</strong>@T("Eigentümer", "Owner")</span>
+        <form method="post" asp-antiforgery="true" action="/konto/abmelden">
+          <button type="submit" title="@T("Abmelden", "Sign out")"><svg class="i"><use href="#i-logout" /></svg><span class="sr">@T("Abmelden", "Sign out")</span></button>
+        </form>
+      </div>
+    </aside>
+
+    <main class="p-main" id="inhalt">
+      <div class="p-top">
+        <div class="p-top__mobil">
+          <a class="logo" href="/kundenbereich"><span class="logo__name">BAUDORF</span><span class="logo__sub">PROPERTY CARE</span></a>
+        </div>
+        <span class="p-top__fill"></span>
+        <span class="lang" aria-label="@T("Sprache", "Language")">
+          <a href="/konto/sprache/de?r=@Uri.EscapeDataString(pfad)" class="@(IstEn ? "" : "is-active")">DE</a>
+          <span aria-hidden="true">·</span>
+          <a href="/konto/sprache/en?r=@Uri.EscapeDataString(pfad)" class="@(IstEn ? "is-active" : "")">EN</a>
+        </span>
+        <form class="p-top__mobil" method="post" asp-antiforgery="true" action="/konto/abmelden">
+          <button class="btn btn--sm btn--ghost" type="submit"><svg class="i"><use href="#i-logout" /></svg>@T("Abmelden", "Sign out")</button>
+        </form>
+      </div>
+      @if (TempData["Hinweis"] is string toast)
+      {
+        <div class="toast" role="status"><svg class="i"><use href="#i-check" /></svg>@toast</div>
+      }
+      @RenderBody()
+    </main>
+  </div>
+  <nav class="p-tabbar" aria-label="@T("Kundenbereich", "Client area")">
+    @foreach (var m in menue)
+    {
+      <a href="@m.Href" class="@(nav == m.Key ? "on" : "")"><svg class="i"><use href="#i-@m.Icon" /></svg>@m.Text</a>
+    }
+  </nav>
+  <script src="/js/site.js" asp-append-version="true" defer></script>
+</body>
+</html>

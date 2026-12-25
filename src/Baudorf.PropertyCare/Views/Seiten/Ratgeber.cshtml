@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = T("Ratgeber", "Guides");
+    ViewData["Nav"] = "ratgeber";
+}
+<section class="pagehead" id="inhalt">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › @T("Ratgeber", "Guides")</nav>
+    <span class="over">@T("Wissen für Eigentümer", "Knowledge for owners")</span>
+    <h1 class="h1">@T("Ratgeber", "Guides")</h1>
+    <p class="lead" style="max-width:720px">@T("Praktische Hinweise rund um leerstehende, geerbte und unbewohnte Immobilien. Keine Rechts- oder Steuerberatung.", "Practical advice on vacant, inherited and unoccupied property. No legal or tax advice.")</p>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap"><partial name="_Artikelliste" /></div>
+</section>
+<partial name="_Cta" />

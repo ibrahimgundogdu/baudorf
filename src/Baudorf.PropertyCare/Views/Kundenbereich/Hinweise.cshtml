@@ -1,0 +1,42 @@
+@model List<Hinweis>
+@{
+    ViewData["Title"] = T("Hinweise", "Notes");
+    var offen = Model.Where(h => h.Status == HinweisStatus.Offen).ToList();
+    var rest = Model.Where(h => h.Status != HinweisStatus.Offen).ToList();
+}
+<div class="p-head"><div><small>@T("Kundenbereich", "Client area")</small><h1>@T("Hinweise", "Notes")</h1></div></div>
+@if (Model.Count == 0)
+{
+  <div class="panel empty"><svg class="i"><use href="#i-check" /></svg><h2>@T("Keine Hinweise", "No notes")</h2><p>@T("Fällt uns bei einem Kontrollgang etwas auf, finden Sie es hier mit unserer Empfehlung.", "If we notice anything during an inspection, you will find it here with our recommendation.")</p></div>
+}
+else
+{
+  <div class="p-grid">
+    <div class="p-col">
+      @if (offen.Count == 0) { <div class="confirmed"><svg class="i"><use href="#i-check" /></svg><span><strong>@T("Alles entschieden", "All decided")</strong>@T("Aktuell wartet nichts auf Ihre Entscheidung.", "Nothing is currently waiting for your decision.")</span></div> }
+      @foreach (var h in offen)
+      {
+        <div><span class="small">@h.Objekt.Bezeichnung, @h.Objekt.Ort · @Anzeige.DatumKurz(h.ErstelltAm)</span><partial name="_Entscheidung" model="h" /></div>
+      }
+    </div>
+    <div class="p-col">
+      @if (rest.Count > 0)
+      {
+        <section class="panel">
+          <div class="panel__h"><h2>@T("Verlauf", "History")</h2></div>
+          <ul class="feed">
+            @foreach (var h in rest)
+            {
+              <li>
+                <span class="ic"><svg class="i"><use href="#i-@(h.Status == HinweisStatus.Rueckfrage ? "chat" : "check")" /></svg></span>
+                <div><strong>@h.Titel</strong><span>@h.Objekt.Ort · @(h.Status switch { HinweisStatus.Freigegeben => T("Freigegeben", "Approved"), HinweisStatus.Rueckfrage => T("Rückfrage gestellt", "Question sent"), _ => T("Erledigt", "Done") })@(h.EntschiedenVon is null ? "" : " · " + h.EntschiedenVon)</span></div>
+                <time>@Anzeige.DatumKurz(h.EntschiedenAm ?? h.ErstelltAm)</time>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      <partial name="_Anliegen" />
+    </div>
+  </div>
+}

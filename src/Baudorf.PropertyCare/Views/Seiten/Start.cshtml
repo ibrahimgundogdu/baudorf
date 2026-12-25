@@ -1,0 +1,209 @@
+@{
+    ViewData["HeroNav"] = true;
+    var s = SiteOpt.Value;
+    var hatFilm = !string.IsNullOrWhiteSpace(s.Film);
+}
+@section Head {
+  <link rel="preload" as="image" href="/img/hero-1672.webp" imagesrcset="@Bilder.Srcset("hero")" imagesizes="100vw" />
+  <script type="application/ld+json">
+  {
+    "@@context": "https://schema.org",
+    "@@type": "ProfessionalService",
+    "name": "BAUDORF PROPERTY CARE",
+    "parentOrganization": { "@@type": "Organization", "name": "BAUDORF Immobilien GmbH", "url": "https://baudorf.de" },
+    "url": "@s.BaseUrl",
+    "image": "@s.BaseUrl/img/hero-1200.webp",
+    "telephone": "@s.TelefonLink",
+    "email": "@s.Email",
+    "address": { "@@type": "PostalAddress", "streetAddress": "Auf der Egge 68", "postalCode": "42555", "addressLocality": "Velbert", "addressCountry": "DE" },
+    "areaServed": ["Ruhrgebiet", "Essen", "Düsseldorf", "Wuppertal"],
+    "openingHours": "Mo-Su 09:00-18:00"
+  }
+  </script>
+}
+
+<section class="hero" aria-label="@T("Einleitung", "Introduction")">
+  <div class="hero__media">
+    @if (!string.IsNullOrWhiteSpace(s.HeroVideo))
+    {
+      <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="/img/hero-1672.webp" aria-hidden="true">
+        <source src="@s.HeroVideo" type="video/mp4" />
+      </video>
+    }
+    else
+    {
+      <img src="/img/hero-1672.webp" srcset="@Bilder.Srcset("hero")" sizes="100vw" width="1672" height="941" alt="" fetchpriority="high" />
+    }
+  </div>
+  <div class="wrap hero__in">
+    <div class="hero__content">
+      <span class="over gold-lt">@T("Ihre persönliche Immobilienrepräsentanz · Ruhrgebiet", "Your personal property representation · Ruhr region")</span>
+      <h1 class="h1">@T("Ihr Eigentum.", "Your property.")<br />@T("Unsere", "Our") <em>@T("Verantwortung.", "responsibility.")</em></h1>
+      <p class="lead">@T("Wir sind vor Ort, wenn Sie es nicht sein können. Persönlich, diskret und mit dem geschulten Blick einer Architektin.", "We are there when you cannot be. Personal, discreet and with the trained eye of an architect.")</p>
+      <div class="hero__ctas">
+        <a class="btn btn--gold" href="~/kontakt">@T("Erstgespräch vereinbaren", "Book a first consultation")<svg class="i"><use href="#i-arrow" /></svg></a>
+        @if (hatFilm)
+        {
+          <button class="btn btn--glass" type="button" data-film-open>
+            <span class="play"><svg class="i"><use href="#i-play" /></svg></span>
+            <span>@T("Film ansehen", "Watch the film")<small>@T("So arbeiten wir", "How we work")@(s.FilmDauer is null ? "" : " · " + s.FilmDauer)</small></span>
+          </button>
+        }
+        else
+        {
+          <a class="btn btn--glass" href="#leistungen">
+            <span class="play"><svg class="i"><use href="#i-down" /></svg></span>
+            <span>@T("Leistungen entdecken", "Discover our services")<small>@T("Fünf Bereiche, ein Ansprechpartner", "Five areas, one contact")</small></span>
+          </a>
+        }
+      </div>
+    </div>
+    <div class="hero__foot">
+      <span class="hero__cap"><svg class="i"><use href="#i-pin" /></svg>@T("Großraum Essen · Düsseldorf · Wuppertal", "Greater Essen · Düsseldorf · Wuppertal")</span>
+      <a class="hero__scroll" href="#beweis">@T("SCROLLEN", "SCROLL")<svg class="i"><use href="#i-down" /></svg></a>
+      @if (!string.IsNullOrWhiteSpace(s.HeroVideo))
+      {
+        <span class="hero__ctrl">
+          <button type="button" data-hero-toggle data-play="@T("Video abspielen", "Play video")" data-pause="@T("Video anhalten", "Pause video")" aria-label="@T("Video anhalten", "Pause video")"><svg class="i"><use href="#i-pause" /></svg></button>
+          <span class="bar" style="display:block;width:150px;height:3px;border-radius:2px;background:rgba(251,250,246,.25)"><span data-hero-bar style="display:block;height:3px;width:0;border-radius:2px;background:#E1C38E"></span></span>
+        </span>
+      }
+      else
+      {
+        <span></span>
+      }
+    </div>
+  </div>
+</section>
+
+@if (hatFilm)
+{
+  <div class="film" data-film hidden role="dialog" aria-modal="true" aria-label="@T("Film: So arbeiten wir", "Film: how we work")">
+    <button class="film__close" type="button" data-film-close aria-label="@T("Schließen", "Close")"><svg class="i"><use href="#i-x" /></svg></button>
+    <video controls playsinline preload="none" poster="/img/hero-1200.webp"><source src="@s.Film" type="video/mp4" /></video>
+  </div>
+}
+
+<section class="sec" id="beweis">
+  <div class="wrap proof">
+    <div class="proof__copy">
+      <span class="over">@T("Ein Besuch, ein Bericht", "One visit, one report")</span>
+      <h2 class="h2">@T("Sie sehen,", "You see")<br /><span class="gold">@T("was wir sehen.", "what we see.")</span></h2>
+      <p class="lead">@T("Jeder Kontrollgang wird mit Uhrzeit, Fotos und Checkliste dokumentiert. Persönlich geprüft und direkt in Ihrem Kundenbereich.", "Every inspection is documented with time stamps, photos and a checklist. Personally reviewed and right in your client area.")</p>
+      <div class="proof__ctas">
+        <a class="btn btn--dark" href="#akte">@T("Beispielbericht ansehen", "View sample report")<svg class="i"><use href="#i-arrow" /></svg></a>
+        <a class="btn btn--ghost" href="/kundenbereich">@T("Zum Kundenbereich", "Go to client area")</a>
+      </div>
+      <div class="person">
+        <img src="/img/andrea-500.webp" width="500" height="624" alt="" loading="lazy" />
+        <span><strong>Andrea Krüger, Dipl.-Ing. @T("Architektin", "Architect")</strong>@T("Ihre feste Ansprechpartnerin · seit 1994 im Immobilienbereich", "Your dedicated contact · in real estate since 1994")</span>
+      </div>
+    </div>
+    <div class="proof__visual">
+      <img src="/img/interior-1000.webp" srcset="@Bilder.Srcset("interior")" sizes="(max-width: 960px) 100vw, 50vw" width="1536" height="1024" alt="@T("Wohnraum einer betreuten Immobilie (Beispielmotiv)", "Living room of a property in our care (illustrative image)")" loading="lazy" />
+      <div class="chip"><svg class="i"><use href="#i-calendar" /></svg><span><small>@T("Nächster Besuch", "Next visit")</small><b>@T("Do, 19. Dez · 10:00", "Thu, 19 Dec · 10:00")</b></span></div>
+      <article class="report" aria-label="@T("Beispiel eines Kontrollberichts", "Example of an inspection report")">
+        <div class="report__top"><span>@T("Kontrollbericht · KW 51", "Inspection report · week 51")</span><span>@T("Beispiel", "Sample")</span></div>
+        <h3>@T("Einfamilienhaus, Essen-Bredeney", "Detached house, Essen-Bredeney")</h3>
+        <div class="report__meta">@T("Montag, 16. Dezember · 14:32 bis 15:14", "Monday, 16 December · 14:32 to 15:14")</div>
+        <span class="pill">@T("Alles in Ordnung", "All in order")</span>
+        <div class="thumbs">
+          <figure><img src="/img/detail1-360.webp" width="360" height="278" alt="" loading="lazy" /><figcaption>14:35</figcaption></figure>
+          <figure><img src="/img/detail2-360.webp" width="360" height="278" alt="" loading="lazy" /><figcaption>14:48</figcaption></figure>
+          <figure><img src="/img/detail3-360.webp" width="360" height="278" alt="" loading="lazy" /><figcaption>15:02</figcaption></figure>
+        </div>
+        <ul class="checks">
+          <li><svg class="i"><use href="#i-check" /></svg>@T("Wasser abgesperrt", "Water shut off")<b>@T("geprüft", "checked")</b></li>
+          <li><svg class="i"><use href="#i-check" /></svg>@T("Heizung · Frostschutz", "Heating · frost protection")<b>12 °C</b></li>
+          <li><svg class="i"><use href="#i-check" /></svg>@T("Fenster & Türen", "Windows & doors")<b>@T("verschlossen", "locked")</b></li>
+          <li><svg class="i"><use href="#i-check" /></svg>@T("Briefkasten", "Mailbox")<b>@T("geleert", "emptied")</b></li>
+        </ul>
+        <div class="report__foot"><span>@T("Geprüft von A. Krüger", "Reviewed by A. Krüger")</span><b>PDF · 14 @T("Fotos", "photos")</b></div>
+      </article>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="stats" style="margin-top:96px">
+      <div><strong>7 @T("Tage", "days")</strong><span>@T("erreichbar, täglich 9 bis 18 Uhr, auch am Wochenende", "available, daily 9 am to 6 pm, weekends included")</span></div>
+      <div><strong>&lt; 5 @T("Std.", "hrs")</strong><span>@T("persönliche Rückmeldung in der Regel, während der Servicezeiten", "personal reply as a rule, during service hours")</span></div>
+      <div><strong>1</strong><span>@T("Ansprechpartnerin. All-in-Service, persönlich koordiniert", "contact person. All-in service, personally coordinated")</span></div>
+      <div><strong>1994</strong><span>@T("BAUDORF im Immobilienbereich. Essen, Düsseldorf, Wuppertal", "BAUDORF in real estate. Essen, Düsseldorf, Wuppertal")</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec--paper" id="leistungen">
+  <div class="wrap">
+    <div class="sec__head sec__head--split">
+      <div style="display:grid;gap:20px">
+        <span class="over">@T("Leistungen", "Services")</span>
+        <h2 class="h2">@T("Für jede Situation, in der Sie", "For every situation in which")<br />@T("nicht vor Ort sein können.", "you cannot be there yourself.")</h2>
+      </div>
+      <div style="display:grid;gap:18px;justify-items:start">
+        <p class="lead">@T("Fünf klar umrissene Leistungsbereiche. Ein Ansprechpartner, ein Bericht, eine Verantwortung, vom ersten Termin bis zur Übergabe.", "Five clearly defined service areas. One contact, one report, one responsibility, from the first appointment to the handover.")</p>
+        <a class="link" href="~/leistungen">@T("Alle Leistungen", "All services")<svg class="i"><use href="#i-arrow" /></svg></a>
+      </div>
+    </div>
+    <div class="cards">
+      @foreach (var l in Inhalte.Leistungen) { <partial name="_LeistungKarte" model="l" /> }
+    </div>
+  </div>
+</section>
+
+<partial name="_Akte" />
+
+<section class="sec">
+  <div class="wrap focus">
+    <div class="focus__img">
+      <img src="/img/interior-1000.webp" srcset="@Bilder.Srcset("interior")" sizes="(max-width: 960px) 100vw, 45vw" width="1536" height="1024" alt="@T("Wohnzimmer eines geerbten Hauses (Beispielmotiv)", "Living room of an inherited house (illustrative image)")" loading="lazy" />
+      <div class="chip">
+        <small>@T("Digitale Immobilienakte", "Digital property file")</small>
+        <span><svg class="i"><use href="#i-file" /></svg>@T("Grundrisse & Bauunterlagen", "Floor plans & building documents")</span>
+        <span><svg class="i"><use href="#i-file" /></svg>@T("Energieausweis", "Energy certificate")</span>
+        <span><svg class="i"><use href="#i-file" /></svg>@T("Wartungsnachweise", "Maintenance records")</span>
+        <span><svg class="i"><use href="#i-file" /></svg>@T("Gebäudeversicherung", "Building insurance")</span>
+      </div>
+    </div>
+    <div>
+      <span class="over">@T("Unser besonderer Schwerpunkt", "Our special focus")</span>
+      <h2 class="h2" style="margin:22px 0">@T("Ein Zuhause voller Erinnerungen.", "A home full of memories.")<br /><span class="gold">@T("In guten Händen.", "In good hands.")</span></h2>
+      <p class="lead">@T("Ein geerbtes Zuhause ist oft weit mehr als eine Immobilie. Wir kümmern uns persönlich und diskret ausschließlich um das Gebäude. Die übrigen Nachlassangelegenheiten bleiben bei den dafür zuständigen Personen.", "An inherited home is often far more than a property. We look after the building only, personally and discreetly. All other estate matters remain with the persons responsible for them.")</p>
+      <ol class="steps">
+        <li><strong>@T("Der erste Blick auf die Immobilie", "The first look at the property")</strong><span>@T("Zustand, Außenanlagen, Haustechnik, Schlüssel und Zählerstände dokumentiert.", "Condition, grounds, building services, keys and meter readings documented.")</span></li>
+        <li><strong>@T("Eine digitale Immobilienakte", "A digital property file")</strong><span>@T("Freigegebene Unterlagen gescannt, geordnet und geschützt übergeben.", "Approved documents scanned, organised and handed over securely.")</span></li>
+        <li><strong>@T("Werterhalt durch regelmäßige Präsenz", "Preserving value through regular presence")</strong><span>@T("Sichtkontrollen, Raumklima, Lüftung. Handlungsbedarf früh erkennen.", "Visual checks, indoor climate, ventilation. Spotting issues early.")</span></li>
+        <li><strong>@T("Transparenz auch aus der Ferne", "Transparency, even from afar")</strong><span>@T("Zustandsberichte und Fotos für berechtigte Auftraggeber.", "Condition reports and photos for authorised clients.")</span></li>
+      </ol>
+      <div class="limit">
+        <strong>@T("Klare Abgrenzung zur Nachlassverwaltung", "Clearly separate from estate administration")</strong>
+        <ul>
+          <li><svg class="i"><use href="#i-minus" /></svg>@T("Keine Nachlassverwaltung", "No estate administration")</li>
+          <li><svg class="i"><use href="#i-minus" /></svg>@T("Keine Räumung persönlicher Gegenstände", "No clearance of personal belongings")</li>
+          <li><svg class="i"><use href="#i-minus" /></svg>@T("Keine Erbteilung", "No division of the estate")</li>
+          <li><svg class="i"><use href="#i-minus" /></svg>@T("Keine Rechts- oder Steuerberatung", "No legal or tax advice")</li>
+        </ul>
+      </div>
+      <a class="btn btn--dark" style="margin-top:28px" href="~/leistungen/nachlassbetreuung">@T("Vertraulich über Ihre Erbimmobilie sprechen", "Talk confidentially about your inherited property")<svg class="i"><use href="#i-arrow" /></svg></a>
+    </div>
+  </div>
+</section>
+
+<partial name="_Ablauf" />
+<partial name="_Mandate" />
+<partial name="_Andrea" />
+
+<section class="sec sec--paper">
+  <div class="wrap">
+    <div class="sec__head sec__head--split">
+      <div style="display:grid;gap:20px">
+        <span class="over">@T("Ratgeber", "Guides")</span>
+        <h2 class="h2">@T("Wissen für Eigentümer,", "Knowledge for owners")<br />@T("die nicht vor Ort sind.", "who are not on site.")</h2>
+      </div>
+      <a class="link" style="justify-self:end" href="~/ratgeber">@T("Alle Beiträge", "All articles")<svg class="i"><use href="#i-arrow" /></svg></a>
+    </div>
+    <partial name="_Artikelliste" />
+  </div>
+</section>
+
+<partial name="_Fragen" />
+<partial name="_Kontaktbereich" model="new AnfrageForm()" />

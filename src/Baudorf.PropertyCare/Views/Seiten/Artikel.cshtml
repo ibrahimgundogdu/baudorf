@@ -1,0 +1,43 @@
+@model Artikel
+@{
+    ViewData["Title"] = Model.Titel.ToString();
+    ViewData["Description"] = Model.Teaser.ToString();
+    ViewData["Nav"] = "ratgeber";
+}
+@section Head {
+  <script type="application/ld+json">
+  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
+  {
+      ["@context"] = "https://schema.org", ["@type"] = "Article",
+      ["headline"] = Model.Titel.ToString(), ["description"] = Model.Teaser.ToString(),
+      ["inLanguage"] = Code,
+      ["author"] = new Dictionary<string, string> { ["@type"] = "Person", ["name"] = "Andrea Krüger" },
+      ["publisher"] = new Dictionary<string, string> { ["@type"] = "Organization", ["name"] = "BAUDORF Immobilien GmbH" }
+  }))
+  </script>
+}
+<section class="pagehead" id="inhalt">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › <a href="~/ratgeber">@T("Ratgeber", "Guides")</a> › @Model.Kategorie</nav>
+    <span class="over">@Model.Kategorie · @Model.Minuten @T("Min. Lesezeit", "min read")</span>
+    <h1 class="h1" style="max-width:900px">@Model.Titel</h1>
+    <p class="lead" style="max-width:720px">@Model.Teaser</p>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <article class="prose">
+      <img src="@Bilder.Src(Model.Bild, 1000)" width="1000" height="600" alt="" style="width:100%;height:auto;border-radius:var(--r-lg)" />
+      @foreach (var p in Model.Absaetze) { <p>@p</p> }
+      @if (Model.Checkliste is { Length: > 0 } c)
+      {
+        <div class="box">
+          <h2>@T("Checkliste", "Checklist")</h2>
+          <ul>@foreach (var x in c) { <li><svg class="i"><use href="#i-check" /></svg>@x</li> }</ul>
+        </div>
+      }
+      <p class="disclaimer">@T("Dieser Beitrag gibt allgemeine Hinweise und ersetzt keine Rechts-, Steuer- oder Versicherungsberatung. Bitte klären Sie Einzelheiten mit Ihrer Versicherung oder einer fachkundigen Stelle.", "This article gives general guidance and does not replace legal, tax or insurance advice. Please clarify details with your insurer or a qualified adviser.")</p>
+    </article>
+  </div>
+</section>
+<partial name="_Cta" />

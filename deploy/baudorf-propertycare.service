@@ -1,0 +1,30 @@
+[Unit]
+Description=Baudorf Property Care (baudorf-propertycare.de)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+WorkingDirectory=/var/www/baudorf-propertycare
+ExecStart=/usr/local/bin/dotnet /var/www/baudorf-propertycare/Baudorf.PropertyCare.dll
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+SyslogIdentifier=baudorf-propertycare
+User=baudorf-propertycare
+# DB_CONNECTION, BaudorfId__ClientSecret, Email__*, Turnstile__* (root 600)
+EnvironmentFile=/etc/baudorf/baudorf-propertycare.env
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5030
+# Geschützte Berichtsfotos/Dokumente: außerhalb von wwwroot, gehört baudorf-propertycare (700)
+Environment=Site__StoragePath=/var/lib/baudorf-propertycare/storage
+Environment=DataProtection__KeysPath=/var/www/baudorf-propertycare/keys
+Environment=DOTNET_NOLOGO=1
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

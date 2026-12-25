@@ -57,3 +57,6 @@ publish/
 /doc/
 /logo Facebook.png
 /logoBaudorf.png
+
+# Property Care: geschützte Kundendateien (Berichtsfotos, Dokumente)
+src/Baudorf.PropertyCare/storage/

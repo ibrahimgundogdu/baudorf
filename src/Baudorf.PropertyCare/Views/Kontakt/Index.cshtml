@@ -1,0 +1,8 @@
+@model AnfrageForm
+@{
+    ViewData["Title"] = T("Kontakt", "Contact");
+    ViewData["Kontaktseite"] = true;
+}
+<div id="inhalt"></div>
+<partial name="_Kontaktbereich" model="Model" />
+<partial name="_Ablauf" />

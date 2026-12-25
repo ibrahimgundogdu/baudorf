@@ -1,0 +1,8 @@
+@{ Layout = "_Einfach"; ViewData["Title"] = T("Anmeldung fehlgeschlagen", "Sign-in failed"); var s = SiteOpt.Value; }
+<svg class="i" style="width:34px;height:34px;color:var(--warn)"><use href="#i-alert" /></svg>
+<h1>@T("Anmeldung nicht möglich", "Sign-in not possible")</h1>
+<p>@T("Die Anmeldung über Baudorf ID wurde abgebrochen oder ist fehlgeschlagen. Bitte versuchen Sie es erneut.", "Signing in with Baudorf ID was cancelled or failed. Please try again.")</p>
+<div class="proof__ctas" style="justify-content:center">
+  <a class="btn btn--dark" href="/konto/anmelden"><svg class="i"><use href="#i-lock" /></svg>@T("Erneut anmelden", "Sign in again")</a>
+  <a class="btn btn--ghost" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
+</div>

@@ -1,0 +1,91 @@
+@model Leistung
+@{
+    ViewData["Title"] = Model.Titel.ToString();
+    ViewData["Description"] = Model.Intro.ToString();
+    ViewData["Nav"] = "leistungen";
+    ViewData["CtaAnliegen"] = Model.Slug switch
+    {
+        "nachlassbetreuung" => "nachlass", "leerstand-abwesenheit" => "leerstand", "angehoerige" => "angehoerige",
+        "neubau-bautraeger" => "neubau", "auszug-express" => "auszug", _ => null
+    };
+    var nachlass = Model.Slug == "nachlassbetreuung";
+    var icons = new[] { "file", "key", "camera", "list", "shield", "calendar" };
+}
+<section class="pagehead" id="inhalt">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › <a href="~/leistungen">@T("Leistungen", "Services")</a> › @Model.Titel</nav>
+    <div class="detail-hero">
+      <div style="display:grid;gap:22px">
+        <span class="kennung">@Model.Nummer · @Model.Kennung</span>
+        <h1 class="h1">@Model.Titel</h1>
+        <p class="claim">@Model.Claim</p>
+        <p class="lead">@Model.Intro</p>
+        <div class="forwhom"><b>@T("Für", "For")</b>@foreach (var f in Model.FuerWen) { <span>@f</span> }</div>
+        <div class="proof__ctas">
+          <a class="btn btn--dark" href="~/kontakt@(ViewData["CtaAnliegen"] is string a ? "?anliegen=" + a : "")">@T("Vertraulich anfragen", "Enquire confidentially")<svg class="i"><use href="#i-arrow" /></svg></a>
+          <a class="btn btn--ghost" href="tel:@SiteOpt.Value.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@SiteOpt.Value.Telefon</a>
+        </div>
+      </div>
+      <div class="detail-hero__img">
+        <img src="@Bilder.Src(Model.Bild, 1000)" srcset="@Bilder.Srcset(Model.Bild)" sizes="(max-width: 960px) 100vw, 45vw" width="1000" height="667" alt="" fetchpriority="high" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="sec__head sec__head--split">
+      <div style="display:grid;gap:20px">
+        <span class="over">@T("Leistungsumfang", "Scope of service")</span>
+        <h2 class="h2">@T("Was wir für Sie übernehmen", "What we take care of")</h2>
+      </div>
+      <p class="lead">@T("Der genaue Umfang wird im Erstgespräch und bei der Objektaufnahme vereinbart und schriftlich festgehalten.", "The exact scope is agreed in the first consultation and property survey and recorded in writing.")</p>
+    </div>
+    <ul class="scope" style="padding:0;margin:0">
+      @for (var i = 0; i < Model.Punkte.Length; i++)
+      {
+        <li><svg class="i"><use href="#i-@icons[i % icons.Length]" /></svg>@Model.Punkte[i]</li>
+      }
+    </ul>
+    @if (Model.Grenze is Txt g)
+    {
+      <div class="limit-band"><svg class="i"><use href="#i-alert" /></svg><span><strong>@T("Klare Abgrenzung: ", "Clear limits: ")</strong>@g</span></div>
+    }
+  </div>
+</section>
+
+<section class="sec sec--dark on-dark">
+  <div class="wrap">
+    <div class="sec__head">
+      <span class="over">@T("Ablauf", "Process")</span>
+      <h2 class="h2">@(nachlass ? T("Die ersten Wochen nach dem Erbfall", "The first weeks after an inheritance") : T("So beginnt die Zusammenarbeit", "How we start working together"))</h2>
+    </div>
+    <ol class="timeline" style="padding:0;margin:0">
+      @if (nachlass)
+      {
+        <li><em>@T("Woche 1", "Week 1")</em><strong>@T("Sichern", "Secure")</strong><span>@T("Schlüsselübernahme, Erstbegehung, Wasser und Heizung prüfen, Post umleiten.", "Key handover, first walk-through, check water and heating, redirect post.")</span></li>
+        <li><em>@T("Woche 2", "Week 2")</em><strong>@T("Dokumentieren", "Document")</strong><span>@T("Fotodokumentation, Zählerstände, Unterlagen sichten und ordnen.", "Photo documentation, meter readings, review and sort documents.")</span></li>
+        <li><em>@T("Ab Woche 3", "From week 3")</em><strong>@T("Betreuen", "Look after")</strong><span>@T("Regelmäßige Kontrollgänge mit Bericht für alle berechtigten Erben.", "Regular inspections with a report for all authorised heirs.")</span></li>
+        <li><em>@T("Danach", "Afterwards")</em><strong>@T("Entscheiden", "Decide")</strong><span>@T("Auf Wunsch Vorbereitung von Räumung, Vermietung oder Verkauf.", "On request, preparation for clearance, letting or sale.")</span></li>
+      }
+      else
+      {
+        <li><em>@T("Schritt 1", "Step 1")</em><strong>@T("Erstgespräch", "First consultation")</strong><span>@T("Wir verstehen Ihre Situation und Ihre Wünsche.", "We understand your situation and wishes.")</span></li>
+        <li><em>@T("Schritt 2", "Step 2")</em><strong>@T("Objektaufnahme", "Property survey")</strong><span>@T("Begehung vor Ort, Zugang und Schlüsselprotokoll.", "On-site walk-through, access and key log.")</span></li>
+        <li><em>@T("Schritt 3", "Step 3")</em><strong>@T("Angebot", "Offer")</strong><span>@T("Transparenter Umfang und Vergütung, schriftlich.", "Transparent scope and fee, in writing.")</span></li>
+        <li><em>@T("Schritt 4", "Step 4")</em><strong>@T("Betreuung", "Care")</strong><span>@T("Vereinbarte Einsätze mit Bericht im Kundenbereich.", "Agreed visits with reports in the client area.")</span></li>
+      }
+    </ol>
+  </div>
+</section>
+
+<section class="sec sec--paper">
+  <div class="wrap">
+    <div class="sec__head"><span class="over">@T("Weitere Leistungen", "Other services")</span></div>
+    <div class="others">
+      @foreach (var l in Inhalte.Leistungen.Where(x => x.Slug != Model.Slug)) { <partial name="_LeistungKarte" model="l" /> }
+    </div>
+  </div>
+</section>
+<partial name="_Cta" />

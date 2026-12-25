@@ -1,0 +1,50 @@
+using System.Globalization;
+
+namespace Baudorf.PropertyCare.Services;
+
+/// <summary>Formatierung für die Anzeige: Zeiten werden in UTC gespeichert und in deutscher Ortszeit gezeigt.</summary>
+public static class Anzeige
+{
+    private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+
+    public static DateTime Lokal(DateTime t) =>
+        TimeZoneInfo.ConvertTimeFromUtc(t.Kind == DateTimeKind.Utc ? t : DateTime.SpecifyKind(t, DateTimeKind.Utc), Berlin);
+
+    private static CultureInfo K => CultureInfo.CurrentCulture;
+
+    public static string Datum(DateTime t) => Lokal(t).ToString(Sprache.IstEn ? "d MMMM yyyy" : "d. MMMM yyyy", K);
+    public static string DatumKurz(DateTime t) => Lokal(t).ToString(Sprache.IstEn ? "d MMM yyyy" : "dd.MM.yyyy", K);
+    public static string Uhrzeit(DateTime t) => Lokal(t).ToString("HH:mm", K);
+    public static string Wochentag(DateTime t) => Lokal(t).ToString(Sprache.IstEn ? "dddd, d MMMM" : "dddd, d. MMMM", K);
+
+    public static string Relativ(DateTime t)
+    {
+        var tage = (DateTime.UtcNow.Date - t.Date).Days;
+        return tage switch
+        {
+            0 => Sprache.T("Heute", "Today"),
+            1 => Sprache.T("Gestern", "Yesterday"),
+            < 7 and > 1 => Sprache.T($"vor {tage} Tagen", $"{tage} days ago"),
+            _ => DatumKurz(t)
+        };
+    }
+
+    public static string Euro(decimal b) => b.ToString("#,##0.00", Sprache.IstEn ? CultureInfo.GetCultureInfo("en-GB") : CultureInfo.GetCultureInfo("de-DE")) + " €";
+
+    public static string Groesse(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{bytes / 1024d:0} KB",
+        _ => $"{bytes / 1024d / 1024d:0.0} MB"
+    };
+
+    public static string Mandat(Data.Mandat m) => m switch
+    {
+        Data.Mandat.Presence => "Presence",
+        Data.Mandat.Signature => "Signature",
+        Data.Mandat.PrivateOffice => "Private Office",
+        _ => Sprache.T("Einzelauftrag", "Single assignment")
+    };
+
+    public static string Leistung(string slug) => Inhalte.Leistung(slug)?.Titel ?? slug;
+}

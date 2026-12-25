@@ -1,0 +1,21 @@
+@model Hinweis
+<section class="decision" aria-labelledby="h-@Model.Id">
+  <span class="pill pill--warn">@(Model.Art == HinweisArt.Empfehlung ? T("Empfehlung", "Recommendation") : T("Beobachtung", "Observation"))</span>
+  <h3 id="h-@Model.Id">@Model.Titel</h3>
+  <p>@Model.Text</p>
+  @if (Model.AngebotBetrag is decimal betrag)
+  {
+    <div class="amount"><span>@T("Angebot", "Quote")@(Model.AngebotVon is null ? "" : " · " + Model.AngebotVon)</span><b>@Anzeige.Euro(betrag)</b></div>
+  }
+  <form method="post" asp-antiforgery="true" action="/kundenbereich/hinweis/@Model.Id" class="decision__btns">
+    <button class="btn btn--sm btn--dark" type="submit" name="aktion" value="freigeben"><svg class="i"><use href="#i-check" /></svg>@T("Freigeben", "Approve")</button>
+    <button class="btn btn--sm btn--ghost" type="button" data-reveal="rf-@Model.Id">@T("Rückfrage stellen", "Ask a question")</button>
+  </form>
+  <form method="post" asp-antiforgery="true" action="/kundenbereich/hinweis/@Model.Id" id="rf-@Model.Id" hidden style="display:grid;gap:8px">
+    <input type="hidden" name="aktion" value="rueckfrage" />
+    <label class="sr" for="rft-@Model.Id">@T("Ihre Rückfrage", "Your question")</label>
+    <textarea id="rft-@Model.Id" name="text" maxlength="2000" required placeholder="@T("Ihre Rückfrage an uns", "Your question for us")"></textarea>
+    <button class="btn btn--sm btn--dark" type="submit" style="justify-self:start"><svg class="i"><use href="#i-send" /></svg>@T("Rückfrage senden", "Send question")</button>
+  </form>
+  <span class="small">@T("Ohne Ihre Freigabe beauftragen wir nichts.", "We commission nothing without your approval.")</span>
+</section>

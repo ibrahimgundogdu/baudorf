@@ -1,0 +1,9 @@
+@{ Layout = "_Einfach"; ViewData["Title"] = T("Kein Zugang", "No access"); var s = SiteOpt.Value; }
+<svg class="i" style="width:34px;height:34px;color:var(--gold-dk)"><use href="#i-lock" /></svg>
+<h1>@T("Noch kein Zugang", "No access yet")</h1>
+<p>@T("Sie sind angemeldet, aber für Ihr Konto ist noch kein Kundenbereich freigeschaltet. Den Zugang richten wir nach Beauftragung für Sie und die von Ihnen benannten Personen ein.", "You are signed in, but no client area has been activated for your account yet. We set up access after you commission us, for you and the persons you name.")</p>
+<div class="proof__ctas" style="justify-content:center">
+  <a class="btn btn--dark" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
+  <a class="btn btn--ghost" href="mailto:@s.Email"><svg class="i"><use href="#i-mail" /></svg>@T("E-Mail schreiben", "Send an email")</a>
+</div>
+<form method="post" asp-antiforgery="true" action="/konto/abmelden"><button class="link" type="submit" style="background:none;border:0;cursor:pointer">@T("Abmelden", "Sign out")</button></form>

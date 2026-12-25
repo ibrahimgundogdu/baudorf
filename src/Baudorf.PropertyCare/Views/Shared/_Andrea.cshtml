@@ -1,0 +1,38 @@
+@{ var s = SiteOpt.Value; var seite = ViewData["UeberSeite"] is true; }
+<section class="sec">
+  <div class="wrap about">
+    <div class="about__img">
+      <img src="/img/andrea-900.webp" srcset="@Bilder.Srcset("andrea")" sizes="(max-width: 960px) 100vw, 38vw" width="900" height="1124" alt="Andrea Krüger, Dipl.-Ing. @T("Architektin", "Architect")" loading="lazy" />
+      <div class="about__badge"><strong>30+</strong>@T("Jahre Erfahrung in Architektur und Immobilien", "years of experience in architecture and real estate")</div>
+    </div>
+    <div>
+      <span class="over">@T("Die Menschen hinter BAUDORF", "The people behind BAUDORF")</span>
+      @if (seite)
+      {
+        <h1 class="h2" style="margin-top:22px">@T("Immobilien verstehen.", "Understanding property.")<br />@T("Menschen entlasten.", "Relieving people.")</h1>
+      }
+      else
+      {
+        <h2 class="h2" style="margin-top:22px">@T("Immobilien verstehen.", "Understanding property.")<br />@T("Menschen entlasten.", "Relieving people.")</h2>
+      }
+      <p class="quote">„@T("Ich weiß aus über 30 Jahren Erfahrung, dass hinter jeder Immobilie Menschen, Entscheidungen und oft ganze Lebensgeschichten stehen. Mein Anspruch ist es, Ihnen nicht nur Arbeit abzunehmen, sondern Ihnen das gute Gefühl zu geben, dass Ihr Eigentum in vertrauensvollen Händen ist.", "I know from over 30 years of experience that behind every property there are people, decisions and often entire life stories. My aim is not only to take work off your hands, but to give you the reassurance that your property is in trustworthy hands.")“</p>
+      <div class="sign">
+        <strong>Andrea Krüger</strong>
+        <span>Dipl.-Ing. @T("Architektin", "Architect")</span>
+        <span>@T("Geschäftsführerin der BAUDORF Immobilien GmbH", "Managing Director of BAUDORF Immobilien GmbH")</span>
+      </div>
+      <p class="lead" style="margin-top:24px">@T("BAUDORF PROPERTY CARE ist ein Geschäftsbereich der BAUDORF Immobilien GmbH und unabhängig von einem Maklerauftrag buchbar. Wir verbinden den Blick einer Architektin mit dem Verständnis für Immobilienwerte und den Bedürfnissen der Menschen, denen sie gehören.", "BAUDORF PROPERTY CARE is a division of BAUDORF Immobilien GmbH and can be booked independently of any brokerage mandate. We combine an architect's eye with an understanding of property values and the needs of the people who own them.")</p>
+      <div class="proof__ctas" style="margin-top:28px">
+        <a class="btn btn--dark" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
+        @if (!seite)
+        {
+          <a class="btn btn--ghost" href="~/ueber-uns">@T("Mehr über BAUDORF", "More about BAUDORF")</a>
+        }
+        else
+        {
+          <a class="btn btn--ghost" href="https://baudorf.de" rel="noopener">BAUDORF Immobilien GmbH</a>
+        }
+      </div>
+    </div>
+  </div>
+</section>

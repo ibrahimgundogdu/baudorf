@@ -1,0 +1,10 @@
+@{ ViewData["Title"] = T("Übersicht", "Overview"); var s = SiteOpt.Value; }
+<div class="panel empty">
+  <svg class="i"><use href="#i-home" /></svg>
+  <h2>@T("Ihr Kundenbereich wird vorbereitet", "Your client area is being prepared")</h2>
+  <p style="max-width:520px">@T("Für Ihr Konto ist noch kein Objekt freigeschaltet. Nach der Objektaufnahme richten wir den Zugang ein, danach finden Sie hier Berichte, Hinweise und Dokumente.", "No property has been activated for your account yet. After the property survey we set up access; you will then find reports, notes and documents here.")</p>
+  <div class="proof__ctas" style="justify-content:center">
+    <a class="btn btn--dark" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
+    <a class="btn btn--ghost" href="mailto:@s.Email"><svg class="i"><use href="#i-mail" /></svg>@T("E-Mail schreiben", "Send an email")</a>
+  </div>
+</div>

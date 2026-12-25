@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Baudorf Property Care (baudorf-propertycare.de). Öffentliche Website (DE/EN),
+       Anfrageformular und Kundenbereich. Anmeldung im Kundenbereich ausschließlich über
+       Baudorf ID (OIDC-Client "propertycare"). Eigene Datenbank baudorf-propertycare (Code-First). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+    <!-- transitiv 10.0.2 hat eine bekannte Sicherheitslücke (GHSA-jhxf-6qff-p2jg) -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Baudorf.Shared\Baudorf.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Geschützte Dateien (Berichtsfotos, Dokumente) liegen außerhalb von wwwroot. -->
+    <Content Remove="storage\**" />
+    <None Remove="storage\**" />
+  </ItemGroup>
+
+</Project>

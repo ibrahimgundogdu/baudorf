@@ -1,0 +1,27 @@
+@model List<Bericht>
+@{ ViewData["Title"] = T("Berichte", "Reports"); }
+<div class="p-head"><div><small>@T("Kundenbereich", "Client area")</small><h1>@T("Berichte", "Reports")</h1></div></div>
+@if (Model.Count == 0)
+{
+  <div class="panel empty"><svg class="i"><use href="#i-file" /></svg><h2>@T("Noch keine Berichte", "No reports yet")</h2><p>@T("Nach dem ersten Kontrollgang finden Sie den Bericht hier.", "After the first inspection you will find the report here.")</p></div>
+}
+else
+{
+  <section class="panel" style="overflow-x:auto">
+    <table class="table">
+      <thead><tr><th>@T("Bericht", "Report")</th><th>@T("Objekt", "Property")</th><th>@T("Datum", "Date")</th><th>@T("Fotos", "Photos")</th><th>@T("Ergebnis", "Result")</th></tr></thead>
+      <tbody>
+        @foreach (var b in Model)
+        {
+          <tr>
+            <td><a href="/kundenbereich/bericht/@b.Id">@T("Kontrollgang Nr.", "Inspection no.") @b.Nummer</a></td>
+            <td>@b.Objekt.Bezeichnung, @b.Objekt.Ort</td>
+            <td>@Anzeige.DatumKurz(b.Beginn)</td>
+            <td>@b.Fotos.Count</td>
+            <td>@if (b.Status == BerichtStatus.InOrdnung) { <span class="pill">@T("In Ordnung", "All in order")</span> } else { <span class="pill pill--warn">@T("Mit Hinweis", "With note")</span> }</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}

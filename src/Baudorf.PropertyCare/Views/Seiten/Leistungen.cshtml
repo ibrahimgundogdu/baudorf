@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = T("Leistungen", "Services");
+    ViewData["Nav"] = "leistungen";
+}
+<section class="pagehead" id="inhalt">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › @T("Leistungen", "Services")</nav>
+    <span class="over">@T("Fünf Bereiche, ein Ansprechpartner", "Five areas, one contact")</span>
+    <h1 class="h1">@T("Was wir für Sie übernehmen", "What we take care of for you")</h1>
+    <p class="lead" style="max-width:720px">@T("Jede Leistung ist ein eigener Auftrag mit klarem Umfang. Sie entscheiden, welche Aufgaben wir übernehmen und wer informiert wird.", "Each service is its own assignment with a clear scope. You decide which tasks we take on and who is kept informed.")</p>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <div class="cards">
+      @foreach (var l in Inhalte.Leistungen) { <partial name="_LeistungKarte" model="l" /> }
+    </div>
+  </div>
+</section>
+<partial name="_Mandate" />
+<partial name="_Cta" />

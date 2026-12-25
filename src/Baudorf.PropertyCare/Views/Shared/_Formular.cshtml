@@ -1,0 +1,73 @@
+@model AnfrageForm
+@{
+    var siteKey = ViewData["TurnstileSiteKey"] as string;
+    string? Fehler(string feld) => ViewData.ModelState.TryGetValue(feld, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+    string Klasse(string feld) => Fehler(feld) is null ? "field" : "field field--bad";
+    var allgemein = ViewData.ModelState.TryGetValue("", out var g) ? g.Errors.FirstOrDefault()?.ErrorMessage : null;
+}
+<form class="form" method="post" asp-antiforgery="true" action="~/kontakt" novalidate>
+  @Html.AntiForgeryToken()
+  <div class="form__head">
+    <h2>@T("Ihr Anliegen", "Your request")</h2>
+    <span class="small">* @T("Pflichtfeld", "Required")</span>
+  </div>
+  @if (allgemein is not null) { <p class="alert" role="alert">@allgemein</p> }
+
+  <fieldset class="@Klasse("Anliegen")">
+    <legend>@T("Worum geht es?", "What is it about?") *</legend>
+    <div class="choices">
+      @foreach (var (key, text) in Inhalte.Anliegen)
+      {
+        <label><input type="radio" name="Anliegen" value="@key" checked="@(Model.Anliegen == key)" /><span>@text</span></label>
+      }
+    </div>
+    @if (Fehler("Anliegen") is string e1) { <span class="err">@e1</span> }
+  </fieldset>
+
+  <div class="form__row">
+    <div class="@Klasse("Name")">
+      <label for="f-name">@T("Ihr Name", "Your name") *</label>
+      <input id="f-name" name="Name" value="@Model.Name" autocomplete="name" maxlength="120" required placeholder="@T("Vor- und Nachname", "First and last name")" />
+      @if (Fehler("Name") is string e2) { <span class="err">@e2</span> }
+    </div>
+    <div class="@Klasse("Email")">
+      <label for="f-mail">@T("E-Mail", "Email") *</label>
+      <input id="f-mail" name="Email" type="email" value="@Model.Email" autocomplete="email" maxlength="200" required placeholder="@T("name@beispiel.de", "name@example.com")" />
+      @if (Fehler("Email") is string e3) { <span class="err">@e3</span> }
+    </div>
+  </div>
+  <div class="form__row">
+    <div class="@Klasse("Telefon")">
+      <label for="f-tel">@T("Telefon", "Phone") *</label>
+      <input id="f-tel" name="Telefon" type="tel" value="@Model.Telefon" autocomplete="tel" maxlength="60" required placeholder="@T("Für einen kurzen Rückruf", "For a short call back")" />
+      @if (Fehler("Telefon") is string e4) { <span class="err">@e4</span> }
+    </div>
+    <div class="field">
+      <label for="f-ort">@T("Ort der Immobilie", "Property location")</label>
+      <input id="f-ort" name="Ort" value="@Model.Ort" maxlength="120" placeholder="@T("z. B. Essen-Bredeney", "e.g. Essen-Bredeney")" />
+    </div>
+  </div>
+  <div class="@Klasse("Nachricht")">
+    <label for="f-msg">@T("Was sollen wir für Sie übernehmen?", "What should we take care of for you?") *</label>
+    <textarea id="f-msg" name="Nachricht" maxlength="4000" required placeholder="@T("Beschreiben Sie kurz Ihre Situation …", "Briefly describe your situation …")">@Model.Nachricht</textarea>
+    @if (Fehler("Nachricht") is string e5) { <span class="err">@e5</span> }
+  </div>
+  <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" name="Website" tabindex="-1" autocomplete="off" /></div>
+  <label class="consent">
+    <input type="checkbox" name="Datenschutz" value="true" checked="@Model.Datenschutz" required />
+    <span>@T("Ich habe die", "I have read the") <a href="~/datenschutz">@T("Datenschutzhinweise", "privacy notice")</a> @T("zur Kenntnis genommen und stimme der Verarbeitung meiner Angaben zur Bearbeitung der Anfrage zu.", "and consent to my details being processed to handle this enquiry.") *</span>
+  </label>
+  @if (Fehler("Datenschutz") is string e6) { <span class="err">@e6</span> }
+  @if (!string.IsNullOrEmpty(siteKey))
+  {
+    <div class="cf-turnstile" data-sitekey="@siteKey" data-language="@Code"></div>
+  }
+  <div class="form__foot">
+    <small><svg class="i"><use href="#i-lock" /></svg>@T("Verschlüsselt übertragen · kein Tracking", "Encrypted transfer · no tracking")</small>
+    <button class="btn btn--dark" type="submit">@T("Anfrage senden", "Send enquiry")<svg class="i"><use href="#i-arrow" /></svg></button>
+  </div>
+</form>
+@if (!string.IsNullOrEmpty(siteKey))
+{
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+}
