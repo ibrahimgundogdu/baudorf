@@ -15,7 +15,7 @@ public interface IMediaLibrary
     Task<MediaAsset> SaveAsync(IFormFile file, string? alt = null, CancellationToken ct = default);
 
     /// <summary>
-    /// Mediathek-Inhalt als Vereinigung von Disk (wwwroot/uploads, inkl. Unterordner) und
+    /// Mediathek-Inhalt als Vereinigung von Speicher (lokal wwwroot/uploads oder R2, inkl. Unterordner) und
     /// DB (<see cref="MediaAsset"/>). So bleibt keine Datei unsichtbar; verwaiste DB-Einträge
     /// (Datei fehlt) werden mit <see cref="MediaLibraryItem.FileExists"/>=false markiert.
     /// </summary>
@@ -48,7 +48,7 @@ public class MediaLibrary(ApplicationDbContext db, IStorageService storage) : IM
         var assetByUrl = new Dictionary<string, MediaAsset>(StringComparer.OrdinalIgnoreCase);
         foreach (var a in assets) assetByUrl[a.Url] = a;
 
-        var diskFiles = storage.ListAll();
+        var diskFiles = await storage.ListAllAsync(ct);
         var items = new List<MediaLibraryItem>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

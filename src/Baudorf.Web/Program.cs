@@ -124,7 +124,20 @@ builder.Services.Configure<TurnstileOptions>(builder.Configuration.GetSection(Tu
 builder.Services.AddHttpClient<ITurnstileVerifier, TurnstileVerifier>();
 
 // --- Anwendungsdienste ---
-builder.Services.AddScoped<IStorageService, LocalStorageService>();
+// Medien: Produktion eigener Cloudflare-R2-Bucket von baudorf.de (Pflicht), Entwicklung wwwroot/uploads.
+var r2 = builder.Configuration.GetSection("R2").Get<Baudorf.Shared.Storage.R2Options>() ?? new();
+var medienUrl = builder.Configuration["Site:MedienUrl"]?.TrimEnd('/') ?? "";
+if (r2.Konfiguriert)
+{
+    if (string.IsNullOrWhiteSpace(medienUrl))
+        throw new InvalidOperationException("Site:MedienUrl fehlt (öffentliche Domain des R2-Buckets, z. B. https://medien.baudorf.de).");
+    builder.Services.AddSingleton<IStorageService>(sp =>
+        new R2StorageService(r2, medienUrl, sp.GetRequiredService<ILogger<R2StorageService>>()));
+}
+else if (!builder.Environment.IsDevelopment())
+    throw new InvalidOperationException("R2 ist nicht konfiguriert (R2__AccountId, R2__AccessKeyId, R2__SecretAccessKey, R2__Bucket, Site__MedienUrl).");
+else
+    builder.Services.AddScoped<IStorageService, LocalStorageService>();
 builder.Services.AddScoped<ISiteSettings, SiteSettingsService>();
 builder.Services.AddScoped<IMediaLibrary, MediaLibrary>();
 
@@ -298,6 +311,13 @@ app.MapRazorPages()
 using (var scope = app.Services.CreateScope())
 {
     await DbSeeder.SeedAsync(scope.ServiceProvider);
+}
+
+// Einmaliger Umzug der alten Uploads nach R2: dotnet Baudorf.Web.dll --uploads-nach-r2 [--dry-run]
+if (args.Contains("--uploads-nach-r2"))
+{
+    Environment.ExitCode = await UploadsNachR2.RunAsync(app.Services, app.Environment, args.Contains("--dry-run"));
+    return;
 }
 
 app.Run();

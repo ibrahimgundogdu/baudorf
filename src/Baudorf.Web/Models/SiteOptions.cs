@@ -19,6 +19,10 @@ public class SiteOptions
     public string DefaultOgImage { get; set; } = "/img/og/baudorf-og.png";
     public string FoundingYear { get; set; } = "1994";
 
+    /// <summary>Öffentliche Mediendomain des R2-Buckets (z. B. "https://medien.baudorf.de").
+    /// Leer in Entwicklung (lokale Uploads unter /uploads).</summary>
+    public string MedienUrl { get; set; } = string.Empty;
+
     /// <summary>Google-Search-Console-Bestätigung (Token aus der "HTML-Tag"-Methode, nur der
     /// content-Wert). Gesetzt → &lt;meta name="google-site-verification"&gt; wird gerendert.</summary>
     public string GoogleSiteVerification { get; set; } = string.Empty;

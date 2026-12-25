@@ -21,4 +21,9 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Cloudflare R2 (R2Options, S3-Client) -->
+    <ProjectReference Include="..\Baudorf.Shared\Baudorf.Shared.csproj" />
+  </ItemGroup>
+
 </Project>

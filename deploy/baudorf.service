@@ -16,6 +16,11 @@ Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
 Environment=DOTNET_NOLOGO=1
 Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+# Cloudflare R2 (baudorf.de'nin kendi hesabı, zorunlu): ya appsettings.Production.json'a ya da
+# EnvironmentFile=/etc/baudorf/baudorf.env (root 600) içine yaz:
+#   R2__AccountId, R2__AccessKeyId, R2__SecretAccessKey, R2__Bucket, (opsiyonel R2__Praefix)
+#   Site__MedienUrl=https://medien.baudorf.de
+#EnvironmentFile=/etc/baudorf/baudorf.env
 
 # Sıkılaştırma: uygulama ele geçirilse bile sistem dosyalarına yazamaz,
 # ayrıcalık yükseltemez. Yazma yalnızca kendi klasörüne (uploads, keys).

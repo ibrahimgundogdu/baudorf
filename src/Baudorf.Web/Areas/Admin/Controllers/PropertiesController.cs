@@ -185,7 +185,7 @@ public class PropertiesController(ApplicationDbContext db, IStorageService stora
         return RedirectToAction(nameof(Edit), new { id });
     }
 
-    /// <summary>Ein oder mehrere Mediathek-Medien (URLs unter /uploads) als Medien anhängen.</summary>
+    /// <summary>Ein oder mehrere Mediathek-Medien (eigene Speicher-URLs) als Medien anhängen.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddFromLibrary(int id, List<string> url)
@@ -199,7 +199,7 @@ public class PropertiesController(ApplicationDbContext db, IStorageService stora
         foreach (var u in (url ?? []).Select(x => x?.Trim()).Where(x => !string.IsNullOrWhiteSpace(x)))
         {
             // Nur eigene Mediathek-URLs zulassen; Duplikate überspringen.
-            if (!u!.StartsWith("/uploads", StringComparison.OrdinalIgnoreCase)) continue;
+            if (u is null || !storage.IsOwnUrl(u)) continue;
             if (p.Medien.Any(m => m.Url == u)) continue;
 
             p.Medien.Add(new PropertyMedia

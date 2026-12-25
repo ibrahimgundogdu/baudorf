@@ -3,20 +3,13 @@ namespace Baudorf.Web.Services;
 /// <summary>wwwroot/uploads altına yazan yerel disk depolama implementasyonu.</summary>
 public class LocalStorageService(IWebHostEnvironment env, ILogger<LocalStorageService> logger) : IStorageService
 {
-    private const string UploadsFolder = "uploads";
-
-    private static readonly string[] MediaExtensions =
-    {
-        ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg",
-        ".mp4", ".webm", ".ogg", ".ogv", ".mov"
-    };
+    private const string UploadsFolder = StorageRules.UploadsFolder;
 
     private string Root => Path.Combine(env.WebRootPath, UploadsFolder);
 
     public async Task<string> SaveAsync(Stream content, string fileName, string contentType, CancellationToken ct = default)
     {
-        var ext = Path.GetExtension(fileName);
-        var safeName = $"{Guid.NewGuid():N}{ext}".ToLowerInvariant();
+        var safeName = StorageRules.NewFileName(fileName);
 
         Directory.CreateDirectory(Root);
 
@@ -54,27 +47,29 @@ public class LocalStorageService(IWebHostEnvironment env, ILogger<LocalStorageSe
         logger.LogInformation("Replaced upload {File}", url);
     }
 
-    public bool Exists(string url)
+    public Task<bool> ExistsAsync(string url, CancellationToken ct = default)
     {
         var fullPath = ResolvePath(url);
-        return fullPath is not null && File.Exists(fullPath);
+        return Task.FromResult(fullPath is not null && File.Exists(fullPath));
     }
 
-    public IReadOnlyList<StoredMedia> ListAll()
+    public bool IsOwnUrl(string? url) =>
+        url is not null && url.StartsWith($"/{UploadsFolder}/", StringComparison.OrdinalIgnoreCase);
+
+    public Task<IReadOnlyList<StoredMedia>> ListAllAsync(CancellationToken ct = default)
     {
-        if (!Directory.Exists(Root)) return Array.Empty<StoredMedia>();
+        if (!Directory.Exists(Root)) return Task.FromResult<IReadOnlyList<StoredMedia>>(Array.Empty<StoredMedia>());
 
         var result = new List<StoredMedia>();
         foreach (var path in Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories))
         {
-            var ext = Path.GetExtension(path);
-            if (!MediaExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase)) continue;
+            if (!StorageRules.IsMedia(path)) continue;
 
             var relative = Path.GetRelativePath(env.WebRootPath, path).Replace(Path.DirectorySeparatorChar, '/');
             var info = new FileInfo(path);
             result.Add(new StoredMedia($"/{relative}", info.LastWriteTimeUtc, info.Length));
         }
-        return result;
+        return Task.FromResult<IReadOnlyList<StoredMedia>>(result);
     }
 
     /// <summary>URL'i güvenli şekilde fiziksel yola çevirir; uploads dışına çıkışı (path traversal) engeller.</summary>
