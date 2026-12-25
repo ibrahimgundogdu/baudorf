@@ -15,6 +15,12 @@ public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(opti
     public DbSet<Dokument> Dokumente => Set<Dokument>();
     public DbSet<Besuch> Besuche => Set<Besuch>();
     public DbSet<SchluesselEintrag> Schluessel => Set<SchluesselEintrag>();
+    public DbSet<SchluesselSatz> SchluesselSaetze => Set<SchluesselSatz>();
+    public DbSet<Anlage> Anlagen => Set<Anlage>();
+    public DbSet<WartungsTermin> Wartungen => Set<WartungsTermin>();
+    public DbSet<Einladung> Einladungen => Set<Einladung>();
+    public DbSet<Zugangsanfrage> Zugangsanfragen => Set<Zugangsanfrage>();
+    public DbSet<ZugangsProtokoll> ZugangsProtokolle => Set<ZugangsProtokoll>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -31,5 +37,11 @@ public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(opti
         b.Entity<Hinweis>().Property(x => x.AngebotBetrag).HasPrecision(10, 2);
         b.Entity<Hinweis>().HasIndex(x => new { x.ObjektId, x.Status });
         b.Entity<Besuch>().HasIndex(x => new { x.ObjektId, x.GeplantAm });
+        b.Entity<WartungsTermin>().HasIndex(x => new { x.ObjektId, x.Datum });
+        b.Entity<SchluesselEintrag>().HasIndex(x => new { x.ObjektId, x.Zeitpunkt });
+        b.Entity<Einladung>().HasIndex(x => x.TokenHash).IsUnique();
+        b.Entity<Einladung>().HasIndex(x => new { x.ObjektId, x.Email });
+        b.Entity<Zugangsanfrage>().HasIndex(x => new { x.Status, x.ErstelltAm });
+        b.Entity<ZugangsProtokoll>().HasIndex(x => x.Zeitpunkt);
     }
 }

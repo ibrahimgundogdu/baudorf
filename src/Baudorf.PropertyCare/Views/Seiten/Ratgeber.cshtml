@@ -11,6 +11,15 @@
   </div>
 </section>
 <section class="sec">
-  <div class="wrap"><partial name="_Artikelliste" /></div>
+  <div class="wrap">
+    <div class="chips m-only" role="group" aria-label="@T("Kategorie", "Category")" data-filter=".article">
+      <button type="button" class="is-on" data-kat="">@T("Alle", "All")</button>
+      @foreach (var k in Inhalte.Ratgeber.Select(a => a.Kategorie.ToString()).Distinct())
+      {
+        <button type="button" data-kat="@k">@k</button>
+      }
+    </div>
+    <partial name="_Artikelliste" />
+  </div>
 </section>
 <partial name="_Cta" />

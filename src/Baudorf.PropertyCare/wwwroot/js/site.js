@@ -67,4 +67,81 @@
       if (t) { t.hidden = false; var f = t.querySelector("textarea"); if (f) f.focus(); b.hidden = true; }
     });
   });
+
+  // Dialoge im Kundenbereich (Anliegen, Freigabe auf dem Handy)
+  document.querySelectorAll("[data-dialog]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var d = document.getElementById(b.getAttribute("data-dialog"));
+      if (!d || !d.showModal) return;
+      d.showModal();
+      var f = d.querySelector("textarea, input:not([type=hidden])");
+      if (f && b.getAttribute("data-dialog-focus") !== "no") f.focus();
+    });
+  });
+  document.querySelectorAll("dialog").forEach(function (d) {
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+    d.querySelectorAll("[data-dialog-close]").forEach(function (x) { x.addEventListener("click", function () { d.close(); }); });
+  });
+
+  // Auswahlfelder, die beim Ändern sofort filtern
+  document.querySelectorAll("[data-autosubmit]").forEach(function (el) {
+    el.addEventListener("change", function () { if (el.form) el.form.submit(); });
+  });
+
+  // Dateiname im Upload-Dialog anzeigen
+  document.querySelectorAll("[data-file-name]").forEach(function (inp) {
+    inp.addEventListener("change", function () {
+      var t = document.getElementById(inp.getAttribute("data-file-name"));
+      if (t && inp.files && inp.files[0]) t.textContent = inp.files[0].name;
+    });
+  });
+
+  // Navigation-Zustand beim Scrollen + "Nach oben"
+  var topBtn = document.querySelector("[data-top]");
+  var onScroll = function () {
+    var y = window.scrollY || window.pageYOffset;
+    document.body.classList.toggle("is-scrolled", y > 40);
+    if (topBtn) topBtn.hidden = y < 600;
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+  if (topBtn) topBtn.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
+    var skip = document.querySelector(".logo"); if (skip) skip.focus({ preventScroll: true });
+  });
+  function reduceMotion() { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
 })();
+
+// Mandate (mobil): Segment zeigt das sichtbare Modell
+(function () {
+  var seg = document.querySelector("[data-mseg]");
+  if (!seg || !("IntersectionObserver" in window)) return;
+  var links = seg.querySelectorAll("a");
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      links.forEach(function (a) { a.classList.toggle("is-on", a.getAttribute("href") === "#" + e.target.id); });
+    });
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  links.forEach(function (a) { var t = document.querySelector(a.getAttribute("href")); if (t) io.observe(t); });
+})();
+
+// Ratgeber (mobil): Kategorie-Filter
+(function () {
+  var box = document.querySelector("[data-filter]");
+  if (!box) return;
+  var items = document.querySelectorAll(box.getAttribute("data-filter"));
+  box.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-kat]");
+    if (!b) return;
+    var k = b.getAttribute("data-kat");
+    box.querySelectorAll("button").forEach(function (x) { x.classList.toggle("is-on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    items.forEach(function (a) { a.hidden = !!k && a.getAttribute("data-kat") !== k; });
+  });
+})();
+
+// Formulare mit Rückfrage (z. B. Zugang entfernen)
+document.addEventListener("submit", function (e) {
+  var f = e.target.closest && e.target.closest("form[data-confirm]");
+  if (f && !window.confirm(f.getAttribute("data-confirm"))) e.preventDefault();
+});

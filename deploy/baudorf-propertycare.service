@@ -11,7 +11,9 @@ RestartSec=5
 KillSignal=SIGINT
 SyslogIdentifier=baudorf-propertycare
 User=baudorf-propertycare
-# DB_CONNECTION, BaudorfId__ClientSecret, Email__*, Turnstile__* (root 600)
+# DB_CONNECTION, BaudorfId__ClientSecret, Email__*, Turnstile__SiteKey/SecretKey (Pflicht),
+# R2__AccountId/AccessKeyId/SecretAccessKey/Bucket (privat, Pflicht), R2Medien__* (öffentlich),
+# Site__MedienUrl=https://medien.baudorf-propertycare.de  (root 600)
 EnvironmentFile=/etc/baudorf/baudorf-propertycare.env
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=ASPNETCORE_URLS=http://127.0.0.1:5030

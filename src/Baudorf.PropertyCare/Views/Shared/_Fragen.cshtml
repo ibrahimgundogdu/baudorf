@@ -1,11 +1,11 @@
 @{ var s = SiteOpt.Value; var seite = ViewData["FaqSeite"] is true; var fragen = seite ? Inhalte.Fragen : Inhalte.Fragen.Take(6).ToArray(); }
 <section class="sec">
-  <div class="wrap faq">
+  <div class="wrap faq @(seite ? "faq--page" : "")">
     <div class="faq__aside">
       <span class="over">@T("Gut zu wissen", "Good to know")</span>
       @if (seite) { <h1 class="h2">@T("Ihre Fragen.", "Your questions.")</h1> } else { <h2 class="h2">@T("Ihre Fragen.", "Your questions.")</h2> }
       <p class="lead">@T("Klare Antworten auf die häufigsten Fragen zu Auftrag, Ablauf und Abgrenzung.", "Clear answers to the most common questions about mandate, process and scope.")</p>
-      <div class="faq__help">
+      <div class="faq__help @(seite ? "d-only" : "")">
         <strong>@T("Ihre Frage ist nicht dabei?", "Your question is not listed?")</strong>
         <span>@T("Rufen Sie uns an oder schreiben Sie per WhatsApp. Täglich 9 bis 18 Uhr.", "Call us or send a WhatsApp message. Daily 9 am to 6 pm.")</span>
         <a class="link" style="justify-self:start;margin-top:6px" href="tel:@s.TelefonLink">@s.Telefon<svg class="i"><use href="#i-arrow" /></svg></a>
@@ -18,6 +18,14 @@
           <summary>@fragen[i].F<svg class="i"><use href="#i-chevron" /></svg></summary>
           <p>@fragen[i].A</p>
         </details>
+      }
+      @if (seite)
+      {
+        <div class="faq__mhelp m-only">
+          <h2>@T("Ihre Frage ist nicht dabei?", "Your question is not listed?")</h2>
+          <p>@T("Andrea Krüger beantwortet sie Ihnen persönlich. Täglich 9 bis 18 Uhr.", "Andrea Krüger will answer it personally. Daily 9 am to 6 pm.")</p>
+          <a class="btn btn--dark btn--block" href="tel:@s.TelefonLink">@T("Persönlich anrufen", "Call us personally")<svg class="i"><use href="#i-phone" /></svg></a>
+        </div>
       }
       @if (!seite)
       {

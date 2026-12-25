@@ -1,0 +1,184 @@
+@model ZugaengeVm
+@{
+    ViewData["Title"] = "Zugänge";
+    var jetzt = DateTime.UtcNow;
+    string Datum(DateTime d) => d.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
+    string Rolle(ZugangsRolle r) => r == ZugangsRolle.Eigentuemer ? "Auftraggebend" : "Berechtigt";
+    string Aktion(string a) => a switch
+    {
+        "einladung" => "Einladung verschickt", "angenommen" => "Einladung angenommen", "anfrage" => "Zugangsanfrage eingegangen",
+        "freigegeben" => "Anfrage freigegeben", "abgelehnt" => "Anfrage abgelehnt", "entfernt" => "Zugang entfernt",
+        "zurueckgezogen" => "Einladung zurückgezogen", _ => a,
+    };
+}
+<div class="p-head p-head--lead">
+  <div>
+    <h1>Zugänge</h1>
+    <p>Wer den Kundenbereich sieht, entscheidet allein diese Liste. Einladungen sind sieben Tage gültig und funktionieren nur für die eingeladene Adresse.</p>
+  </div>
+</div>
+@if (TempData["Fehler"] is string fehler)
+{
+  <p class="alert" role="alert">@fehler</p>
+}
+
+<div class="stack">
+  <section class="panel">
+    <div class="panel__h"><h2>Offene Zugangsanfragen</h2><span class="pill @(Model.Offen.Count > 0 ? "pill--warn" : "pill--muted")">@Model.Offen.Count</span></div>
+    @if (Model.Offen.Count == 0)
+    {
+      <p class="small">Keine offenen Anfragen.</p>
+    }
+    @foreach (var a in Model.Offen)
+    {
+      <article class="za-req">
+        <div class="za-req__who">
+          <strong>@a.Name</strong>
+          <span>@a.Email · <a href="tel:@a.Telefon">@a.Telefon</a></span>
+          <span>@a.ObjektAngabe · @Zugaenge.BeziehungText(a.Beziehung).De</span>
+          @if (a.Nachricht is not null) { <span class="za-req__msg">„@a.Nachricht“</span> }
+          <small>Eingegangen @Datum(a.ErstelltAm) · @(a.Sprache == "en" ? "englisch" : "deutsch")</small>
+        </div>
+        <p class="za-req__rule"><svg class="i"><use href="#i-phone" /></svg>Vor der Freigabe zurückrufen und Vollmacht klären.</p>
+        <div class="za-req__acts">
+          <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/anfrage/@a.Id/freigeben" class="za-form">
+            <label class="sr" for="o-@a.Id">Objekt</label>
+            <select id="o-@a.Id" name="objektId" required>
+              <option value="">Objekt wählen</option>
+              @foreach (var o in Model.Objekte) { <option value="@o.Id">@o.Bezeichnung, @o.Ort</option> }
+            </select>
+            <label class="sr" for="r-@a.Id">Rolle</label>
+            <select id="r-@a.Id" name="rolle">
+              <option value="@((int)ZugangsRolle.Berechtigter)">Berechtigt</option>
+              <option value="@((int)ZugangsRolle.Eigentuemer)">Auftraggebend</option>
+            </select>
+            <label class="sr" for="n-@a.Id">Interne Notiz</label>
+            <input id="n-@a.Id" name="notiz" maxlength="1000" placeholder="Interne Notiz, z. B. Rückruf am ..." />
+            <button class="btn btn--sm btn--dark" type="submit"><svg class="i"><use href="#i-check" /></svg>Freigeben und einladen</button>
+          </form>
+          <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/anfrage/@a.Id/ablehnen" class="za-form za-form--no">
+            <label class="sr" for="an-@a.Id">Grund (intern)</label>
+            <input id="an-@a.Id" name="notiz" maxlength="1000" placeholder="Grund (intern)" />
+            <label class="za-check"><input type="checkbox" name="mail" value="true" checked /> Höfliche Absage senden</label>
+            <button class="btn btn--sm btn--ghost" type="submit">Ablehnen</button>
+          </form>
+        </div>
+      </article>
+    }
+  </section>
+
+  <section class="panel">
+    <div class="panel__h"><h2>Person Einladen</h2></div>
+    <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/einladen" class="za-form za-form--grid">
+      <div class="field"><label for="e-obj">Objekt</label>
+        <select id="e-obj" name="objektId" required>
+          <option value="">Objekt wählen</option>
+          @foreach (var o in Model.Objekte) { <option value="@o.Id">@o.Bezeichnung, @o.Ort</option> }
+        </select></div>
+      <div class="field"><label for="e-name">Name</label><input id="e-name" name="name" maxlength="120" /></div>
+      <div class="field"><label for="e-mail">E-Mail</label><input id="e-mail" name="email" type="email" maxlength="200" required /></div>
+      <div class="field"><label for="e-rolle">Rolle</label>
+        <select id="e-rolle" name="rolle">
+          <option value="@((int)ZugangsRolle.Berechtigter)">Berechtigt</option>
+          <option value="@((int)ZugangsRolle.Eigentuemer)">Auftraggebend</option>
+        </select></div>
+      <div class="field"><label for="e-spr">Sprache der Mail</label>
+        <select id="e-spr" name="sprache"><option value="de">Deutsch</option><option value="en">Englisch</option></select></div>
+      <div class="field za-form__go"><button class="btn btn--sm btn--dark" type="submit"><svg class="i"><use href="#i-send" /></svg>Einladung senden</button></div>
+    </form>
+  </section>
+
+  @if (Model.Einladungen.Count > 0)
+  {
+    <section class="panel panel--flush">
+      <div class="panel__h panel__h--pad"><h2>Offene Einladungen</h2></div>
+      <table class="table table--log">
+        <thead><tr><th>E-Mail</th><th>Objekt</th><th>Verschickt</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @foreach (var e in Model.Einladungen)
+          {
+            var gueltig = e.GueltigBis > jetzt;
+            <tr>
+              <td>@e.Email@if (e.Name is not null) { <br /><span class="small">@e.Name</span> }</td>
+              <td>@(Model.ObjektNamen.GetValueOrDefault(e.ObjektId, "?"))</td>
+              <td class="nowrap">@Datum(e.ErstelltAm)</td>
+              <td><span class="pill @(gueltig ? "pill--muted" : "pill--warn")">@(gueltig ? "gültig bis " + e.GueltigBis.ToLocalTime().ToString("dd.MM.") : "abgelaufen")</span></td>
+              <td class="za-acts">
+                <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/einladung/@e.Id/erneut"><button class="link" type="submit">Erneut senden</button></form>
+                <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/einladung/@e.Id/zurueckziehen"><button class="link" type="submit">Zurückziehen</button></form>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <section class="panel panel--flush">
+    <div class="panel__h panel__h--pad"><h2>Zugänge Je Objekt</h2></div>
+    <table class="table table--log">
+      <thead><tr><th>Objekt</th><th>Person</th><th>Rolle</th><th>Konto</th><th></th></tr></thead>
+      <tbody>
+        @foreach (var o in Model.Objekte)
+        {
+          if (o.Zugaenge.Count == 0)
+          {
+            <tr><td>@o.Bezeichnung, @o.Ort</td><td colspan="4" class="small">Noch niemand freigegeben</td></tr>
+          }
+          foreach (var z in o.Zugaenge.OrderBy(z => z.Rolle).ThenBy(z => z.Email))
+          {
+            <tr>
+              <td>@o.Bezeichnung, @o.Ort</td>
+              <td>@(z.Name ?? z.Email)@if (z.Name is not null) { <br /><span class="small">@z.Email</span> }</td>
+              <td>@Rolle(z.Rolle)</td>
+              <td><span class="pill @(z.Sub is null ? "pill--muted" : "")">@(z.Sub is null ? "noch nicht angemeldet" : "verknüpft")</span></td>
+              <td class="za-acts">
+                <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/zugang/@z.Id/entfernen" data-confirm="Zugang für @z.Email wirklich entfernen?"><button class="link" type="submit">Entfernen</button></form>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </section>
+
+  @if (Model.Bearbeitet.Count > 0)
+  {
+    <section class="panel panel--flush">
+      <div class="panel__h panel__h--pad"><h2>Zuletzt Bearbeitete Anfragen</h2></div>
+      <table class="table table--log">
+        <thead><tr><th>Person</th><th>Objekt laut Anfrage</th><th>Ergebnis</th><th>Notiz</th></tr></thead>
+        <tbody>
+          @foreach (var a in Model.Bearbeitet)
+          {
+            <tr>
+              <td>@a.Name<br /><span class="small">@a.Email</span></td>
+              <td>@a.ObjektAngabe</td>
+              <td><span class="pill @(a.Status == ZugangsanfrageStatus.Abgelehnt ? "pill--muted" : "")">@(a.Status == ZugangsanfrageStatus.Freigegeben ? "freigegeben" : "abgelehnt")</span><br /><span class="small">@(a.BearbeitetAm is DateTime b ? Datum(b) : "") · @a.BearbeitetVon</span></td>
+              <td class="small">@a.Notiz</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <section class="panel panel--flush">
+    <div class="panel__h panel__h--pad"><h2>Protokoll</h2></div>
+    <table class="table table--log">
+      <thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>E-Mail</th><th>Objekt</th><th>Von</th></tr></thead>
+      <tbody>
+        @foreach (var p in Model.Protokoll)
+        {
+          <tr>
+            <td class="nowrap">@Datum(p.Zeitpunkt)</td>
+            <td>@Aktion(p.Aktion)@if (p.Details is not null) { <br /><span class="small">@p.Details</span> }</td>
+            <td>@p.Email</td>
+            <td>@(p.ObjektId is int oid ? Model.ObjektNamen.GetValueOrDefault(oid, "#" + oid) : "")</td>
+            <td class="small">@p.Von</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+</div>

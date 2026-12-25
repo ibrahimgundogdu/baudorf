@@ -12,10 +12,24 @@
 </section>
 <section class="sec">
   <div class="wrap">
-    <div class="cards">
+    <div class="cards d-only">
       @foreach (var l in Inhalte.Leistungen) { <partial name="_LeistungKarte" model="l" /> }
+    </div>
+    <div class="lcards m-only">
+      @foreach (var l in Inhalte.Leistungen)
+      {
+        <a class="lcard" href="~/leistungen/@l.Slug">
+          <img src="@Bilder.Src(l.Bild, 800)" srcset="@Bilder.Srcset(l.Bild)" sizes="100vw" width="800" height="533" alt="" loading="lazy" />
+          <div class="lcard__body">
+            <div class="lcard__top"><span>@l.Nummer</span><span class="lcard__tag">@l.Tag</span></div>
+            <h2>@l.Titel</h2>
+            <p>@l.Claim</p>
+            <span class="lcard__more">@T("Mehr erfahren", "Learn more")<svg class="i"><use href="#i-arrow" /></svg></span>
+          </div>
+        </a>
+      }
     </div>
   </div>
 </section>
-<partial name="_Mandate" />
+<div class="d-only"><partial name="_Mandate" /></div>
 <partial name="_Cta" />

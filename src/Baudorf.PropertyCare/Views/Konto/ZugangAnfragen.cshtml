@@ -1,0 +1,70 @@
+@model ZugangsanfrageForm
+@{
+    Layout = "_Einfach";
+    ViewData["Title"] = T("Zugang anfragen", "Request access");
+    ViewData["KarteKlasse"] = "simple__card--form";
+    var siteKey = ViewData["TurnstileSiteKey"] as string;
+    string? Fehler(string feld) => ViewData.ModelState.TryGetValue(feld, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+    string Klasse(string feld) => Fehler(feld) is null ? "field" : "field field--bad";
+    var allgemein = ViewData.ModelState.TryGetValue("", out var g) ? g.Errors.FirstOrDefault()?.ErrorMessage : null;
+}
+<div class="za__head">
+  <span class="over">@T("Kundenbereich", "Client area")</span>
+  <h1>@T("Zugang anfragen", "Request access")</h1>
+  <p>@T("Den Kundenbereich sehen nur Personen, die von der auftraggebenden Person benannt wurden. Wenn Sie noch keine Einladung haben, schreiben Sie uns kurz. Wir rufen Sie vor jeder Freigabe an.", "Only people named by the client can see the client area. If you have not received an invitation yet, send us a short note. We will call you before granting any access.")</p>
+</div>
+<form class="za" method="post" asp-antiforgery="true" action="/konto/zugang-anfragen" novalidate>
+  @if (allgemein is not null) { <p class="alert" role="alert">@allgemein</p> }
+  <div class="@Klasse("Name")">
+    <label for="z-name">@T("Ihr Name", "Your name") *</label>
+    <input id="z-name" name="Name" value="@Model.Name" autocomplete="name" maxlength="120" required />
+    @if (Fehler("Name") is string e1) { <span class="err">@e1</span> }
+  </div>
+  <div class="@Klasse("Email")">
+    <label for="z-mail">@T("E-Mail", "Email") *</label>
+    <input id="z-mail" name="Email" type="email" value="@Model.Email" autocomplete="email" maxlength="200" required />
+    <span class="small">@T("Mit dieser Adresse melden Sie sich später über Baudorf ID an.", "You will later sign in with Baudorf ID using this address.")</span>
+    @if (Fehler("Email") is string e2) { <span class="err">@e2</span> }
+  </div>
+  <div class="@Klasse("Telefon")">
+    <label for="z-tel">@T("Telefon", "Phone") *</label>
+    <input id="z-tel" name="Telefon" type="tel" value="@Model.Telefon" autocomplete="tel" maxlength="60" required />
+    @if (Fehler("Telefon") is string e3) { <span class="err">@e3</span> }
+  </div>
+  <div class="@Klasse("Objekt")">
+    <label for="z-obj">@T("Immobilie", "Property") *</label>
+    <input id="z-obj" name="Objekt" value="@Model.Objekt" maxlength="200" required placeholder="@T("Adresse oder Ort, z. B. Essen-Bredeney", "Address or town, e.g. Essen-Bredeney")" />
+    @if (Fehler("Objekt") is string e4) { <span class="err">@e4</span> }
+  </div>
+  <div class="@Klasse("Beziehung")">
+    <label for="z-bez">@T("Ihre Beziehung zur Immobilie", "Your relationship to the property") *</label>
+    <select id="z-bez" name="Beziehung" required>
+      <option value="">@T("Bitte wählen", "Please choose")</option>
+      @foreach (var b in Enum.GetValues<Beziehung>())
+      {
+        <option value="@b" selected="@(Model.Beziehung == b)">@Zugaenge.BeziehungText(b)</option>
+      }
+    </select>
+    @if (Fehler("Beziehung") is string e5) { <span class="err">@e5</span> }
+  </div>
+  <div class="field">
+    <label for="z-msg">@T("Nachricht (optional)", "Message (optional)")</label>
+    <textarea id="z-msg" name="Nachricht" maxlength="1000" rows="3" placeholder="@T("z. B. wer Sie benannt hat", "e.g. who named you")">@Model.Nachricht</textarea>
+  </div>
+  <div class="hp" aria-hidden="true"><label for="z-web">Website</label><input id="z-web" name="Website" tabindex="-1" autocomplete="off" /></div>
+  <label class="consent">
+    <input type="checkbox" name="Datenschutz" value="true" checked="@Model.Datenschutz" required />
+    <span>@T("Ich habe die", "I have read the") <a href="~/datenschutz">@T("Datenschutzhinweise", "privacy notice")</a> @T("zur Kenntnis genommen und stimme der Verarbeitung meiner Angaben zur Prüfung der Anfrage zu.", "and consent to my details being processed to review this request.") *</span>
+  </label>
+  @if (Fehler("Datenschutz") is string e6) { <span class="err">@e6</span> }
+  @if (!string.IsNullOrEmpty(siteKey))
+  {
+    <div class="cf-turnstile" data-sitekey="@siteKey" data-language="@Code"></div>
+  }
+  <button class="btn btn--dark btn--block" type="submit">@T("Anfrage senden", "Send request")<svg class="i"><use href="#i-arrow" /></svg></button>
+  <a class="link" href="/konto/anmelden">@T("Sie haben eine Einladung? Zur Anmeldung", "Have an invitation? Sign in")</a>
+</form>
+@if (!string.IsNullOrEmpty(siteKey))
+{
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+}

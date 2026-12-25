@@ -1,3 +1,4 @@
+using Baudorf.Shared.Storage;
 using System.Threading.RateLimiting;
 using Baudorf.PropertyCare.Data;
 using Baudorf.PropertyCare.Services;
@@ -27,8 +28,12 @@ if (string.IsNullOrWhiteSpace(config["Email:Host"]))
     builder.Services.AddSingleton<IEmailService, LoggingEmailService>();
 else
     builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
-builder.Services.AddSingleton<Dateiablage>();
+// Berichtsfotos und Dokumente: Cloudflare R2 (privater Bucket), lokal ein Ordner außerhalb von wwwroot
+var lokalerSpeicher = config["Site:StoragePath"];
+if (string.IsNullOrWhiteSpace(lokalerSpeicher)) lokalerSpeicher = Path.Combine(builder.Environment.ContentRootPath, "storage");
+builder.Services.AddDateiSpeicher(config, lokalerSpeicher, r2Pflicht: !builder.Environment.IsDevelopment());
 builder.Services.AddScoped<Kundenzugang>();
+builder.Services.AddScoped<Zugaenge>();
 builder.Services.AddHttpContextAccessor();
 
 // --- Kundenbereich: Anmeldung ausschließlich über Baudorf ID (auth.baudorf.de)
@@ -37,7 +42,8 @@ var authority = id["Authority"] ?? "https://auth.baudorf.de";
 builder.Services.AddAuthentication(o =>
     {
         o.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-        o.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
+        // Erst die eigene Anmeldeseite zeigen, von dort weiter zu Baudorf ID
+        o.DefaultChallengeScheme = CookieAuthenticationDefaults.AuthenticationScheme;
     })
     .AddCookie(o =>
     {
@@ -48,6 +54,8 @@ builder.Services.AddAuthentication(o =>
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
         o.SlidingExpiration = true;
         o.AccessDeniedPath = "/konto/kein-zugang";
+        o.LoginPath = "/konto/anmelden";
+        o.ReturnUrlParameter = "r";
     })
     .AddOpenIdConnect(o =>
     {
@@ -71,6 +79,11 @@ builder.Services.AddAuthentication(o =>
         {
             // Anmeldeseite von Baudorf ID in der Sprache des Kunden
             ctx.ProtocolMessage.UiLocales = Sprache.Code;
+            // Einladung: Baudorf ID mit der eingeladenen E-Mail-Adresse vorbelegen
+            if (ctx.Properties.Items.TryGetValue("login_hint", out var hint) && !string.IsNullOrEmpty(hint))
+                ctx.ProtocolMessage.LoginHint = hint;
+            if (ctx.Properties.Items.TryGetValue("prompt", out var prompt) && prompt == "create")
+                ctx.ProtocolMessage.Prompt = "create";
             return Task.CompletedTask;
         };
         o.Events.OnTokenValidated = async ctx =>
@@ -93,8 +106,9 @@ builder.Services.AddAuthentication(o =>
 
 builder.Services.AddAuthorization(o =>
 {
-    // Baudorf ID lässt ohne Property-Care-Rolle gar nicht erst durch (RequireRole am Client).
-    o.AddPolicy(Rollen.PolicyKunde, p => p.RequireAuthenticatedUser().RequireRole(Rollen.Alle));
+    // Kunden brauchen keine Rolle in Baudorf ID: was jemand sieht, entscheidet allein die
+    // Objektfreigabe (ObjektZugang, entsteht über eine Einladung). Rollen gibt es nur fürs Team.
+    o.AddPolicy(Rollen.PolicyKunde, p => p.RequireAuthenticatedUser());
     o.AddPolicy(Rollen.PolicyVerwaltung, p => p.RequireRole(Rollen.Admin, Rollen.Verwalter).RequireClaim("amr", "mfa"));
 });
 
@@ -127,12 +141,34 @@ builder.Services.AddDataProtection()
 
 var app = builder.Build();
 
+// Einmalig/bei neuen Bildern: dotnet Baudorf.PropertyCare.dll --medien-hochladen
+// lädt wwwroot/img in den öffentlichen R2-Bucket (Abschnitt R2Medien).
+if (args.Contains("--medien-hochladen"))
+{
+    var mo = config.GetSection("R2Medien").Get<R2Options>() ?? new R2Options();
+    if (!mo.Konfiguriert) { Console.Error.WriteLine("R2Medien ist nicht konfiguriert."); return; }
+    using var r2 = new R2Speicher(mo);
+    var typen = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+    foreach (var datei in Directory.EnumerateFiles(Path.Combine(app.Environment.WebRootPath, "img")))
+    {
+        if (!typen.TryGetContentType(datei, out var typ)) typ = "application/octet-stream";
+        await using var f = File.OpenRead(datei);
+        await r2.SpeichernAsync(f, Path.GetFileName(datei), typ);
+        Console.WriteLine("hochgeladen: " + Path.GetFileName(datei));
+    }
+    return;
+}
+
+// Formulare nur von echten Menschen: außerhalb der Entwicklung ist Turnstile Pflicht.
+if (!app.Environment.IsDevelopment() && !app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<TurnstileOptions>>().Value.Enabled)
+    throw new InvalidOperationException("Turnstile ist nicht konfiguriert (Turnstile__SiteKey / Turnstile__SecretKey). Ohne Spamschutz startet die Website nicht.");
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<PcDbContext>();
     await db.Database.MigrateAsync();
     if (app.Environment.IsDevelopment())
-        await DemoDaten.AnlegenAsync(db, scope.ServiceProvider.GetRequiredService<Dateiablage>(), app.Environment, config["Demo:Email"]);
+        await DemoDaten.AnlegenAsync(db, scope.ServiceProvider.GetRequiredService<IDateiSpeicher>(), app.Environment, config["Demo:Email"]);
 }
 
 var forwarded = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
@@ -150,6 +186,9 @@ app.UseSprache();
 
 // Sicherheits-Header. Turnstile (Cloudflare) nur fürs Anfrageformular; kein Tracking.
 var authOrigin = new Uri(authority).GetLeftPart(UriPartial.Authority);
+var medienUrl = config["Site:MedienUrl"]?.TrimEnd('/');
+if (!string.IsNullOrWhiteSpace(medienUrl)) Bilder.Basis = medienUrl;
+var medienOrigin = Uri.TryCreate(medienUrl, UriKind.Absolute, out var mu) ? " " + mu.GetLeftPart(UriPartial.Authority) : "";
 app.Use(async (ctx, next) =>
 {
     var h = ctx.Response.Headers;
@@ -163,8 +202,8 @@ app.Use(async (ctx, next) =>
     if (!logout) h["X-Frame-Options"] = "DENY";
     h["Content-Security-Policy"] = string.Join("; ",
         "default-src 'self'",
-        "img-src 'self' data:",
-        "media-src 'self'",
+        "img-src 'self' data:" + medienOrigin,
+        "media-src 'self'" + medienOrigin,
         "style-src 'self'",
         "style-src-attr 'unsafe-inline'",
         "script-src 'self' https://challenges.cloudflare.com",

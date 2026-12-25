@@ -1,30 +1,105 @@
-@model List<Dokument>
-@{ ViewData["Title"] = T("Dokumente", "Documents"); }
-<div class="p-head"><div><small>@T("Kundenbereich", "Client area")</small><h1>@T("Dokumente", "Documents")</h1></div></div>
-@if (Model.Count == 0)
-{
-  <div class="panel empty"><svg class="i"><use href="#i-doc" /></svg><h2>@T("Noch keine Dokumente", "No documents yet")</h2><p>@T("Grundrisse, Energieausweis, Wartungs- und Versicherungsunterlagen legen wir hier für Sie ab.", "We will file floor plans, energy certificate, maintenance and insurance records here for you.")</p></div>
+@model DokumenteVm
+@{
+    ViewData["Title"] = T("Dokumente", "Documents");
+    string Url(string? kat, int? objekt, string? q)
+    {
+        var teile = new List<string>();
+        if (kat is not null) teile.Add("kat=" + Uri.EscapeDataString(kat));
+        if (objekt is not null) teile.Add("objekt=" + objekt);
+        if (!string.IsNullOrEmpty(q)) teile.Add("q=" + Uri.EscapeDataString(q));
+        return "/kundenbereich/dokumente" + (teile.Count == 0 ? "" : "?" + string.Join("&", teile));
+    }
+    string Kat(string k) => k switch
+    {
+        "Verträge und Vollmachten" => T(k, "Contracts and powers of attorney"),
+        "Protokolle" => T(k, "Records"),
+        "Wartungsnachweise" => T(k, "Maintenance records"),
+        "Angebote" => T(k, "Quotes"),
+        "Schlüsselprotokolle" => T(k, "Key records"),
+        "Von Ihnen" => T(k, "From you"),
+        _ => k,
+    };
+    var nurEins = Model.Objekte.Count == 1;
 }
-else
-{
-  @foreach (var g in Model.GroupBy(d => d.Kategorie))
-  {
-    <section class="panel" style="margin-bottom:20px;overflow-x:auto">
-      <div class="panel__h"><h2>@g.Key</h2></div>
-      <table class="table">
-        <tbody>
-          @foreach (var d in g)
-          {
-            <tr>
-              <td><a href="/dateien/dokument/@d.Id"><svg class="i" style="width:16px;height:16px;vertical-align:-3px;margin-right:8px"><use href="#i-doc" /></svg>@d.Titel</a></td>
-              <td>@d.Objekt.Bezeichnung, @d.Objekt.Ort</td>
-              <td>@Anzeige.DatumKurz(d.ErstelltAm)</td>
-              <td>@Anzeige.Groesse(d.Groesse)</td>
-              <td style="text-align:right"><a href="/dateien/dokument/@d.Id" aria-label="@T("Herunterladen", "Download"): @d.Titel"><svg class="i"><use href="#i-download" /></svg></a></td>
-            </tr>
-          }
-        </tbody>
-      </table>
+<div class="p-head p-head--lead">
+  <div>
+    <h1>@T("Dokumente", "Documents")</h1>
+    <p>@T("Verträge, Protokolle und Nachweise zu Ihren Objekten an einem Ort.", "Contracts, records and certificates for your properties in one place.")</p>
+  </div>
+</div>
+
+<div class="docs">
+  <nav class="docs__cats" aria-label="@T("Kategorien", "Categories")">
+    <a href="@Url(null, Model.Filter, Model.Suche)" class="@(Model.Kategorie is null ? "on" : "")"><svg class="i"><use href="#i-folder" /></svg>@T("Alle Dokumente", "All documents")<span>@Model.Gesamt</span></a>
+    @foreach (var (k, n) in Model.Kategorien)
+    {
+      <a href="@Url(k, Model.Filter, Model.Suche)" class="@(Model.Kategorie == k ? "on" : "")"><svg class="i"><use href="#i-folder" /></svg>@Kat(k)<span>@n</span></a>
+    }
+  </nav>
+
+  <div class="docs__main">
+    <div class="p-bar">
+      <form class="search" method="get" action="/kundenbereich/dokumente" role="search">
+        @if (Model.Kategorie is not null) { <input type="hidden" name="kat" value="@Model.Kategorie" /> }
+        @if (Model.Filter is not null) { <input type="hidden" name="objekt" value="@Model.Filter" /> }
+        <svg class="i"><use href="#i-search" /></svg>
+        <label class="sr" for="dq">@T("In Dokumenten suchen", "Search documents")</label>
+        <input id="dq" name="q" type="search" value="@Model.Suche" maxlength="80" placeholder="@T("In Dokumenten suchen", "Search documents")" />
+      </form>
+      @if (!nurEins)
+      {
+        <nav class="seg" aria-label="@T("Objekt wählen", "Choose property")">
+          <a href="@Url(Model.Kategorie, null, Model.Suche)" class="@(Model.Filter is null ? "on" : "")">@T("Alle Objekte", "All properties")</a>
+          @foreach (var o in Model.Objekte) { <a href="@Url(Model.Kategorie, o.Id, Model.Suche)" class="@(Model.Filter == o.Id ? "on" : "")">@o.Bezeichnung</a> }
+        </nav>
+      }
+      <button class="btn btn--sm btn--ghost" type="button" data-dialog="hochladen" data-dialog-focus="no"><svg class="i"><use href="#i-upload" /></svg>@T("Dokument senden", "Send a document")</button>
+    </div>
+
+    <section class="panel panel--flush">
+      @if (Model.Liste.Count == 0)
+      {
+        <div class="empty empty--sm"><svg class="i"><use href="#i-doc" /></svg><h2>@(Model.Suche is null ? T("Noch keine Dokumente", "No documents yet") : T("Nichts gefunden", "Nothing found"))</h2><p>@T("Grundrisse, Energieausweis, Wartungs- und Versicherungsunterlagen legen wir hier für Sie ab.", "We will file floor plans, energy certificate, maintenance and insurance records here for you.")</p></div>
+      }
+      else
+      {
+        <table class="table table--docs">
+          <thead><tr><th>@T("Name", "Name")</th>@if (!nurEins) { <th>@T("Objekt", "Property")</th> }<th>@T("Datum", "Date")</th><th>@T("Größe", "Size")</th><th><span class="sr">@T("Herunterladen", "Download")</span></th></tr></thead>
+          <tbody>
+            @foreach (var d in Model.Liste)
+            {
+              <tr>
+                <td><a class="docname" href="/dateien/dokument/@d.Id"><span class="docname__ic"><svg class="i"><use href="#i-file" /></svg></span><span><strong>@d.Titel</strong><small>@Kat(d.Kategorie)<span class="show-m"> · @d.Objekt.Bezeichnung · @Anzeige.TagMonat(d.ErstelltAm)</span></small></span></a></td>
+                @if (!nurEins) { <td class="hide-m">@d.Objekt.Bezeichnung</td> }
+                <td class="hide-m">@Anzeige.TagMonat(d.ErstelltAm)</td>
+                <td class="hide-m">@Anzeige.Groesse(d.Groesse)</td>
+                <td class="table__end"><a class="iconbtn" href="/dateien/dokument/@d.Id" aria-label="@T("Herunterladen", "Download"): @d.Titel"><svg class="i"><use href="#i-download" /></svg></a></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
     </section>
-  }
-}
+    <p class="lock"><svg class="i"><use href="#i-lock" /></svg>@T("Dokumente werden geschützt gespeichert und nur nach Anmeldung über Baudorf ID angezeigt.", "Documents are stored securely and only shown after signing in with Baudorf ID.")</p>
+  </div>
+</div>
+
+<dialog class="sheet" id="hochladen" aria-labelledby="up-h">
+  <form method="post" asp-antiforgery="true" action="/kundenbereich/dokumente/senden" enctype="multipart/form-data" class="sheet__in">
+    <div class="sheet__h"><h2 id="up-h">@T("Dokument senden", "Send a document")</h2><button type="button" class="sheet__x" data-dialog-close aria-label="@T("Schließen", "Close")"><svg class="i"><use href="#i-x" /></svg></button></div>
+    <p class="small">@T("PDF, JPG oder PNG bis 15 MB. Das Dokument erscheint unter „Von Ihnen“ und wir werden benachrichtigt.", "PDF, JPG or PNG up to 15 MB. The document appears under “From you” and we are notified.")</p>
+    @if (nurEins) { <input type="hidden" name="objekt" value="@Model.Objekte[0].Id" /> }
+    else
+    {
+      <label class="field"><span>@T("Objekt", "Property")</span>
+        <select name="objekt" required>@foreach (var o in Model.Objekte) { <option value="@o.Id" selected="@(Model.Filter == o.Id)">@o.Bezeichnung, @o.Ort</option> }</select>
+      </label>
+    }
+    <label class="field"><span>@T("Titel (optional)", "Title (optional)")</span><input name="titel" maxlength="160" /></label>
+    <label class="filepick">
+      <input type="file" name="datei" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required data-file-name="up-name" />
+      <svg class="i"><use href="#i-upload" /></svg><span id="up-name">@T("Datei auswählen", "Choose file")</span>
+    </label>
+    <button class="btn btn--dark btn--block" type="submit"><svg class="i"><use href="#i-send" /></svg>@T("Senden", "Send")</button>
+  </form>
+</dialog>

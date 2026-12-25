@@ -1,13 +1,18 @@
 @{ ViewData["Title"] = T("Vielen Dank", "Thank you"); var s = SiteOpt.Value; }
 <section class="sec" id="inhalt">
   <div class="wrap">
-    <div class="empty">
-      <svg class="i"><use href="#i-check" /></svg>
+    <div class="empty danke">
+      <span class="danke__ic"><svg class="i"><use href="#i-check" /></svg></span>
+      <span class="over over--plain m-only">@T("Vielen Dank", "Thank you")</span>
       <h1 class="h2">@T("Vielen Dank für Ihr Vertrauen", "Thank you for your trust")</h1>
       <p style="max-width:560px">@T("Ihre Anfrage ist bei uns angekommen. Wir melden uns in der Regel innerhalb von fünf Stunden persönlich, auch am Wochenende während unserer Servicezeiten.", "Your enquiry has reached us. As a rule we reply personally within five hours, weekends included, during our service hours.")</p>
+      <div class="contact__person m-only">
+        <img src="@Bilder.Src("andrea", 500)" width="52" height="52" alt="" />
+        <span><strong>Andrea Krüger</strong>@T("meldet sich persönlich bei Ihnen", "will get back to you personally")</span>
+      </div>
       <div class="proof__ctas">
-        <a class="btn btn--dark" href="~/">@T("Zur Startseite", "Go to home page")</a>
-        <a class="btn btn--ghost" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
+        <a class="btn btn--dark" href="~/">@T("Zur Startseite", "Go to home page")<svg class="i m-only"><use href="#i-arrow" /></svg></a>
+        <a class="btn btn--ghost d-only" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
       </div>
     </div>
   </div>

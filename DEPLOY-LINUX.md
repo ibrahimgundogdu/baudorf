@@ -39,6 +39,21 @@ Script şunları yapar: .NET 10 runtime · **PostgreSQL** (`baudorf` DB + rolü,
 - `Seed:AdminPassword` → güçlü, **yeni** bir şifre (eskisi kullanılmasın)
 - `Turnstile:SiteKey` / `SecretKey` → Cloudflare'de **yeni secret** üret (eskisi sızmış olabilir)
 - `Email` → SMTP (All-Inkl), **yeni şifre**
+- **Cloudflare R2 (zorunlu, yoksa uygulama başlamaz):** baudorf.de'nin **kendi** R2 hesabı/bucket'ı
+  (Property Care'den ayrı). `R2:AccountId`, `R2:AccessKeyId`, `R2:SecretAccessKey`, `R2:Bucket`
+  ve `Site:MedienUrl` (bucket'a bağlı public domain, ör. `https://medien.baudorf.de`).
+  Token yetkisi: yalnızca bu bucket, "Object Read & Write".
+
+### Eski yüklemeleri R2'ye taşıma (bir kez)
+`wwwroot/uploads` sunucuda dururken:
+```bash
+cd /var/www/baudorf
+sudo -u baudorf ASPNETCORE_ENVIRONMENT=Production dotnet Baudorf.Web.dll --uploads-nach-r2 --dry-run   # sadece rapor
+sudo -u baudorf ASPNETCORE_ENVIRONMENT=Production dotnet Baudorf.Web.dll --uploads-nach-r2             # yükle + DB URL'lerini yaz
+```
+Tekrar çalıştırılabilir (R2'de aynı boyutta olan dosya atlanır, yazılmış URL'ler değişmez).
+Önce dosyalar yüklenir; tek bir hata bile varsa DB'ye dokunulmaz. Kontrol sonrası
+`wwwroot/uploads` silinebilir (yedek alınmış olsun).
 
 ## 4) Uygulamayı yükle (local — Windows)
 ```powershell
@@ -47,7 +62,8 @@ Remove-Item publish/appsettings.Development.json -ErrorAction SilentlyContinue  
 Remove-Item publish/wwwroot/uploads/* -Recurse -Exclude .gitkeep -ErrorAction SilentlyContinue
 scp -r publish/* root@SUNUCU_IP:/var/www/baudorf/
 ```
-Medyayı (kurtarılan `uploads` dosyaları) ilk seferde ayrıca yükle:
+Medya artık R2'de. Eski `uploads` dosyaları sunucuda yoksa önce oraya kopyala, sonra
+yukarıdaki `--uploads-nach-r2` komutunu çalıştır:
 ```powershell
 scp -r src/Baudorf.Web/wwwroot/uploads/* root@SUNUCU_IP:/var/www/baudorf/wwwroot/uploads/
 ```

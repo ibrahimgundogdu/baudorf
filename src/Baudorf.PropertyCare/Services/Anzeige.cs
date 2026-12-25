@@ -14,6 +14,10 @@ public static class Anzeige
 
     public static string Datum(DateTime t) => Lokal(t).ToString(Sprache.IstEn ? "d MMMM yyyy" : "d. MMMM yyyy", K);
     public static string DatumKurz(DateTime t) => Lokal(t).ToString(Sprache.IstEn ? "d MMM yyyy" : "dd.MM.yyyy", K);
+    public static string TagMonat(DateTime t) => Lokal(t).Day + (Sprache.IstEn ? " " : ". ") + MonatKurz(t);
+    public static string DatumZeit(DateTime t) => TagMonat(t) + ", " + Uhrzeit(t);
+    public static string Monat(DateTime t) => Lokal(t).ToString("MMMM", K);
+    public static string MonatKurz(DateTime t) => Lokal(t).ToString("MMM", K).TrimEnd('.');
     public static string Uhrzeit(DateTime t) => Lokal(t).ToString("HH:mm", K);
     public static string Wochentag(DateTime t) => Lokal(t).ToString(Sprache.IstEn ? "dddd, d MMMM" : "dddd, d. MMMM", K);
 

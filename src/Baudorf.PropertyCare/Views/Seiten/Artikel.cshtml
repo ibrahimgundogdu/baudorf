@@ -16,15 +16,17 @@
   }))
   </script>
 }
-<section class="pagehead" id="inhalt">
+<section class="pagehead pagehead--art" id="inhalt">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › <a href="~/ratgeber">@T("Ratgeber", "Guides")</a> › @Model.Kategorie</nav>
-    <span class="over">@Model.Kategorie · @Model.Minuten @T("Min. Lesezeit", "min read")</span>
+    <a class="backlink m-only" href="~/ratgeber"><svg class="i"><use href="#i-left" /></svg>@T("Ratgeber", "Guides")</a>
+    <nav class="crumbs d-only" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › <a href="~/ratgeber">@T("Ratgeber", "Guides")</a> › @Model.Kategorie</nav>
+    <span class="over d-only">@Model.Kategorie · @Model.Minuten @T("Min. Lesezeit", "min read")</span>
+    <span class="artmeta m-only"><b>@Model.Kategorie</b> · @Model.Minuten @T("Min. Lesezeit", "min read")</span>
     <h1 class="h1" style="max-width:900px">@Model.Titel</h1>
     <p class="lead" style="max-width:720px">@Model.Teaser</p>
   </div>
 </section>
-<section class="sec">
+<section class="sec sec--art">
   <div class="wrap">
     <article class="prose">
       <img src="@Bilder.Src(Model.Bild, 1000)" width="1000" height="600" alt="" style="width:100%;height:auto;border-radius:var(--r-lg)" />
@@ -36,7 +38,7 @@
           <ul>@foreach (var x in c) { <li><svg class="i"><use href="#i-check" /></svg>@x</li> }</ul>
         </div>
       }
-      <p class="disclaimer">@T("Dieser Beitrag gibt allgemeine Hinweise und ersetzt keine Rechts-, Steuer- oder Versicherungsberatung. Bitte klären Sie Einzelheiten mit Ihrer Versicherung oder einer fachkundigen Stelle.", "This article gives general guidance and does not replace legal, tax or insurance advice. Please clarify details with your insurer or a qualified adviser.")</p>
+      <p class="disclaimer"><svg class="i m-only"><use href="#i-alert" /></svg>@T("Dieser Beitrag gibt allgemeine Hinweise und ersetzt keine Rechts-, Steuer- oder Versicherungsberatung. Bitte klären Sie Einzelheiten mit Ihrer Versicherung oder einer fachkundigen Stelle.", "This article gives general guidance and does not replace legal, tax or insurance advice. Please clarify details with your insurer or a qualified adviser.")</p>
     </article>
   </div>
 </section>

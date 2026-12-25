@@ -9,19 +9,25 @@
         <p class="lead">@T("Die Leistungen beschreiben, was wir für Sie tun. Die Modelle bestimmen, wie umfassend und wie häufig. Die Vergütung erhalten Sie individuell auf Anfrage.", "The services describe what we do for you. The models define how comprehensively and how often. Fees are quoted individually on request.")</p>
       </div>
     }
+    <nav class="mseg m-only" aria-label="@T("Betreuungsmodelle", "Care models")" data-mseg>
+      @foreach (var m in Inhalte.Mandate)
+      {
+        <a href="#modell-@m.Name.ToLowerInvariant().Replace(' ', '-')" class="@(m.Hervorgehoben ? "is-on" : "")">@m.Name</a>
+      }
+    </nav>
     <div class="mandates">
       @foreach (var m in Inhalte.Mandate)
       {
-        <article class="mandate @(m.Hervorgehoben ? "mandate--hl on-dark" : "")">
+        <article class="mandate @(m.Hervorgehoben ? "mandate--hl on-dark" : "")" id="modell-@m.Name.ToLowerInvariant().Replace(' ', '-')">
           <span class="mandate__for">@m.Fuer</span>
           <h3>@m.Name</h3>
-          <p>@m.Text</p>
+          <p class="d-only">@m.Text</p>
           <ul>
             @foreach (var p in m.Punkte) { <li><svg class="i"><use href="#i-check" /></svg>@p</li> }
           </ul>
           <div class="mandate__foot">
             <span>@m.Abschluss</span>
-            <a class="btn btn--sm @(m.Hervorgehoben ? "btn--gold" : "btn--ghost")" href="~/kontakt?anliegen=mandat">@m.Name @T("anfragen", "enquiry")</a>
+            <a class="btn btn--sm @(m.Hervorgehoben ? "btn--gold" : "btn--ghost")" href="~/kontakt?anliegen=mandat">@m.Name @T("anfragen", "enquiry")<svg class="i m-only"><use href="#i-arrow" /></svg></a>
           </div>
         </article>
       }

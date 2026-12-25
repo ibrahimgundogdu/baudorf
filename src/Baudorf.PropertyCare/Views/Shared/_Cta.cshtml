@@ -3,16 +3,17 @@
     var titel = ViewData["CtaTitel"] as string ?? T("Was dürfen wir für Sie übernehmen?", "What may we take care of for you?");
     var anliegen = ViewData["CtaAnliegen"] as string;
 }
-<section class="sec">
+<section class="sec sec--cta">
   <div class="wrap">
     <div class="cta">
       <div>
+        <span class="over m-only">@T("Vertraulich anfragen", "Enquire confidentially")</span>
         <h2>@titel</h2>
         <p>@T("Wir melden uns in der Regel innerhalb von fünf Stunden persönlich, auch am Wochenende während unserer Servicezeiten.", "As a rule we reply personally within five hours, weekends included, during our service hours.")</p>
       </div>
       <div class="cta__btns">
-        <a class="btn btn--gold" href="~/kontakt@(anliegen is null ? "" : "?anliegen=" + anliegen)">@T("Vertraulich anfragen", "Enquire confidentially")<svg class="i"><use href="#i-arrow" /></svg></a>
-        <a class="btn btn--ghost" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
+        <a class="btn btn--gold" href="~/kontakt@(anliegen is null ? "" : "?anliegen=" + anliegen)"><span class="d-only">@T("Vertraulich anfragen", "Enquire confidentially")</span><span class="m-only">@T("Erstgespräch vereinbaren", "Book a first consultation")</span><svg class="i"><use href="#i-arrow" /></svg></a>
+        <a class="btn btn--ghost" href="tel:@s.TelefonLink"><svg class="i d-only"><use href="#i-phone" /></svg><span class="d-only">@s.Telefon</span><span class="m-only">@T("Persönlich anrufen", "Call us personally")</span><svg class="i m-only"><use href="#i-phone" /></svg></a>
       </div>
     </div>
   </div>

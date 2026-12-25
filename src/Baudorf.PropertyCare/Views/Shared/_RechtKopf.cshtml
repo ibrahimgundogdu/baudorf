@@ -2,7 +2,14 @@
 <section class="pagehead" id="inhalt">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › @titel</nav>
+    <span class="over m-only">@T("Rechtliches", "Legal")</span>
     <h1 class="h1">@titel</h1>
+    @{ var pfad = Context.Request.Path.Value ?? ""; }
+    <nav class="chips chips--links m-only" aria-label="@T("Rechtliches", "Legal")">
+      <a href="~/impressum" class="@(pfad.EndsWith("/impressum") ? "is-on" : "")">@T("Impressum", "Legal notice")</a>
+      <a href="~/datenschutz" class="@(pfad.EndsWith("/datenschutz") ? "is-on" : "")">@T("Datenschutz", "Privacy")</a>
+      <a href="~/vertragsbedingungen" class="@(pfad.EndsWith("/vertragsbedingungen") ? "is-on" : "")">@T("Vertragsbedingungen", "Terms of contract")</a>
+    </nav>
     @if (IstEn)
     {
       <p class="lead" style="max-width:720px">This page is provided in German only. The German version is legally binding.</p>

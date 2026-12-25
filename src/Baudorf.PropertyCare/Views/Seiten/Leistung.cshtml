@@ -16,14 +16,15 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › <a href="~/leistungen">@T("Leistungen", "Services")</a> › @Model.Titel</nav>
     <div class="detail-hero">
       <div style="display:grid;gap:22px">
-        <span class="kennung">@Model.Nummer · @Model.Kennung</span>
+        <span class="kennung d-only">@Model.Nummer · @Model.Kennung</span>
+        <span class="over m-only">@Model.Tag</span>
         <h1 class="h1">@Model.Titel</h1>
         <p class="claim">@Model.Claim</p>
-        <p class="lead">@Model.Intro</p>
-        <div class="forwhom"><b>@T("Für", "For")</b>@foreach (var f in Model.FuerWen) { <span>@f</span> }</div>
+        <p class="lead d-only">@Model.Intro</p>
+        <div class="forwhom"><b class="d-only">@T("Für", "For")</b>@foreach (var f in Model.FuerWen) { <span>@f</span> }</div>
         <div class="proof__ctas">
           <a class="btn btn--dark" href="~/kontakt@(ViewData["CtaAnliegen"] is string a ? "?anliegen=" + a : "")">@T("Vertraulich anfragen", "Enquire confidentially")<svg class="i"><use href="#i-arrow" /></svg></a>
-          <a class="btn btn--ghost" href="tel:@SiteOpt.Value.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@SiteOpt.Value.Telefon</a>
+          <a class="btn btn--ghost d-only" href="tel:@SiteOpt.Value.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@SiteOpt.Value.Telefon</a>
         </div>
       </div>
       <div class="detail-hero__img">
@@ -40,22 +41,23 @@
         <span class="over">@T("Leistungsumfang", "Scope of service")</span>
         <h2 class="h2">@T("Was wir für Sie übernehmen", "What we take care of")</h2>
       </div>
-      <p class="lead">@T("Der genaue Umfang wird im Erstgespräch und bei der Objektaufnahme vereinbart und schriftlich festgehalten.", "The exact scope is agreed in the first consultation and property survey and recorded in writing.")</p>
+      <p class="lead d-only">@T("Der genaue Umfang wird im Erstgespräch und bei der Objektaufnahme vereinbart und schriftlich festgehalten.", "The exact scope is agreed in the first consultation and property survey and recorded in writing.")</p>
     </div>
     <ul class="scope" style="padding:0;margin:0">
       @for (var i = 0; i < Model.Punkte.Length; i++)
       {
-        <li><svg class="i"><use href="#i-@icons[i % icons.Length]" /></svg>@Model.Punkte[i]</li>
+        <li><svg class="i d-only"><use href="#i-@icons[i % icons.Length]" /></svg><span class="scope__ok m-only"><svg class="i"><use href="#i-check" /></svg></span><span>@Model.Punkte[i]</span></li>
       }
     </ul>
+    <p class="scope__note m-only">@T("Der genaue Umfang wird im Erstgespräch und bei der Objektaufnahme vereinbart und schriftlich festgehalten.", "The exact scope is agreed in the first consultation and property survey and recorded in writing.")</p>
     @if (Model.Grenze is Txt g)
     {
-      <div class="limit-band"><svg class="i"><use href="#i-alert" /></svg><span><strong>@T("Klare Abgrenzung: ", "Clear limits: ")</strong>@g</span></div>
+      <div class="limit-band"><svg class="i d-only"><use href="#i-alert" /></svg><span><strong>@T("Klare Abgrenzung: ", "Clear limits: ")</strong>@g</span></div>
     }
   </div>
 </section>
 
-<section class="sec sec--dark on-dark">
+<section class="sec sec--dark on-dark sec--tl">
   <div class="wrap">
     <div class="sec__head">
       <span class="over">@T("Ablauf", "Process")</span>

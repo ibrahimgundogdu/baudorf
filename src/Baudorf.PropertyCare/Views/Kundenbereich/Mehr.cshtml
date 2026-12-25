@@ -1,0 +1,46 @@
+@inject IConfiguration Cfg
+@{
+    ViewData["Title"] = T("Mehr", "More");
+    var s = SiteOpt.Value;
+    var kunde = ViewData["Kunde"] as string ?? "";
+    var objekte = ViewData["Objekte"] as List<Objekt> ?? [];
+    var ini = string.Concat(kunde.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    var pfad = Context.Request.Path.ToString();
+    var authority = Cfg["BaudorfId:Authority"] ?? "https://auth.baudorf.de";
+}
+<h1 class="sr">@T("Mehr", "More")</h1>
+<div class="more">
+  <a class="panel more__me" href="@authority/Account/Manage" rel="noopener">
+    <span class="av av--lg">@ini</span>
+    <span><strong>@kunde</strong>@T("Angemeldet über Baudorf ID", "Signed in with Baudorf ID")</span>
+    <svg class="i"><use href="#i-chevron" /></svg>
+  </a>
+
+  <nav class="panel more__list" aria-label="@T("Bereiche", "Sections")">
+    <a href="/kundenbereich"><svg class="i"><use href="#i-grid" /></svg>@T("Objekte", "Properties")<small>@objekte.Count</small><svg class="i"><use href="#i-chevron" /></svg></a>
+    <a href="/kundenbereich/dokumente"><svg class="i"><use href="#i-folder" /></svg>@T("Dokumente", "Documents")<svg class="i"><use href="#i-chevron" /></svg></a>
+    <a href="/kundenbereich/schluessel"><svg class="i"><use href="#i-key" /></svg>@T("Schlüssel", "Keys")<svg class="i"><use href="#i-chevron" /></svg></a>
+    @if (Rollen.IstTeam(User)) { <a href="/verwaltung/zugaenge"><svg class="i"><use href="#i-user" /></svg>@T("Zugänge verwalten", "Manage access")<svg class="i"><use href="#i-chevron" /></svg></a> }
+  </nav>
+
+  <nav class="panel more__list" aria-label="@T("Einstellungen", "Settings")">
+    <a href="@authority/Account/Manage/Authenticator" rel="noopener"><svg class="i"><use href="#i-shield" /></svg>@T("Sicherheit und Zwei-Faktor", "Security and two-factor")<svg class="i"><use href="#i-chevron" /></svg></a>
+    <a href="/konto/sprache/@(IstEn ? "de" : "en")?r=@Uri.EscapeDataString(pfad)"><svg class="i"><use href="#i-globe" /></svg>@T("Sprache: Deutsch", "Language: English")<small>@(IstEn ? "Deutsch" : "English")</small><svg class="i"><use href="#i-chevron" /></svg></a>
+    <a href="/datenschutz"><svg class="i"><use href="#i-lock" /></svg>@T("Datenschutz", "Privacy")<svg class="i"><use href="#i-chevron" /></svg></a>
+  </nav>
+
+  <section class="more__contact on-dark">
+    <div class="person">
+      <img src="@Bilder.Url("andrea-500.webp")" width="500" height="624" alt="" />
+      <div><strong>Andrea Krüger</strong><span>@T("Ihre Ansprechpartnerin", "Your contact")</span></div>
+    </div>
+    <div class="more__btns">
+      <button type="button" class="btn btn--sm btn--line" data-dialog="anliegen"><svg class="i"><use href="#i-chat" /></svg>@T("Nachricht", "Message")</button>
+      <a class="btn btn--sm btn--line" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@T("Anrufen", "Call")</a>
+    </div>
+  </section>
+
+  <form method="post" asp-antiforgery="true" action="/konto/abmelden" class="more__out">
+    <button type="submit"><svg class="i"><use href="#i-logout" /></svg>@T("Abmelden", "Sign out")</button>
+  </form>
+</div>

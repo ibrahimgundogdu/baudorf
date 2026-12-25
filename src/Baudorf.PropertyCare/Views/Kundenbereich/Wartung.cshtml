@@ -1,0 +1,124 @@
+@model WartungVm
+@{
+    ViewData["Title"] = T("Wartung", "Maintenance");
+    var pfad = Context.Request.Path + Context.Request.QueryString;
+    string Icon(string art) => art switch { "heizung" => "flame", "wasser" => "drop", "rauch" => "bell", "kamin" => "chimney", "garten" => "leaf", _ => "home" };
+    string Punkt(AnlagenStatus s) => s switch { AnlagenStatus.Faellig => "warn", AnlagenStatus.InPlanung => "muted", _ => "ok" };
+}
+<div class="p-head p-head--lead">
+  <div>
+    <h1>@T("Wartung", "Maintenance")</h1>
+    <p>@T("Was an Ihrem Objekt regelmäßig geprüft und gewartet wird, und wann es wieder ansteht.", "What is regularly checked and serviced at your property, and when it is due again.")</p>
+  </div>
+</div>
+
+<div class="p-bar">
+  @if (Model.Objekte.Count > 1)
+  {
+    <nav class="seg" aria-label="@T("Objekt wählen", "Choose property")">
+      @foreach (var o in Model.Objekte) { <a href="/kundenbereich/wartung?objekt=@o.Id" class="@(Model.Objekt.Id == o.Id ? "on" : "")">@o.Bezeichnung</a> }
+    </nav>
+  }
+  <span class="p-bar__fill"></span>
+  <button class="btn btn--sm btn--ghost" type="button" data-dialog="wunsch"><svg class="i"><use href="#i-arrow" /></svg>@T("Wartungswunsch senden", "Send a maintenance request")</button>
+</div>
+
+<div class="p-grid p-grid--wide">
+  <div class="p-col">
+    <section class="p-group">
+      <h2 class="p-over">@T("Anstehend", "Upcoming")</h2>
+      @if (Model.Anstehend.Count == 0)
+      {
+        <div class="panel small">@T("Aktuell ist nichts geplant. Wünsche nehmen wir gern entgegen.", "Nothing is scheduled at the moment. We are happy to take requests.")</div>
+      }
+      <ol class="agenda">
+        @foreach (var a in Model.Anstehend)
+        {
+          var l = Anzeige.Lokal(a.Datum);
+          <li>
+            <span class="agenda__d">
+              @if (a.NurMonat) { <b class="agenda__m">@Anzeige.MonatKurz(a.Datum)</b><small>@l.Year</small> }
+              else { <b>@l.Day</b><small>@Anzeige.MonatKurz(a.Datum)</small> }
+            </span>
+            @if (a.Besuch is { } b)
+            {
+              <div class="agenda__c agenda__c--visit on-dark">
+                <div class="agenda__t"><strong>@a.Titel</strong><span class="pill pill--dark">@a.Status</span></div>
+                <span class="agenda__s">@a.Text</span>
+                <ul class="ticks">
+                  @foreach (var z in b.Aufgaben.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) { <li><svg class="i"><use href="#i-check" /></svg>@z</li> }
+                  @if (!string.IsNullOrWhiteSpace(b.KundenWunsch))
+                  {
+                    @foreach (var z in b.KundenWunsch.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) { <li><svg class="i"><use href="#i-user" /></svg>@z</li> }
+                  }
+                </ul>
+                <button class="btn btn--sm btn--line btn--block" type="button" data-reveal="bw-@b.Id">@T("Wunsch für diesen Besuch hinzufügen", "Add a request for this visit")</button>
+                <form method="post" asp-antiforgery="true" action="/kundenbereich/besuch/@b.Id/wunsch" id="bw-@b.Id" class="agenda__form" hidden>
+                  <input type="hidden" name="zurueck" value="@pfad" />
+                  <label class="sr" for="bwt-@b.Id">@T("Wunsch für diesen Besuch", "Request for this visit")</label>
+                  <textarea id="bwt-@b.Id" name="text" maxlength="500" required rows="2" placeholder="@T("z. B. Pflanzen gießen", "e.g. water the plants")"></textarea>
+                  <button class="btn btn--sm btn--gold" type="submit"><svg class="i"><use href="#i-plus" /></svg>@T("Hinzufügen", "Add")</button>
+                </form>
+              </div>
+            }
+            else
+            {
+              <div class="agenda__c @(a.Klasse == "plan" ? "agenda__c--plan" : "")">
+                <div class="agenda__t"><strong>@a.Titel</strong><span class="pill @(a.Klasse switch { "warn" => "pill--warn", "ok" => "", _ => "pill--muted" })">@a.Status</span></div>
+                <span class="agenda__s">@a.Text</span>
+                @if (a.Link is not null) { <a class="agenda__go" href="@a.Link">@T("Zur Entscheidung", "Decide now")<svg class="i"><use href="#i-arrow" /></svg></a> }
+              </div>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+
+    @if (Model.Erledigt.Count > 0)
+    {
+      <section class="p-group">
+        <h2 class="p-over">@T("Zuletzt erledigt", "Recently completed")</h2>
+        <ul class="panel done">
+          @foreach (var w in Model.Erledigt)
+          {
+            <li><span class="done__ic"><svg class="i"><use href="#i-check" /></svg></span><span><strong>@w.Titel</strong>@w.Text</span><time datetime="@w.Datum.ToString("o")">@Anzeige.TagMonat(w.Datum)</time></li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+
+  <div class="p-col p-col--side">
+    @if (Model.Anlagen.Count > 0)
+    {
+      <section class="panel">
+        <div class="panel__h"><h2>@T("Anlagen und Intervalle", "Systems and intervals")</h2></div>
+        <ul class="plants">
+          @foreach (var a in Model.Anlagen)
+          {
+            <li>
+              <span class="plants__ic"><svg class="i"><use href="#i-@Icon(a.Art)" /></svg></span>
+              <span class="plants__t"><strong><i class="st st--@Punkt(a.Status)" aria-hidden="true"></i>@a.Name</strong><span>@a.Intervall@(a.Zuletzt is null ? "" : " · " + T("zuletzt", "last") + " " + a.Zuletzt)</span></span>
+              <span class="plants__n @(a.Status == AnlagenStatus.Faellig ? "is-warn" : "")">@(a.Status == AnlagenStatus.Faellig ? a.Naechste : (a.Naechste is null ? "" : char.IsLower(a.Naechste[0]) ? a.Naechste : T("nächste", "next") + " " + a.Naechste))</span>
+            </li>
+          }
+        </ul>
+      </section>
+      <p class="legend"><span><i class="st st--ok"></i>@T("planmäßig", "on schedule")</span><span><i class="st st--warn"></i>@T("Entscheidung nötig", "decision needed")</span><span><i class="st st--muted"></i>@T("in Planung", "being planned")</span></p>
+    }
+    <div class="confirmed confirmed--plain">
+      <span><strong>@T("Wir koordinieren, Fachbetriebe führen aus", "We coordinate, specialists carry out the work")</strong>@T("Wartungen werden von Fachbetrieben ausgeführt. Wir öffnen, begleiten den Termin und legen den Nachweis in Ihre Dokumente.", "Maintenance is carried out by specialist firms. We open up, attend the appointment and file the record in your documents.")</span>
+    </div>
+  </div>
+</div>
+
+<dialog class="sheet" id="wunsch" aria-labelledby="wunsch-h">
+  <form method="post" asp-antiforgery="true" action="/kundenbereich/wartung/wunsch" class="sheet__in">
+    <div class="sheet__h"><h2 id="wunsch-h">@T("Wartungswunsch senden", "Send a maintenance request")</h2><button type="button" class="sheet__x" data-dialog-close aria-label="@T("Schließen", "Close")"><svg class="i"><use href="#i-x" /></svg></button></div>
+    <p class="small">@Model.Objekt.Bezeichnung, @Model.Objekt.Ort</p>
+    <input type="hidden" name="objekt" value="@Model.Objekt.Id" />
+    <label class="sr" for="wunsch-text">@T("Ihr Wunsch", "Your request")</label>
+    <textarea id="wunsch-text" name="text" maxlength="2000" required rows="5" placeholder="@T("Was sollen wir einplanen? z. B. Markise vor dem Winter prüfen lassen", "What should we plan? e.g. have the awning checked before winter")"></textarea>
+    <button class="btn btn--dark btn--block" type="submit"><svg class="i"><use href="#i-send" /></svg>@T("Wunsch senden", "Send request")</button>
+  </form>
+</dialog>

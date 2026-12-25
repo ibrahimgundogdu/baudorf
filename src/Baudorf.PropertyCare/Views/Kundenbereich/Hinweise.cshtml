@@ -1,42 +1,110 @@
-@model List<Hinweis>
+@model HinweiseVm
 @{
-    ViewData["Title"] = T("Hinweise", "Notes");
-    var offen = Model.Where(h => h.Status == HinweisStatus.Offen).ToList();
-    var rest = Model.Where(h => h.Status != HinweisStatus.Offen).ToList();
+    ViewData["Title"] = T("Hinweise und Freigaben", "Notes and approvals");
+    var a = Model.Auswahl;
+    var detail = ViewData["DetailOffen"] as bool? ?? false;
+    (string Text, string Klasse) Status(Hinweis h) => h.Status switch
+    {
+        HinweisStatus.Offen when h.Art == HinweisArt.Empfehlung => (T("Freigabe erbeten", "Approval requested"), "pill--warn"),
+        HinweisStatus.Offen => (T("In Beobachtung", "Being monitored"), "pill--muted"),
+        HinweisStatus.Freigegeben => (T("Freigegeben", "Approved"), ""),
+        HinweisStatus.Rueckfrage => (T("Rückfrage gestellt", "Question sent"), "pill--muted"),
+        HinweisStatus.Abgelehnt => (T("Abgelehnt", "Declined"), "pill--muted"),
+        _ => (T("Erledigt", "Done"), ""),
+    };
+    string Link(Hinweis h) => $"/kundenbereich/hinweise?id={h.Id}";
 }
-<div class="p-head"><div><small>@T("Kundenbereich", "Client area")</small><h1>@T("Hinweise", "Notes")</h1></div></div>
-@if (Model.Count == 0)
-{
-  <div class="panel empty"><svg class="i"><use href="#i-check" /></svg><h2>@T("Keine Hinweise", "No notes")</h2><p>@T("Fällt uns bei einem Kontrollgang etwas auf, finden Sie es hier mit unserer Empfehlung.", "If we notice anything during an inspection, you will find it here with our recommendation.")</p></div>
-}
-else
-{
-  <div class="p-grid">
-    <div class="p-col">
-      @if (offen.Count == 0) { <div class="confirmed"><svg class="i"><use href="#i-check" /></svg><span><strong>@T("Alles entschieden", "All decided")</strong>@T("Aktuell wartet nichts auf Ihre Entscheidung.", "Nothing is currently waiting for your decision.")</span></div> }
-      @foreach (var h in offen)
-      {
-        <div><span class="small">@h.Objekt.Bezeichnung, @h.Objekt.Ort · @Anzeige.DatumKurz(h.ErstelltAm)</span><partial name="_Entscheidung" model="h" /></div>
-      }
-    </div>
-    <div class="p-col">
-      @if (rest.Count > 0)
-      {
-        <section class="panel">
-          <div class="panel__h"><h2>@T("Verlauf", "History")</h2></div>
-          <ul class="feed">
-            @foreach (var h in rest)
-            {
-              <li>
-                <span class="ic"><svg class="i"><use href="#i-@(h.Status == HinweisStatus.Rueckfrage ? "chat" : "check")" /></svg></span>
-                <div><strong>@h.Titel</strong><span>@h.Objekt.Ort · @(h.Status switch { HinweisStatus.Freigegeben => T("Freigegeben", "Approved"), HinweisStatus.Rueckfrage => T("Rückfrage gestellt", "Question sent"), _ => T("Erledigt", "Done") })@(h.EntschiedenVon is null ? "" : " · " + h.EntschiedenVon)</span></div>
-                <time>@Anzeige.DatumKurz(h.EntschiedenAm ?? h.ErstelltAm)</time>
-              </li>
-            }
-          </ul>
-        </section>
-      }
-      <partial name="_Anliegen" />
-    </div>
+<div class="p-head p-head--lead @(detail ? "hide-m" : "")">
+  <div>
+    <h1>@T("Hinweise und Freigaben", "Notes and approvals")</h1>
+    <p>@T("Was uns beim Besuch aufgefallen ist und wo wir Ihre Entscheidung brauchen.", "What we noticed during visits and where we need your decision.")</p>
   </div>
-}
+</div>
+
+<div class="split @(detail ? "split--detail" : "")">
+  <div class="split__list">
+    <nav class="seg" aria-label="@T("Filter", "Filter")">
+      <a href="/kundenbereich/hinweise?tab=offen" class="@(Model.Tab == "offen" ? "on" : "")">@T("Offen", "Open") (@Model.AnzahlOffen)</a>
+      <a href="/kundenbereich/hinweise?tab=erledigt" class="@(Model.Tab == "erledigt" ? "on" : "")">@T("Erledigt", "Closed") (@Model.AnzahlErledigt)</a>
+    </nav>
+    @if (Model.Liste.Count == 0)
+    {
+      <div class="panel empty empty--sm"><svg class="i"><use href="#i-check" /></svg><h2>@(Model.Tab == "offen" ? T("Alles entschieden", "All decided") : T("Noch nichts erledigt", "Nothing closed yet"))</h2><p>@T("Fällt uns bei einem Kontrollgang etwas auf, finden Sie es hier mit unserer Empfehlung.", "If we notice anything during an inspection, you will find it here with our recommendation.")</p></div>
+    }
+    <ul class="cards-list">
+      @foreach (var h in Model.Liste)
+      {
+        var st = Status(h);
+        <li>
+          <a class="note-card @(a?.Id == h.Id ? "is-on" : "") @(h.Status == HinweisStatus.Offen && h.Art == HinweisArt.Empfehlung ? "is-warn" : "")" href="@Link(h)" aria-current="@(a?.Id == h.Id ? "true" : null)">
+            <span class="note-card__t"><span class="pill @st.Klasse">@st.Text</span>@if (h.AngebotBetrag is decimal b && h.Status == HinweisStatus.Offen) { <b>@Anzeige.Euro(b)</b> }</span>
+            <strong>@h.Titel</strong>
+            <span class="note-card__s">@h.Objekt.Bezeichnung · @(h.Status == HinweisStatus.Offen ? T("gemeldet", "reported") + " " + Anzeige.TagMonat(h.ErstelltAm) : Status(h).Text + " " + T("am", "on") + " " + Anzeige.TagMonat(h.EntschiedenAm ?? h.ErstelltAm))</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </div>
+
+  @if (a is not null)
+  {
+    var st = Status(a);
+    var offen = a.Status == HinweisStatus.Offen && a.Art == HinweisArt.Empfehlung;
+    <article class="panel split__detail" aria-labelledby="hd-t">
+      <a class="back show-m" href="/kundenbereich/hinweise?tab=@Model.Tab"><svg class="i"><use href="#i-left" /></svg>@T("Hinweise", "Notes")</a>
+      <div class="split__head">
+        @if (offen) { <span class="ask"><svg class="i"><use href="#i-alert" /></svg>@T("Ihre Freigabe erbeten", "Your approval requested")</span> }
+        else { <span class="pill @st.Klasse">@st.Text</span> }
+        <span class="small">@a.Objekt.Bezeichnung @a.Objekt.Ort</span>
+      </div>
+      <h2 id="hd-t" class="split__title">@a.Titel</h2>
+      <p class="small show-m">@T("gemeldet", "reported") @Anzeige.DatumZeit(a.ErstelltAm)</p>
+      @if (Model.FotoIds.Count > 0)
+      {
+        <div class="shots shots--@Model.FotoIds.Count">
+          @foreach (var f in Model.FotoIds) { <a href="/dateien/foto/@f" target="_blank" rel="noopener"><img src="/dateien/foto/@f" alt="@T("Foto vom Kontrollgang", "Photo from the inspection")" loading="lazy" /></a> }
+        </div>
+      }
+      <p class="split__text">@a.Text</p>
+      @if (a.BerichtId is int bid) { <a class="link" href="/kundenbereich/bericht/@bid">@T("Zum Bericht", "View report")<svg class="i"><use href="#i-arrow" /></svg></a> }
+
+      @if (offen)
+      {
+        <div class="hide-m stack">
+          @{ ViewData["Praefix"] = "d"; }
+          <partial name="_Freigabe" model="Model" view-data="ViewData" />
+        </div>
+        <div class="show-m m-decide">
+          <button class="btn btn--dark btn--block" type="button" data-dialog="freigabe" data-dialog-focus="no"><svg class="i"><use href="#i-check" /></svg>@T("Entscheiden", "Decide")</button>
+        </div>
+      }
+      else if (a.AngebotBetrag is decimal betrag)
+      {
+        <div class="offer"><div><span>@T("Angebot", "Quote")@(a.AngebotVon is null ? "" : " " + a.AngebotVon)</span><b>@Anzeige.Euro(betrag) @T("brutto", "gross")</b></div>
+          @if (Model.Angebot is { } d) { <a href="/dateien/dokument/@d.Id"><svg class="i"><use href="#i-doc" /></svg>@T("Angebot ansehen (PDF)", "View quote (PDF)")</a> }
+        </div>
+      }
+      @if (!string.IsNullOrWhiteSpace(a.Rueckfrage)) { <blockquote class="said"><span class="small">@T("Ihre Nachricht", "Your message")</span>@a.Rueckfrage</blockquote> }
+
+      @if (Model.Verlauf.Count > 0)
+      {
+        <h3 class="p-over">@T("Verlauf", "History")</h3>
+        <ol class="trail">
+          @foreach (var v in Model.Verlauf) { <li class="@(v.Erledigt ? "" : "is-open")"><strong>@v.Titel</strong><span>@v.Text</span></li> }
+        </ol>
+      }
+    </article>
+
+    @if (offen)
+    {
+      <dialog class="sheet sheet--bottom" id="freigabe" aria-labelledby="fg-h">
+        <div class="sheet__in">
+          <span class="sheet__grip" aria-hidden="true"></span>
+          <div class="sheet__h"><h2 id="fg-h">@a.Titel</h2><button type="button" class="sheet__x" data-dialog-close aria-label="@T("Schließen", "Close")"><svg class="i"><use href="#i-x" /></svg></button></div>
+          @{ ViewData["Praefix"] = "m"; }
+          <partial name="_Freigabe" model="Model" view-data="ViewData" />
+        </div>
+      </dialog>
+    }
+  }
+</div>

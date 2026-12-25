@@ -21,6 +21,63 @@ public class UebersichtVm
     public List<Aktivitaet> Aktivitaeten { get; set; } = [];
 }
 
+public record BerichtZeile(int Id, int Nummer, DateTime Beginn, DateTime Ende, int ObjektId, string Objekt, string Ort,
+    BerichtStatus Status, int Fotos, int? FotoId, int PunkteOk, int Punkte, int Hinweise);
+
+public record Berechtigter(string Name, string Rolle);
+
+public class BerichteVm
+{
+    public List<Objekt> Objekte { get; set; } = [];
+    public int? Filter { get; set; }
+    public List<int> Jahre { get; set; } = [];
+    public int? Jahr { get; set; }
+    public List<BerichtZeile> Berichte { get; set; } = [];
+    public List<Berechtigter> Berechtigte { get; set; } = [];
+}
+
+public record VerlaufPunkt(string Titel, string Text, bool Erledigt);
+
+public class HinweiseVm
+{
+    public string Tab { get; set; } = "offen";
+    public int AnzahlOffen { get; set; }
+    public int AnzahlErledigt { get; set; }
+    public List<Hinweis> Liste { get; set; } = [];
+    public Hinweis? Auswahl { get; set; }
+    public List<int> FotoIds { get; set; } = [];
+    public Dokument? Angebot { get; set; }
+    public List<VerlaufPunkt> Verlauf { get; set; } = [];
+}
+
+public record AgendaPunkt(DateTime Datum, bool NurMonat, string Titel, string Text, string Status, string Klasse, string? Link, Besuch? Besuch);
+
+public class WartungVm
+{
+    public List<Objekt> Objekte { get; set; } = [];
+    public Objekt Objekt { get; set; } = null!;
+    public List<AgendaPunkt> Anstehend { get; set; } = [];
+    public List<WartungsTermin> Erledigt { get; set; } = [];
+    public List<Anlage> Anlagen { get; set; } = [];
+}
+
+public class DokumenteVm
+{
+    public List<Objekt> Objekte { get; set; } = [];
+    public int? Filter { get; set; }
+    public string? Kategorie { get; set; }
+    public string? Suche { get; set; }
+    public List<(string Name, int Anzahl)> Kategorien { get; set; } = [];
+    public int Gesamt { get; set; }
+    public List<Dokument> Liste { get; set; } = [];
+}
+
+public class SchluesselVm
+{
+    public List<SchluesselSatz> Saetze { get; set; } = [];
+    public List<SchluesselEintrag> Protokoll { get; set; } = [];
+}
+
 [Authorize(Policy = Rollen.PolicyKunde)]
 [Route("kundenbereich")]
 public class KundenbereichController(
@@ -29,11 +86,18 @@ public class KundenbereichController(
 {
     private string Name => User.FindFirst("name")?.Value ?? User.FindFirst("email")?.Value ?? "";
 
-    public override void OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
+    public override async Task OnActionExecutionAsync(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context,
+        Microsoft.AspNetCore.Mvc.Filters.ActionExecutionDelegate next)
     {
         ViewData["Kunde"] = Name;
-        base.OnActionExecuting(context);
+        // Badge in der Navigation: Hinweise, die auf eine Entscheidung warten
+        var sichtbar = zugang.Objekte(User).Select(o => o.Id);
+        ViewData["OffeneFreigaben"] = await db.Hinweise.CountAsync(h => sichtbar.Contains(h.ObjektId)
+            && h.Status == HinweisStatus.Offen && h.Art == HinweisArt.Empfehlung);
+        await next();
     }
+
+    private Task<List<Objekt>> ObjekteAsync() => zugang.Objekte(User).AsNoTracking().OrderBy(o => o.Id).ToListAsync();
 
     [HttpGet("")]
     public async Task<IActionResult> Index(int? objekt)
@@ -75,13 +139,31 @@ public class KundenbereichController(
     }
 
     [HttpGet("berichte")]
-    public async Task<IActionResult> Berichte()
+    public async Task<IActionResult> Berichte(int? objekt, int? jahr)
     {
         ViewData["Nav"] = "berichte";
-        var ids = await zugang.Objekte(User).Select(o => o.Id).ToListAsync();
-        var liste = await db.Berichte.AsNoTracking().Include(b => b.Objekt).Include(b => b.Fotos)
-            .Where(b => ids.Contains(b.ObjektId) && b.Veroeffentlicht).OrderByDescending(b => b.Beginn).Take(200).ToListAsync();
-        return View(liste);
+        var vm = new BerichteVm { Objekte = await ObjekteAsync() };
+        var ids = vm.Objekte.Select(o => o.Id).ToList();
+        if (objekt is int f && ids.Contains(f)) { ids = [f]; vm.Filter = f; }
+        var basis = db.Berichte.AsNoTracking().Where(b => ids.Contains(b.ObjektId) && b.Veroeffentlicht);
+        vm.Jahre = (await basis.Select(b => b.Beginn.Year).Distinct().ToListAsync()).OrderDescending().ToList();
+        if (jahr is int j && vm.Jahre.Contains(j)) { vm.Jahr = j; basis = basis.Where(b => b.Beginn.Year == j); }
+        vm.Berichte = await basis.OrderByDescending(b => b.Beginn).Take(200)
+            .Select(b => new BerichtZeile(b.Id, b.Nummer, b.Beginn, b.Ende, b.ObjektId, b.Objekt.Bezeichnung, b.Objekt.Ort, b.Status,
+                b.Fotos.Count, b.Fotos.OrderBy(x => x.Reihenfolge).Select(x => (int?)x.Id).FirstOrDefault(),
+                b.PruefPunkte.Count(x => x.Ok), b.PruefPunkte.Count, db.Hinweise.Count(h => h.BerichtId == b.Id)))
+            .ToListAsync();
+        vm.Berechtigte = (await db.Zugaenge.AsNoTracking().Where(z => ids.Contains(z.ObjektId))
+                .Select(z => new { z.Name, z.Email, z.Rolle, z.Objekt.Bezeichnung }).ToListAsync())
+            .GroupBy(z => z.Email)
+            .Select(g =>
+            {
+                var alle = g.Count() >= ids.Count;
+                return new Berechtigter(g.First().Name ?? g.Key, alle
+                    ? (ids.Count == 1 ? Sprache.T("Zugang zum Objekt", "Access to the property") : Sprache.T("Zugang zu allen Objekten", "Access to all properties"))
+                    : Sprache.T("nur ", "only ") + string.Join(", ", g.Select(x => x.Bezeichnung)));
+            }).ToList();
+        return View(vm);
     }
 
     [HttpGet("bericht/{id:int}")]
@@ -97,12 +179,47 @@ public class KundenbereichController(
     }
 
     [HttpGet("hinweise")]
-    public async Task<IActionResult> Hinweise()
+    public async Task<IActionResult> Hinweise(int? id, string? tab)
     {
         ViewData["Nav"] = "hinweise";
         var ids = await zugang.Objekte(User).Select(o => o.Id).ToListAsync();
-        return View(await db.Hinweise.AsNoTracking().Include(h => h.Objekt).Where(h => ids.Contains(h.ObjektId))
-            .OrderBy(h => h.Status).ThenByDescending(h => h.ErstelltAm).Take(200).ToListAsync());
+        var alle = await db.Hinweise.AsNoTracking().Include(h => h.Objekt).Where(h => ids.Contains(h.ObjektId))
+            .OrderByDescending(h => h.ErstelltAm).Take(300).ToListAsync();
+        var vm = new HinweiseVm
+        {
+            AnzahlOffen = alle.Count(h => h.Status == HinweisStatus.Offen),
+            AnzahlErledigt = alle.Count(h => h.Status != HinweisStatus.Offen),
+        };
+        var auswahl = id is int i ? alle.FirstOrDefault(h => h.Id == i) : null;
+        vm.Tab = tab == "erledigt" || (tab is null && auswahl is not null && auswahl.Status != HinweisStatus.Offen) ? "erledigt" : "offen";
+        // Entscheidungen zuerst, dann Beobachtungen
+        vm.Liste = vm.Tab == "offen"
+            ? alle.Where(h => h.Status == HinweisStatus.Offen).OrderBy(h => h.Art == HinweisArt.Empfehlung ? 0 : 1).ThenByDescending(h => h.ErstelltAm).ToList()
+            : alle.Where(h => h.Status != HinweisStatus.Offen).OrderByDescending(h => h.EntschiedenAm ?? h.ErstelltAm).ToList();
+        vm.Auswahl = auswahl ?? vm.Liste.FirstOrDefault();
+        ViewData["DetailOffen"] = auswahl is not null;
+        if (vm.Auswahl is { } a)
+        {
+            if (a.BerichtId is int bid)
+                vm.FotoIds = await db.Fotos.AsNoTracking().Where(f => f.BerichtId == bid).OrderBy(f => f.Reihenfolge).Select(f => f.Id).Take(3).ToListAsync();
+            if (a.AngebotDokumentId is int did)
+                vm.Angebot = await db.Dokumente.AsNoTracking().FirstOrDefaultAsync(d => d.Id == did && d.ObjektId == a.ObjektId);
+            vm.Verlauf.Add(new(Sprache.T("Hinweis beim Kontrollgang aufgenommen", "Note recorded during inspection"),
+                Anzeige.DatumZeit(a.ErstelltAm) + (a.ErstelltVon is null ? "" : " · " + a.ErstelltVon), true));
+            if (a.AngebotBetrag is not null)
+                vm.Verlauf.Add(new(Sprache.T("Angebot vom Fachbetrieb eingeholt", "Quote obtained from contractor"),
+                    Anzeige.DatumZeit(a.AngebotAm ?? a.ErstelltAm) + (a.ErstelltVon is null ? "" : " · " + a.ErstelltVon), true));
+            if (a.Art == HinweisArt.Empfehlung)
+                vm.Verlauf.Add(a.Status switch
+                {
+                    HinweisStatus.Offen => new(Sprache.T("Ihre Entscheidung", "Your decision"), Sprache.T("Ausstehend", "Pending"), false),
+                    HinweisStatus.Freigegeben => new(Sprache.T("Von Ihnen freigegeben", "Approved by you"), Anzeige.DatumZeit(a.EntschiedenAm ?? a.ErstelltAm) + " · " + a.EntschiedenVon, true),
+                    HinweisStatus.Rueckfrage => new(Sprache.T("Rückfrage gestellt", "Question sent"), Anzeige.DatumZeit(a.EntschiedenAm ?? a.ErstelltAm) + " · " + a.EntschiedenVon, true),
+                    HinweisStatus.Abgelehnt => new(Sprache.T("Von Ihnen abgelehnt", "Declined by you"), Anzeige.DatumZeit(a.EntschiedenAm ?? a.ErstelltAm) + " · " + a.EntschiedenVon, true),
+                    _ => new(Sprache.T("Erledigt", "Done"), Anzeige.DatumZeit(a.EntschiedenAm ?? a.ErstelltAm), true),
+                });
+        }
+        return View(vm);
     }
 
     [HttpPost("hinweis/{id:int}")]
@@ -112,36 +229,110 @@ public class KundenbereichController(
     {
         var h = await db.Hinweise.Include(x => x.Objekt).FirstOrDefaultAsync(x => x.Id == id);
         if (h is null || !await zugang.DarfAsync(User, h.ObjektId)) return NotFound();
-        if (h.Status != HinweisStatus.Offen) return RedirectToAction(nameof(Hinweise));
+        if (h.Status != HinweisStatus.Offen) return RedirectToAction(nameof(Hinweise), new { id });
 
+        if (h.Art != HinweisArt.Empfehlung) return RedirectToAction(nameof(Hinweise), new { id });
         if (aktion == "freigeben") h.Status = HinweisStatus.Freigegeben;
+        else if (aktion == "ablehnen")
+        {
+            h.Status = HinweisStatus.Abgelehnt;
+            if (!string.IsNullOrWhiteSpace(text)) h.Rueckfrage = text.Trim()[..Math.Min(text.Trim().Length, 2000)];
+        }
         else if (aktion == "rueckfrage" && !string.IsNullOrWhiteSpace(text))
         {
             h.Status = HinweisStatus.Rueckfrage;
             h.Rueckfrage = text.Trim()[..Math.Min(text.Trim().Length, 2000)];
         }
-        else return RedirectToAction(nameof(Hinweise));
+        else return RedirectToAction(nameof(Hinweise), new { id });
         h.EntschiedenAm = DateTime.UtcNow;
         h.EntschiedenVon = Name;
         await db.SaveChangesAsync();
 
-        var was = h.Status == HinweisStatus.Freigegeben ? "freigegeben" : "Rückfrage gestellt";
+        var was = h.Status switch { HinweisStatus.Freigegeben => "freigegeben", HinweisStatus.Abgelehnt => "abgelehnt", _ => "Rückfrage gestellt" };
         await BenachrichtigenAsync($"Property Care: Hinweis {was} ({h.Objekt.Bezeichnung} {h.Objekt.Ort})",
             $"<p><strong>{E(Name)}</strong> hat den Hinweis <strong>{E(h.Titel)}</strong> zu {E(h.Objekt.Bezeichnung)} {E(h.Objekt.Ort)} {was}.</p>"
             + (h.Rueckfrage is null ? "" : $"<p style=\"white-space:pre-wrap\">{E(h.Rueckfrage)}</p>"));
-        TempData["Hinweis"] = h.Status == HinweisStatus.Freigegeben
-            ? Sprache.T("Danke, die Freigabe ist bei uns angekommen.", "Thank you, your approval has been received.")
-            : Sprache.T("Danke, wir melden uns zu Ihrer Rückfrage.", "Thank you, we will get back to you about your question.");
-        return RedirectToAction(nameof(Hinweise));
+        TempData["Hinweis"] = h.Status switch
+        {
+            HinweisStatus.Freigegeben => Sprache.T("Danke, die Freigabe ist bei uns angekommen.", "Thank you, your approval has been received."),
+            HinweisStatus.Abgelehnt => Sprache.T("Verstanden, wir beauftragen nichts.", "Understood, we will not commission anything."),
+            _ => Sprache.T("Danke, wir melden uns zu Ihrer Rückfrage.", "Thank you, we will get back to you about your question."),
+        };
+        return RedirectToAction(nameof(Hinweise), new { id, tab = "erledigt" });
     }
 
+    public static readonly string[] DokumentKategorien =
+        ["Verträge und Vollmachten", "Protokolle", "Wartungsnachweise", "Angebote", "Schlüsselprotokolle", "Von Ihnen"];
+
     [HttpGet("dokumente")]
-    public async Task<IActionResult> Dokumente()
+    public async Task<IActionResult> Dokumente(int? objekt, string? kat, string? q)
     {
         ViewData["Nav"] = "dokumente";
-        var ids = await zugang.Objekte(User).Select(o => o.Id).ToListAsync();
-        return View(await db.Dokumente.AsNoTracking().Include(d => d.Objekt).Where(d => ids.Contains(d.ObjektId))
-            .OrderBy(d => d.Kategorie).ThenByDescending(d => d.ErstelltAm).ToListAsync());
+        var vm = new DokumenteVm { Objekte = await ObjekteAsync() };
+        var ids = vm.Objekte.Select(o => o.Id).ToList();
+        if (objekt is int f && ids.Contains(f)) { ids = [f]; vm.Filter = f; }
+        var basis = db.Dokumente.AsNoTracking().Include(d => d.Objekt).Where(d => ids.Contains(d.ObjektId));
+        var zaehler = await basis.GroupBy(d => d.Kategorie).Select(g => new { g.Key, N = g.Count() }).ToListAsync();
+        vm.Gesamt = zaehler.Sum(z => z.N);
+        vm.Kategorien = DokumentKategorien.Select(k => (k, zaehler.FirstOrDefault(z => z.Key == k)?.N ?? 0))
+            .Concat(zaehler.Where(z => !DokumentKategorien.Contains(z.Key)).Select(z => (z.Key, z.N)))
+            .Where(k => k.Item2 > 0 || k.Item1 == kat).ToList();
+        if (!string.IsNullOrWhiteSpace(kat)) { vm.Kategorie = kat; basis = basis.Where(d => d.Kategorie == kat); }
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            vm.Suche = q.Trim();
+            var muster = "%" + vm.Suche.Replace("\\", "").Replace("%", "").Replace("_", "") + "%";
+            basis = basis.Where(d => EF.Functions.ILike(d.Titel, muster));
+        }
+        vm.Liste = await basis.OrderByDescending(d => d.ErstelltAm).Take(300).ToListAsync();
+        return View(vm);
+    }
+
+    private static readonly Dictionary<string, string> ErlaubteTypen = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".pdf"] = "application/pdf", [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".png"] = "image/png",
+    };
+
+    [HttpPost("dokumente/senden")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("kunde")]
+    [RequestSizeLimit(16 * 1024 * 1024)]
+    public async Task<IActionResult> DokumentSenden(int objekt, IFormFile? datei, string? titel, [FromServices] Baudorf.Shared.Storage.IDateiSpeicher speicher)
+    {
+        if (!await zugang.DarfAsync(User, objekt)) return NotFound();
+        var ext = Path.GetExtension(datei?.FileName ?? "");
+        if (datei is null || datei.Length == 0 || datei.Length > 15 * 1024 * 1024 || !ErlaubteTypen.TryGetValue(ext, out var typ) || !await SignaturPasstAsync(datei, typ))
+        {
+            TempData["Hinweis"] = Sprache.T("Bitte eine PDF-, JPG- oder PNG-Datei bis 15 MB wählen.", "Please choose a PDF, JPG or PNG file up to 15 MB.");
+            return RedirectToAction(nameof(Dokumente));
+        }
+        var name = string.IsNullOrWhiteSpace(titel) ? Path.GetFileNameWithoutExtension(datei.FileName) : titel.Trim();
+        name = new string(name.Where(c => !char.IsControl(c)).ToArray());
+        name = name[..Math.Min(name.Length, 160)];
+        var pfad = $"objekte/{objekt}/kunde/{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
+        await using (var s = datei.OpenReadStream()) await speicher.SpeichernAsync(s, pfad, typ, HttpContext.RequestAborted);
+        db.Dokumente.Add(new Dokument { ObjektId = objekt, Titel = name, Kategorie = "Von Ihnen", Pfad = pfad, ContentType = typ, Groesse = datei.Length });
+        await db.SaveChangesAsync();
+        await BenachrichtigenAsync("Property Care: Dokument aus dem Kundenbereich",
+            $"<p><strong>{E(Name)}</strong> hat das Dokument <strong>{E(name)}</strong> hochgeladen.</p>");
+        TempData["Hinweis"] = Sprache.T("Danke, das Dokument ist bei uns angekommen.", "Thank you, the document has been received.");
+        return RedirectToAction(nameof(Dokumente), new { kat = "Von Ihnen" });
+    }
+
+    /// <summary>Dateiinhalt muss zur Endung passen (Magic Bytes), damit nichts anderes als Dokument durchgeht.</summary>
+    private static async Task<bool> SignaturPasstAsync(IFormFile f, string typ)
+    {
+        var kopf = new byte[8];
+        await using var s = f.OpenReadStream();
+        var n = await s.ReadAtLeastAsync(kopf, kopf.Length, throwOnEndOfStream: false);
+        if (n < 4) return false;
+        return typ switch
+        {
+            "application/pdf" => kopf[0] == 0x25 && kopf[1] == 0x50 && kopf[2] == 0x44 && kopf[3] == 0x46,
+            "image/jpeg" => kopf[0] == 0xFF && kopf[1] == 0xD8 && kopf[2] == 0xFF,
+            "image/png" => kopf[0] == 0x89 && kopf[1] == 0x50 && kopf[2] == 0x4E && kopf[3] == 0x47,
+            _ => false,
+        };
     }
 
     [HttpGet("schluessel")]
@@ -149,14 +340,76 @@ public class KundenbereichController(
     {
         ViewData["Nav"] = "schluessel";
         var ids = await zugang.Objekte(User).Select(o => o.Id).ToListAsync();
-        return View(await db.Schluessel.AsNoTracking().Include(s => s.Objekt).Where(s => ids.Contains(s.ObjektId))
-            .OrderByDescending(s => s.Zeitpunkt).Take(200).ToListAsync());
+        var vm = new SchluesselVm
+        {
+            Saetze = await db.SchluesselSaetze.AsNoTracking().Include(s => s.Objekt).Where(s => ids.Contains(s.ObjektId))
+                .OrderBy(s => s.ObjektId).ThenBy(s => s.Reihenfolge).ToListAsync(),
+            Protokoll = await db.Schluessel.AsNoTracking().Include(s => s.Objekt).Where(s => ids.Contains(s.ObjektId))
+                .OrderByDescending(s => s.Zeitpunkt).Take(100).ToListAsync(),
+        };
+        return View(vm);
+    }
+
+    [HttpGet("wartung")]
+    public async Task<IActionResult> Wartung(int? objekt)
+    {
+        ViewData["Nav"] = "wartung";
+        var objekte = await ObjekteAsync();
+        if (objekte.Count == 0) return RedirectToAction(nameof(Index));
+        var o = objekte.FirstOrDefault(x => x.Id == objekt) ?? objekte[0];
+        var vm = new WartungVm { Objekte = objekte, Objekt = o };
+        var heute = DateTime.UtcNow.Date;
+
+        foreach (var b in await db.Besuche.AsNoTracking().Where(b => b.ObjektId == o.Id && b.GeplantAm >= heute).OrderBy(b => b.GeplantAm).Take(3).ToListAsync())
+            vm.Anstehend.Add(new(b.GeplantAm, false, Sprache.T("Kontrollgang nach Plan", "Scheduled inspection"),
+                $"{Anzeige.Uhrzeit(b.GeplantAm)} {Sprache.T("Uhr", "")} · {b.Durch}".Replace("  ", " "), Sprache.T("Besuch", "Visit"), "visit", null, b));
+        foreach (var h in await db.Hinweise.AsNoTracking().Where(h => h.ObjektId == o.Id && h.Status == HinweisStatus.Offen && h.Art == HinweisArt.Empfehlung).ToListAsync())
+            vm.Anstehend.Add(new(h.AngebotAm ?? h.ErstelltAm, false, h.Titel,
+                (h.AngebotVon is null ? "" : h.AngebotVon + " · ") + Sprache.T("nach Ihrer Freigabe", "after your approval"),
+                Sprache.T("Freigabe erbeten", "Approval requested"), "warn", $"/kundenbereich/hinweise?id={h.Id}", null));
+        foreach (var w in await db.Wartungen.AsNoTracking().Where(w => w.ObjektId == o.Id && w.Status != WartungsStatus.Erledigt).ToListAsync())
+            vm.Anstehend.Add(new(w.Datum, w.Status == WartungsStatus.InPlanung, w.Titel, w.Text, w.Status switch
+            {
+                WartungsStatus.Bestaetigt => Sprache.T("Termin bestätigt", "Confirmed"),
+                WartungsStatus.InPlanung => Sprache.T("In Planung", "Being planned"),
+                _ => Sprache.T("Geplant", "Scheduled"),
+            }, w.Status switch { WartungsStatus.Bestaetigt => "ok", WartungsStatus.InPlanung => "plan", _ => "muted" }, null, null));
+        vm.Anstehend = vm.Anstehend.OrderBy(a => a.Datum).ToList();
+        vm.Erledigt = await db.Wartungen.AsNoTracking().Where(w => w.ObjektId == o.Id && w.Status == WartungsStatus.Erledigt)
+            .OrderByDescending(w => w.Datum).Take(5).ToListAsync();
+        vm.Anlagen = await db.Anlagen.AsNoTracking().Where(a => a.ObjektId == o.Id).OrderBy(a => a.Reihenfolge).ToListAsync();
+        return View(vm);
+    }
+
+    [HttpPost("wartung/wunsch")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("kunde")]
+    public async Task<IActionResult> WartungWunsch(int objekt, string? text)
+    {
+        var o = await zugang.Objekte(User).AsNoTracking().FirstOrDefaultAsync(x => x.Id == objekt);
+        if (o is null) return NotFound();
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            var t = text.Trim()[..Math.Min(text.Trim().Length, 2000)];
+            await BenachrichtigenAsync($"Property Care: Wartungswunsch ({o.Bezeichnung} {o.Ort})",
+                $"<p><strong>{E(Name)}</strong> ({E(User.FindFirst("email")?.Value)}):</p><p style=\"white-space:pre-wrap\">{E(t)}</p>");
+            TempData["Hinweis"] = Sprache.T("Danke, wir planen Ihren Wunsch ein und melden uns.", "Thank you, we will plan your request and get back to you.");
+        }
+        return RedirectToAction(nameof(Wartung), new { objekt });
+    }
+
+    [HttpGet("mehr")]
+    public async Task<IActionResult> Mehr()
+    {
+        ViewData["Nav"] = "mehr";
+        ViewData["Objekte"] = await ObjekteAsync();
+        return View();
     }
 
     [HttpPost("besuch/{id:int}/wunsch")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("kunde")]
-    public async Task<IActionResult> BesuchWunsch(int id, string? text)
+    public async Task<IActionResult> BesuchWunsch(int id, string? text, string? zurueck)
     {
         var b = await db.Besuche.Include(x => x.Objekt).FirstOrDefaultAsync(x => x.Id == id);
         if (b is null || !await zugang.DarfAsync(User, b.ObjektId)) return NotFound();
@@ -170,7 +423,7 @@ public class KundenbereichController(
                 $"<p><strong>{E(Name)}</strong> ({E(b.Objekt.Bezeichnung)} {E(b.Objekt.Ort)}):</p><p style=\"white-space:pre-wrap\">{E(neu)}</p>");
             TempData["Hinweis"] = Sprache.T("Ihr Wunsch wurde zum Besuch hinzugefügt.", "Your request has been added to the visit.");
         }
-        return RedirectToAction(nameof(Index));
+        return LocalRedirect(Url.IsLocalUrl(zurueck) ? zurueck! : "/kundenbereich");
     }
 
     [HttpPost("anliegen")]

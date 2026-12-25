@@ -1,27 +1,98 @@
-@model List<Bericht>
-@{ ViewData["Title"] = T("Berichte", "Reports"); }
-<div class="p-head"><div><small>@T("Kundenbereich", "Client area")</small><h1>@T("Berichte", "Reports")</h1></div></div>
-@if (Model.Count == 0)
-{
-  <div class="panel empty"><svg class="i"><use href="#i-file" /></svg><h2>@T("Noch keine Berichte", "No reports yet")</h2><p>@T("Nach dem ersten Kontrollgang finden Sie den Bericht hier.", "After the first inspection you will find the report here.")</p></div>
+@model BerichteVm
+@{
+    ViewData["Title"] = T("Berichte", "Reports");
+    string Url(int? objekt, int? jahr) => "/kundenbereich/berichte" + (objekt is null && jahr is null ? "" : "?" + string.Join("&", new[] { objekt is null ? null : $"objekt={objekt}", jahr is null ? null : $"jahr={jahr}" }.Where(x => x is not null)));
+    var rhythmus = Model.Objekte.Where(o => !string.IsNullOrWhiteSpace(o.Kontrollrhythmus)).ToList();
 }
-else
-{
-  <section class="panel" style="overflow-x:auto">
-    <table class="table">
-      <thead><tr><th>@T("Bericht", "Report")</th><th>@T("Objekt", "Property")</th><th>@T("Datum", "Date")</th><th>@T("Fotos", "Photos")</th><th>@T("Ergebnis", "Result")</th></tr></thead>
-      <tbody>
-        @foreach (var b in Model)
-        {
-          <tr>
-            <td><a href="/kundenbereich/bericht/@b.Id">@T("Kontrollgang Nr.", "Inspection no.") @b.Nummer</a></td>
-            <td>@b.Objekt.Bezeichnung, @b.Objekt.Ort</td>
-            <td>@Anzeige.DatumKurz(b.Beginn)</td>
-            <td>@b.Fotos.Count</td>
-            <td>@if (b.Status == BerichtStatus.InOrdnung) { <span class="pill">@T("In Ordnung", "All in order")</span> } else { <span class="pill pill--warn">@T("Mit Hinweis", "With note")</span> }</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </section>
-}
+<div class="p-head p-head--lead">
+  <div>
+    <h1>@T("Berichte", "Reports")</h1>
+    <p>@T("Jeder Besuch mit Uhrzeit, Fotos und Checkliste. Nur für berechtigte Personen sichtbar.", "Every visit with time stamps, photos and checklist. Visible only to authorised people.")</p>
+  </div>
+</div>
+
+<div class="p-bar">
+  @if (Model.Objekte.Count > 1)
+  {
+    <nav class="seg" aria-label="@T("Objekt wählen", "Choose property")">
+      <a href="@Url(null, Model.Jahr)" class="@(Model.Filter is null ? "on" : "")">@T("Alle Objekte", "All properties")</a>
+      @foreach (var o in Model.Objekte) { <a href="@Url(o.Id, Model.Jahr)" class="@(Model.Filter == o.Id ? "on" : "")">@o.Bezeichnung</a> }
+    </nav>
+  }
+  <span class="p-bar__fill"></span>
+  @if (Model.Jahre.Count > 1)
+  {
+    <form method="get" action="/kundenbereich/berichte" class="p-select">
+      @if (Model.Filter is not null) { <input type="hidden" name="objekt" value="@Model.Filter" /> }
+      <label class="sr" for="jahr">@T("Jahr", "Year")</label>
+      <select id="jahr" name="jahr" data-autosubmit>
+        <option value="">@T("Alle Jahre", "All years")</option>
+        @foreach (var j in Model.Jahre) { <option value="@j" selected="@(Model.Jahr == j)">@j</option> }
+      </select>
+      <noscript><button class="btn btn--sm btn--ghost" type="submit">OK</button></noscript>
+    </form>
+  }
+</div>
+
+<div class="p-grid">
+  <div class="p-col">
+    @if (Model.Berichte.Count == 0)
+    {
+      <div class="panel empty"><svg class="i"><use href="#i-file" /></svg><h2>@T("Noch keine Berichte", "No reports yet")</h2><p>@T("Nach dem ersten Kontrollgang finden Sie den Bericht hier.", "After the first inspection you will find the report here.")</p></div>
+    }
+    @foreach (var g in Model.Berichte.GroupBy(b => (Anzeige.Lokal(b.Beginn).Year, Anzeige.Lokal(b.Beginn).Month)))
+    {
+      var erster = g.First().Beginn;
+      <section class="p-group">
+        <h2 class="p-over">@Anzeige.Monat(erster)@(Anzeige.Lokal(erster).Year != Anzeige.Lokal(DateTime.UtcNow).Year ? " " + Anzeige.Lokal(erster).Year : "")</h2>
+        <div class="panel rows">
+          @foreach (var b in g)
+          {
+            <a class="row" href="/kundenbereich/bericht/@b.Id">
+              @if (b.FotoId is int fid) { <img class="row__img" src="/dateien/foto/@fid" alt="" width="86" height="62" loading="lazy" /> } else { <span class="row__img row__img--ph"><svg class="i"><use href="#i-file" /></svg></span> }
+              <span class="row__main">
+                <span class="row__t">
+                  <strong>@T("Kontrollgang vom", "Inspection of") @(IstEn ? Anzeige.Lokal(b.Beginn).ToString("d MMMM") : Anzeige.Lokal(b.Beginn).Day + ". " + Anzeige.Monat(b.Beginn))</strong>
+                  @if (b.Status == BerichtStatus.InOrdnung) { <span class="pill">@T("In Ordnung", "All in order")</span> }
+                  else { <span class="pill pill--warn">@(b.Hinweise > 0 ? b.Hinweise + " " + (b.Hinweise == 1 ? T("Hinweis", "note") : T("Hinweise", "notes")) : T("Mit Hinweis", "With note"))</span> }
+                </span>
+                <span class="row__s">@b.Objekt · @b.Ort · @Anzeige.TagMonat(b.Beginn) · @Anzeige.Uhrzeit(b.Beginn) @T("bis", "to") @Anzeige.Uhrzeit(b.Ende)</span>
+                <span class="row__m">
+                  <span><svg class="i"><use href="#i-camera" /></svg>@b.Fotos @(b.Fotos == 1 ? T("Foto", "photo") : T("Fotos", "photos"))</span>
+                  @if (b.Punkte > 0) { <span><svg class="i"><use href="#i-list" /></svg>@T("Checkliste", "Checklist") @b.PunkteOk @T("von", "of") @b.Punkte</span> }
+                </span>
+              </span>
+              <span class="row__go" aria-hidden="true"><svg class="i"><use href="#i-arrow" /></svg></span>
+            </a>
+          }
+        </div>
+      </section>
+    }
+  </div>
+  <div class="p-col p-col--side">
+    @if (rhythmus.Count > 0)
+    {
+      <section class="panel">
+        <div class="panel__h"><h2>@T("Ihr Kontrollrhythmus", "Your inspection schedule")</h2></div>
+        <dl class="dl">
+          @foreach (var o in rhythmus) { <div><dt>@o.Bezeichnung</dt><dd>@o.Kontrollrhythmus</dd></div> }
+        </dl>
+        <p class="small p-note">@T("Änderungen am Rhythmus stimmen Sie direkt mit Andrea Krüger ab.", "Please agree any changes to the schedule directly with Andrea Krüger.")</p>
+      </section>
+    }
+    @if (Model.Berechtigte.Count > 0)
+    {
+      <section class="panel">
+        <div class="panel__h"><h2>@T("Wer sieht diese Berichte?", "Who sees these reports?")</h2></div>
+        <ul class="people">
+          @foreach (var p in Model.Berechtigte)
+          {
+            var ini = string.Concat(p.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+            <li><span class="av">@ini</span><span><strong>@p.Name</strong>@p.Rolle</span></li>
+          }
+        </ul>
+        <p class="small p-note">@T("Berechtigte werden vorab schriftlich festgelegt.", "Authorised people are agreed in writing in advance.")</p>
+      </section>
+    }
+  </div>
+</div>

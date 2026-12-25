@@ -1,0 +1,59 @@
+@{
+    Layout = null;
+    var ziel = ViewData["Ziel"] as string ?? "/kundenbereich";
+    var pfad = Context.Request.Path + Context.Request.QueryString;
+}
+<!DOCTYPE html>
+<html lang="@Code">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <title>@T("Anmelden", "Sign in") · @T("Kundenbereich", "Client area") · BAUDORF PROPERTY CARE</title>
+  <meta name="theme-color" content="#F4F3EF" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" />
+  <link rel="stylesheet" href="/css/site.css" asp-append-version="true" />
+</head>
+<body>
+  <partial name="_Icons" />
+  <main class="login">
+    <div class="login__l">
+      <div class="login__top">
+        <a class="logo" href="~/" aria-label="BAUDORF PROPERTY CARE">
+          <span class="logo__name">BAUDORF</span>
+          <span class="logo__sub">PROPERTY CARE · @T("KUNDENBEREICH", "CLIENT AREA")</span>
+        </a>
+        <span class="lang" aria-label="@T("Sprache", "Language")">
+          <a href="/konto/sprache/de?r=@Uri.EscapeDataString(pfad)" class="@(IstEn ? "" : "is-active")">DE</a>
+          <span aria-hidden="true">·</span>
+          <a href="/konto/sprache/en?r=@Uri.EscapeDataString(pfad)" class="@(IstEn ? "is-active" : "")">EN</a>
+        </span>
+      </div>
+      <div class="login__body">
+        <span class="over">@T("Kundenbereich", "Client area")</span>
+        <h1>@T("Ihre Objekte, Ihre Berichte. Jederzeit einsehbar.", "Your properties, your reports. Available any time.")</h1>
+        <p>@T("Die Anmeldung erfolgt über Baudorf ID, Ihr persönliches Konto für alle BAUDORF Dienste. Sie erhalten einen Anmeldecode per E-Mail, ein Passwort ist nicht nötig.", "You sign in with Baudorf ID, your personal account for all BAUDORF services. You receive a sign-in code by email, no password needed.")</p>
+        <a class="btn btn--dark btn--block" href="/konto/anmelden/start?r=@Uri.EscapeDataString(ziel)"><svg class="i"><use href="#i-arrow" /></svg>@T("Mit Baudorf ID anmelden", "Sign in with Baudorf ID")</a>
+        <ul class="login__facts">
+          <li><svg class="i"><use href="#i-mail" /></svg>@T("Anmeldecode per E-Mail, kein Passwort", "Sign-in code by email, no password")</li>
+          <li><svg class="i"><use href="#i-shield" /></svg>@T("Optional mit Zwei-Faktor-Schutz", "Optional two-factor protection")</li>
+          <li><svg class="i"><use href="#i-lock" /></svg>@T("Nur für Personen, die Sie freigegeben haben", "Only for people you have authorised")</li>
+        </ul>
+      </div>
+      <p class="login__foot">
+        <span>@T("Noch keine Einladung?", "No invitation yet?") <a href="/konto/zugang-anfragen">@T("Zugang anfragen", "Request access")</a></span>
+        <a href="~/impressum">@T("Impressum", "Legal notice")</a>
+        <a href="~/datenschutz">@T("Datenschutz", "Privacy")</a>
+      </p>
+    </div>
+    <div class="login__r" aria-hidden="true">
+      <img src="@Bilder.Url("hero-1200.webp")" alt="" width="1200" height="800" />
+      <div class="login__card">
+        <div><small>@T("Beispiel · Kontrollbericht", "Example · Inspection report")</small><span class="pill">@T("In Ordnung", "All in order")</span></div>
+        <strong>@T("Einfamilienhaus, Essen", "Detached house, Essen")</strong>
+        <span>@T("Fotos · Checkliste · Uhrzeit", "Photos · checklist · time stamps")</span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

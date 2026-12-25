@@ -3,9 +3,10 @@
     var s = SiteOpt.Value;
     var istSeite = ViewData["Kontaktseite"] is true;
 }
-<section class="sec sec--dark on-dark" id="kontakt">
+<section class="sec sec--dark on-dark @(istSeite ? "contact-page" : "")" id="kontakt">
   <div class="wrap contact">
     <div>
+      @if (istSeite) { <nav class="crumbs m-only" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › @T("Kontakt", "Contact")</nav> }
       <span class="over">@T("Vertraulicher Erstkontakt", "Confidential first contact")</span>
       @if (istSeite)
       {
@@ -17,7 +18,14 @@
       }
       <p class="lead">@T("Schildern Sie uns Ihre Situation. Gemeinsam finden wir heraus, welche Betreuung sinnvoll ist. Wir melden uns in der Regel innerhalb von fünf Stunden persönlich zurück, auch am Wochenende während unserer Servicezeiten.",
                          "Tell us about your situation. Together we will find out which kind of care makes sense. As a rule we reply personally within five hours, weekends included, during our service hours.")</p>
-      <div class="channels">
+      @if (istSeite)
+      {
+        <div class="contact__btns m-only">
+          <a class="btn btn--ghost" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@T("Anrufen", "Call")</a>
+          <a class="btn btn--ghost" href="https://wa.me/@s.WhatsApp" rel="noopener"><svg class="i"><use href="#i-chat" /></svg>WhatsApp</a>
+        </div>
+      }
+      <div class="channels @(istSeite ? "d-only" : "")">
         <a href="tel:@s.TelefonLink"><span class="ic"><svg class="i"><use href="#i-phone" /></svg></span><span><small>@T("Telefon", "Phone")</small>@s.Telefon</span></a>
         <a href="https://wa.me/@s.WhatsApp" rel="noopener"><span class="ic"><svg class="i"><use href="#i-chat" /></svg></span><span><small>WhatsApp</small>@T("Nachricht schreiben", "Send a message")</span></a>
         <a href="mailto:@s.Email"><span class="ic"><svg class="i"><use href="#i-mail" /></svg></span><span><small>@T("E-Mail", "Email")</small>@s.Email</span></a>
@@ -25,6 +33,15 @@
       </div>
       <p class="hours"><svg class="i"><use href="#i-clock" /></svg>@T("Servicezeiten täglich 9 bis 18 Uhr · kein 24-Stunden-Notdienst", "Service hours daily 9 am to 6 pm · no 24-hour emergency service")</p>
     </div>
-    <partial name="_Formular" model="Model" />
+    <div class="contact__form">
+      <partial name="_Formular" model="Model" />
+      @if (istSeite)
+      {
+        <div class="contact__person m-only">
+          <img src="@Bilder.Src("andrea", 500)" width="56" height="56" alt="" loading="lazy" />
+          <span><strong>Andrea Krüger</strong>@T("Ihre persönliche Ansprechpartnerin", "Your personal contact")</span>
+        </div>
+      }
+    </div>
   </div>
 </section>

@@ -42,6 +42,8 @@ public class Objekt
     [MaxLength(40)] public string Leistung { get; set; } = "";
     public Mandat Mandat { get; set; }
     [MaxLength(300)] public string? TitelbildPfad { get; set; }
+    /// <summary>Vereinbarter Kontrollrhythmus, z. B. "wöchentlich, dienstags".</summary>
+    [MaxLength(120)] public string? Kontrollrhythmus { get; set; }
     public bool Aktiv { get; set; } = true;
     public DateTime ErstelltAm { get; set; } = DateTime.UtcNow;
 
@@ -51,6 +53,9 @@ public class Objekt
     public List<Dokument> Dokumente { get; set; } = [];
     public List<Besuch> Besuche { get; set; } = [];
     public List<SchluesselEintrag> Schluessel { get; set; } = [];
+    public List<SchluesselSatz> SchluesselSaetze { get; set; } = [];
+    public List<Anlage> Anlagen { get; set; } = [];
+    public List<WartungsTermin> Wartungen { get; set; } = [];
 }
 
 public enum ZugangsRolle { Eigentuemer = 0, Berechtigter = 1 }
@@ -128,7 +133,7 @@ public class Zaehlerstand
 }
 
 public enum HinweisArt { Beobachtung = 0, Empfehlung = 1 }
-public enum HinweisStatus { Offen = 0, Freigegeben = 1, Rueckfrage = 2, Erledigt = 3 }
+public enum HinweisStatus { Offen = 0, Freigegeben = 1, Rueckfrage = 2, Erledigt = 3, Abgelehnt = 4 }
 
 public class Hinweis
 {
@@ -141,6 +146,10 @@ public class Hinweis
     public HinweisArt Art { get; set; }
     public decimal? AngebotBetrag { get; set; }
     [MaxLength(160)] public string? AngebotVon { get; set; }
+    public DateTime? AngebotAm { get; set; }
+    /// <summary>Angebot als PDF in den Dokumenten (optional).</summary>
+    public int? AngebotDokumentId { get; set; }
+    [MaxLength(120)] public string? ErstelltVon { get; set; }
     public HinweisStatus Status { get; set; }
     public DateTime ErstelltAm { get; set; } = DateTime.UtcNow;
     public DateTime? EntschiedenAm { get; set; }
@@ -180,4 +189,125 @@ public class SchluesselEintrag
     public Objekt Objekt { get; set; } = null!;
     public DateTime Zeitpunkt { get; set; }
     [MaxLength(300)] public string Text { get; set; } = "";
+    [MaxLength(120)] public string? Person { get; set; }
+    [MaxLength(160)] public string? Anlass { get; set; }
+    [MaxLength(120)] public string? SchluesselName { get; set; }
+}
+
+// ---------------------------------------------------------------------------
+// Schlüssel-Bestand: wo welcher Schlüssel gerade ist.
+// ---------------------------------------------------------------------------
+
+public enum SchluesselStatus { Verwahrt = 0, Ausgegeben = 1, BeimEigentuemer = 2 }
+
+public class SchluesselSatz
+{
+    public int Id { get; set; }
+    public int ObjektId { get; set; }
+    public Objekt Objekt { get; set; } = null!;
+    [MaxLength(120)] public string Bezeichnung { get; set; } = "";   // Haustür, Garage
+    [MaxLength(60)] public string Anzahl { get; set; } = "";         // "2 Schlüssel"
+    public SchluesselStatus Status { get; set; }
+    /// <summary>Ort bzw. bei Ausgabe: an wen und bis wann.</summary>
+    [MaxLength(200)] public string Ort { get; set; } = "";
+    public int Reihenfolge { get; set; }
+}
+
+// ---------------------------------------------------------------------------
+// Wartung: Anlagen mit Intervall und einzelne Termine (Fachbetriebe führen aus,
+// BAUDORF koordiniert, öffnet und begleitet).
+// ---------------------------------------------------------------------------
+
+public enum AnlagenStatus { Planmaessig = 0, Faellig = 1, InPlanung = 2 }
+
+public class Anlage
+{
+    public int Id { get; set; }
+    public int ObjektId { get; set; }
+    public Objekt Objekt { get; set; } = null!;
+    [MaxLength(120)] public string Name { get; set; } = "";
+    /// <summary>Icon-Schlüssel: heizung, wasser, rauch, haus, kamin, garten.</summary>
+    [MaxLength(30)] public string Art { get; set; } = "haus";
+    [MaxLength(80)] public string Intervall { get; set; } = "";
+    [MaxLength(60)] public string? Zuletzt { get; set; }
+    [MaxLength(60)] public string? Naechste { get; set; }
+    public AnlagenStatus Status { get; set; }
+    public int Reihenfolge { get; set; }
+}
+
+public enum WartungsStatus { Geplant = 0, Bestaetigt = 1, InPlanung = 2, Erledigt = 3 }
+
+public class WartungsTermin
+{
+    public int Id { get; set; }
+    public int ObjektId { get; set; }
+    public Objekt Objekt { get; set; } = null!;
+    [MaxLength(160)] public string Titel { get; set; } = "";
+    /// <summary>Bei Status InPlanung nur Monat/Jahr relevant.</summary>
+    public DateTime Datum { get; set; }
+    [MaxLength(200)] public string Text { get; set; } = "";
+    public WartungsStatus Status { get; set; }
+}
+
+// ---------------------------------------------------------------------------
+// Zugang zum Kundenbereich: keine offene Registrierung. BAUDORF lädt berechtigte
+// Personen per E-Mail ein (Link 7 Tage gültig, nur für die eingeladene Adresse).
+// Wer keine Einladung hat, stellt eine Zugangsanfrage; Andrea prüft telefonisch
+// und gibt frei oder lehnt ab. Jede Aktion landet im Zugangsprotokoll.
+// ---------------------------------------------------------------------------
+
+public class Einladung
+{
+    public int Id { get; set; }
+    public int ObjektId { get; set; }
+    public Objekt Objekt { get; set; } = null!;
+    [MaxLength(200)] public string Email { get; set; } = "";   // immer klein geschrieben
+    [MaxLength(120)] public string? Name { get; set; }
+    public ZugangsRolle Rolle { get; set; } = ZugangsRolle.Berechtigter;
+    [MaxLength(5)] public string Sprache { get; set; } = "de";
+    /// <summary>SHA-256 des Tokens aus dem Link (Base64url). Das Token selbst wird nie gespeichert.</summary>
+    [MaxLength(64)] public string TokenHash { get; set; } = "";
+    public DateTime ErstelltAm { get; set; } = DateTime.UtcNow;
+    public DateTime GueltigBis { get; set; }
+    [MaxLength(200)] public string ErstelltVon { get; set; } = "";
+    public DateTime? AngenommenAm { get; set; }
+    public DateTime? ZurueckgezogenAm { get; set; }
+    public int? ZugangsanfrageId { get; set; }
+
+    public bool Offen(DateTime jetzt) => AngenommenAm is null && ZurueckgezogenAm is null && GueltigBis > jetzt;
+}
+
+public enum Beziehung { Eigentuemer = 0, Erbe = 1, Bevollmaechtigt = 2, Angehoeriger = 3, Verwaltung = 4, Sonstiges = 5 }
+public enum ZugangsanfrageStatus { Neu = 0, Freigegeben = 1, Abgelehnt = 2 }
+
+public class Zugangsanfrage
+{
+    public int Id { get; set; }
+    public DateTime ErstelltAm { get; set; } = DateTime.UtcNow;
+    [MaxLength(120)] public string Name { get; set; } = "";
+    [MaxLength(200)] public string Email { get; set; } = "";
+    [MaxLength(60)] public string Telefon { get; set; } = "";
+    /// <summary>Objekt in eigenen Worten (Adresse oder Ort), noch keine Zuordnung.</summary>
+    [MaxLength(200)] public string ObjektAngabe { get; set; } = "";
+    public Beziehung Beziehung { get; set; }
+    [MaxLength(1000)] public string? Nachricht { get; set; }
+    [MaxLength(5)] public string Sprache { get; set; } = "de";
+    public DateTime DatenschutzAkzeptiertAm { get; set; }
+    public ZugangsanfrageStatus Status { get; set; } = ZugangsanfrageStatus.Neu;
+    public DateTime? BearbeitetAm { get; set; }
+    [MaxLength(200)] public string? BearbeitetVon { get; set; }
+    /// <summary>Interne Notiz (z. B. Ergebnis des Rückrufs, Grund der Ablehnung). Nie an den Kunden.</summary>
+    [MaxLength(1000)] public string? Notiz { get; set; }
+}
+
+public class ZugangsProtokoll
+{
+    public long Id { get; set; }
+    public DateTime Zeitpunkt { get; set; } = DateTime.UtcNow;
+    /// <summary>z. B. "einladung", "angenommen", "anfrage", "freigegeben", "abgelehnt", "entfernt", "zurueckgezogen".</summary>
+    [MaxLength(30)] public string Aktion { get; set; } = "";
+    [MaxLength(200)] public string Email { get; set; } = "";
+    public int? ObjektId { get; set; }
+    [MaxLength(200)] public string Von { get; set; } = "";
+    [MaxLength(500)] public string? Details { get; set; }
 }

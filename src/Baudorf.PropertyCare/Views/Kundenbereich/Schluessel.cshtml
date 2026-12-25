@@ -1,29 +1,59 @@
-@model List<SchluesselEintrag>
-@{ ViewData["Title"] = T("Schlüsselprotokoll", "Key log"); }
-<div class="p-head"><div><small>@T("Kundenbereich", "Client area")</small><h1>@T("Schlüsselprotokoll", "Key log")</h1></div></div>
-<div class="p-grid">
-  <div class="p-col">
-    <section class="panel">
-      @if (Model.Count == 0)
-      {
-        <div class="empty"><svg class="i"><use href="#i-key" /></svg><h2>@T("Noch keine Einträge", "No entries yet")</h2></div>
-      }
-      else
-      {
-        <ul class="feed">
-          @foreach (var s in Model)
-          {
-            <li>
-              <span class="ic"><svg class="i"><use href="#i-key" /></svg></span>
-              <div><strong>@s.Text</strong><span>@s.Objekt.Bezeichnung, @s.Objekt.Ort</span></div>
-              <time datetime="@s.Zeitpunkt.ToString("o")">@Anzeige.DatumKurz(s.Zeitpunkt)</time>
-            </li>
-          }
-        </ul>
-      }
-    </section>
-  </div>
-  <div class="p-col">
-    <div class="confirmed"><svg class="i"><use href="#i-shield" /></svg><span><strong>@T("Lückenlos dokumentiert", "Fully documented")</strong>@T("Übergabe, Aufbewahrung, Ausgabe an Dienstleister und jeder Zutritt werden hier festgehalten.", "Handover, safekeeping, issue to contractors and every entry are recorded here.")</span></div>
+@model SchluesselVm
+@{
+    ViewData["Title"] = T("Schlüssel", "Keys");
+    (string Text, string Klasse, string Icon) St(SchluesselStatus s) => s switch
+    {
+        SchluesselStatus.Ausgegeben => (T("Ausgegeben", "Issued"), "pill--warn", "user"),
+        SchluesselStatus.BeimEigentuemer => (T("Bei Ihnen", "With you"), "pill--muted", "home"),
+        _ => (T("Verwahrt", "In safekeeping"), "", "lock"),
+    };
+}
+<div class="p-head p-head--lead">
+  <div>
+    <h1>@T("Schlüssel", "Keys")</h1>
+    <p>@T("Wo sich Ihre Schlüssel befinden und wer wann Zutritt hatte. Jeder Zutritt wird protokolliert.", "Where your keys are and who had access when. Every entry is logged.")</p>
   </div>
 </div>
+
+@if (Model.Saetze.Count > 0)
+{
+  <div class="keys">
+    @foreach (var k in Model.Saetze)
+    {
+      var st = St(k.Status);
+      <section class="panel key">
+        <div class="key__t"><span class="key__ic"><svg class="i"><use href="#i-key" /></svg></span><span class="pill @st.Klasse">@st.Text</span></div>
+        <h2>@k.Bezeichnung</h2>
+        <span class="small">@k.Objekt.Bezeichnung · @k.Anzahl</span>
+        <div class="key__where"><svg class="i"><use href="#i-@st.Icon" /></svg>@k.Ort</div>
+      </section>
+    }
+  </div>
+}
+
+<section class="panel panel--flush">
+  <div class="panel__h panel__h--pad"><h2>@T("Zutrittsprotokoll", "Access log")</h2></div>
+  @if (Model.Protokoll.Count == 0)
+  {
+    <div class="empty empty--sm"><svg class="i"><use href="#i-key" /></svg><h2>@T("Noch keine Einträge", "No entries yet")</h2></div>
+  }
+  else
+  {
+    <table class="table table--log">
+      <thead><tr><th>@T("Datum", "Date")</th><th>@T("Objekt", "Property")</th><th>@T("Person", "Person")</th><th>@T("Anlass", "Reason")</th><th>@T("Schlüssel", "Key")</th></tr></thead>
+      <tbody>
+        @foreach (var e in Model.Protokoll)
+        {
+          <tr>
+            <td class="nowrap"><time datetime="@e.Zeitpunkt.ToString("o")">@Anzeige.TagMonat(e.Zeitpunkt) · @Anzeige.Uhrzeit(e.Zeitpunkt)</time></td>
+            <td>@e.Objekt.Bezeichnung</td>
+            <td><strong>@(e.Person ?? "BAUDORF")</strong></td>
+            <td>@(e.Anlass ?? e.Text)</td>
+            <td>@(e.SchluesselName ?? "")</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+<p class="lock"><svg class="i"><use href="#i-shield" /></svg>@T("Schlüssel werden nur an Personen ausgegeben, die Sie vorab freigegeben haben. Übergabe und Rückgabe werden schriftlich festgehalten.", "Keys are only issued to people you have authorised in advance. Handover and return are recorded in writing.")</p>

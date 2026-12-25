@@ -1,0 +1,30 @@
+@model HinweiseVm
+@{
+    var h = Model.Auswahl!;
+    var p = ViewData["Praefix"] as string ?? "d";
+}
+@if (h.AngebotBetrag is decimal betrag)
+{
+  <div class="offer">
+    <div><span>@T("Angebot", "Quote")@(h.AngebotVon is null ? "" : " " + h.AngebotVon)</span><b>@Anzeige.Euro(betrag) @T("brutto", "gross")</b></div>
+    @if (Model.Angebot is { } d) { <a href="/dateien/dokument/@d.Id"><svg class="i"><use href="#i-file" /></svg>@T("Angebot ansehen (PDF)", "View quote (PDF)") · @Anzeige.Groesse(d.Groesse)</a> }
+  </div>
+}
+<form method="post" asp-antiforgery="true" action="/kundenbereich/hinweis/@h.Id" class="decide">
+  <button class="btn btn--dark decide__main" type="submit" name="aktion" value="freigeben"><svg class="i"><use href="#i-check" /></svg>@T("Freigeben", "Approve")</button>
+  <button class="btn btn--ghost" type="button" data-reveal="@p-rf"><svg class="i"><use href="#i-chat" /></svg>@T("Rückfrage stellen", "Ask a question")</button>
+  <button class="btn btn--ghost" type="button" data-reveal="@p-ab"><svg class="i"><use href="#i-x" /></svg>@T("Ablehnen", "Decline")</button>
+</form>
+<form method="post" asp-antiforgery="true" action="/kundenbereich/hinweis/@h.Id" id="@p-rf" class="decide__more" hidden>
+  <input type="hidden" name="aktion" value="rueckfrage" />
+  <label class="sr" for="@p-rft">@T("Ihre Rückfrage", "Your question")</label>
+  <textarea id="@p-rft" name="text" maxlength="2000" required rows="3" placeholder="@T("Ihre Rückfrage an uns", "Your question for us")"></textarea>
+  <button class="btn btn--sm btn--dark" type="submit"><svg class="i"><use href="#i-send" /></svg>@T("Rückfrage senden", "Send question")</button>
+</form>
+<form method="post" asp-antiforgery="true" action="/kundenbereich/hinweis/@h.Id" id="@p-ab" class="decide__more" hidden>
+  <input type="hidden" name="aktion" value="ablehnen" />
+  <label class="sr" for="@p-abt">@T("Grund (optional)", "Reason (optional)")</label>
+  <textarea id="@p-abt" name="text" maxlength="2000" rows="2" placeholder="@T("Grund (optional), z. B. erledigen wir selbst", "Reason (optional), e.g. we will handle it ourselves")"></textarea>
+  <button class="btn btn--sm btn--dark" type="submit"><svg class="i"><use href="#i-x" /></svg>@T("Ablehnen bestätigen", "Confirm decline")</button>
+</form>
+<p class="small decide__note">@T("Nach Ihrer Freigabe beauftragen wir den Fachbetrieb und informieren Sie über den Termin. Die Rechnung stellt der Fachbetrieb direkt an Sie. Ohne Ihre Freigabe beauftragen wir nichts.", "After your approval we commission the contractor and inform you of the date. The contractor invoices you directly. We commission nothing without your approval.")</p>

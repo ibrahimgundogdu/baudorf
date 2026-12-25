@@ -17,13 +17,14 @@
       <li><strong>@T("Ihr Mandat", "Your mandate")</strong><span>@T("Sie erhalten ein auf Ihre Bedürfnisse zugeschnittenes, transparentes Angebot.", "You receive a transparent offer tailored to your needs.")</span><em>@T("Umfang & Vergütung schriftlich", "Scope & fee in writing")</em></li>
       <li><strong>@T("Wir sind vor Ort", "We are on site")</strong><span>@T("Wir übernehmen die vereinbarten Aufgaben und halten Sie informiert.", "We carry out the agreed tasks and keep you informed.")</span><em>@T("Berichte im Kundenbereich", "Reports in the client area")</em></li>
     </ol>
-    <div class="trust">
+    <div class="trust @(seite ? "trust--page" : "")">
+      @if (seite) { <span class="over m-only">@T("Sicherheit", "Security")</span> }
       <h3 class="h3">@T("Vertrauen wird bei uns vereinbart,", "With us, trust is agreed,") <span class="gold">@T("nicht versprochen.", "not promised.")</span></h3>
       <div class="trust__grid">
-        <div><svg class="i"><use href="#i-key" /></svg><strong>@T("Schlüsselprotokoll", "Key log")</strong><span>@T("Übergabe, Aufbewahrung und jeder Zutritt werden schriftlich festgehalten.", "Handover, safekeeping and every entry are recorded in writing.")</span></div>
-        <div><svg class="i"><use href="#i-user" /></svg><strong>@T("Berechtigte vorab festgelegt", "Authorised persons defined in advance")</strong><span>@T("Nur benannte Personen erhalten Berichte. Abstimmung mit der auftragsberechtigten Person.", "Only named persons receive reports. Coordination with the person entitled to instruct us.")</span></div>
-        <div><svg class="i"><use href="#i-shield" /></svg><strong>@T("Datenschutz nach DSGVO", "Data protection under GDPR")</strong><span>@T("Nur erforderliche Daten. Kundenbereich über Baudorf ID mit optionalem Zwei-Faktor-Schutz.", "Only necessary data. Client area via Baudorf ID with optional two-factor protection.")</span></div>
-        <div><svg class="i"><use href="#i-alert" /></svg><strong>@T("Klare Grenzen", "Clear limits")</strong><span>@T("Kein 24-Stunden-Notdienst, keine Rechts- oder Steuerberatung, keine verdeckte Überwachung.", "No 24-hour emergency service, no legal or tax advice, no covert surveillance.")</span></div>
+        <div><span class="trust__ic"><svg class="i"><use href="#i-key" /></svg></span><p><strong>@T("Schlüsselprotokoll", "Key log")</strong><span>@T("Übergabe, Aufbewahrung und jeder Zutritt werden schriftlich festgehalten.", "Handover, safekeeping and every entry are recorded in writing.")</span></p></div>
+        <div><span class="trust__ic"><svg class="i"><use href="#i-user" /></svg></span><p><strong>@T("Berechtigte vorab festgelegt", "Authorised persons defined in advance")</strong><span>@T("Nur benannte Personen erhalten Berichte. Abstimmung mit der auftragsberechtigten Person.", "Only named persons receive reports. Coordination with the person entitled to instruct us.")</span></p></div>
+        <div><span class="trust__ic"><svg class="i"><use href="#i-shield" /></svg></span><p><strong>@T("Datenschutz nach DSGVO", "Data protection under GDPR")</strong><span>@T("Nur erforderliche Daten. Kundenbereich über Baudorf ID mit optionalem Zwei-Faktor-Schutz.", "Only necessary data. Client area via Baudorf ID with optional two-factor protection.")</span></p></div>
+        <div><span class="trust__ic"><svg class="i"><use href="#i-alert" /></svg></span><p><strong>@T("Klare Grenzen", "Clear limits")</strong><span>@T("Kein 24-Stunden-Notdienst, keine Rechts- oder Steuerberatung, keine verdeckte Überwachung.", "No 24-hour emergency service, no legal or tax advice, no covert surveillance.")</span></p></div>
       </div>
     </div>
   </div>

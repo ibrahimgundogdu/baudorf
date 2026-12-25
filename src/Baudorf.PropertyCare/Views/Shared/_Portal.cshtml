@@ -5,14 +5,19 @@
     var kunde = ViewData["Kunde"] as string ?? "";
     var initialen = string.Concat(kunde.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
     var pfad = Context.Request.Path + Context.Request.QueryString;
+    var freigaben = ViewData["OffeneFreigaben"] as int? ?? 0;
     (string Key, string Href, string Icon, string Text)[] menue =
     [
-        ("uebersicht", "/kundenbereich", "grid", T("Übersicht", "Overview")),
+        ("uebersicht", "/kundenbereich", "home", T("Übersicht", "Overview")),
         ("berichte", "/kundenbereich/berichte", "file", T("Berichte", "Reports")),
+        ("wartung", "/kundenbereich/wartung", "calendar", T("Wartung", "Maintenance")),
         ("hinweise", "/kundenbereich/hinweise", "alert", T("Hinweise", "Notes")),
-        ("dokumente", "/kundenbereich/dokumente", "doc", T("Dokumente", "Documents")),
+        ("dokumente", "/kundenbereich/dokumente", "folder", T("Dokumente", "Documents")),
         ("schluessel", "/kundenbereich/schluessel", "key", T("Schlüssel", "Keys")),
     ];
+    if (Rollen.IstTeam(User)) menue = [.. menue, ("zugaenge", "/verwaltung/zugaenge", "user", T("Zugänge", "Access"))];
+    var tabs = menue.Take(4).Append(("mehr", "/kundenbereich/mehr", "more", T("Mehr", "More"))).ToArray();
+    var mehrAktiv = nav is "mehr" or "dokumente" or "schluessel" or "zugaenge";
 }
 <html lang="@Code">
 <head>
@@ -31,27 +36,27 @@
     <aside class="side" aria-label="@T("Kundenbereich", "Client area")">
       <a class="logo logo--light" href="/kundenbereich">
         <span class="logo__name">BAUDORF</span>
-        <span class="logo__sub">PROPERTY CARE</span>
+        <span class="logo__sub">PROPERTY CARE · @T("KUNDENBEREICH", "CLIENT AREA")</span>
       </a>
       <nav class="side__nav">
         @foreach (var m in menue)
         {
-          <a href="@m.Href" class="@(nav == m.Key ? "on" : "")" aria-current="@(nav == m.Key ? "page" : null)"><svg class="i"><use href="#i-@m.Icon" /></svg>@m.Text</a>
+          <a href="@m.Href" class="@(nav == m.Key ? "on" : "")" aria-current="@(nav == m.Key ? "page" : null)"><svg class="i"><use href="#i-@m.Icon" /></svg>@m.Text@if (m.Key == "hinweise" && freigaben > 0) { <span class="badge" aria-label="@freigaben @T("offen", "open")">@freigaben</span> }</a>
         }
       </nav>
       <div class="side__contact">
         <div class="person">
-          <img src="/img/andrea-500.webp" width="500" height="624" alt="" />
+          <img src="@Bilder.Url("andrea-500.webp")" width="500" height="624" alt="" />
           <div><strong>Andrea Krüger</strong><span>@T("Ihre Ansprechpartnerin", "Your contact")</span></div>
         </div>
         <div class="side__btns">
+          <button type="button" data-dialog="anliegen"><svg class="i"><use href="#i-chat" /></svg>@T("Nachricht", "Message")</button>
           <a href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@T("Anrufen", "Call")</a>
-          <a href="https://wa.me/@s.WhatsApp" rel="noopener"><svg class="i"><use href="#i-chat" /></svg>WhatsApp</a>
         </div>
       </div>
       <div class="side__user">
         <span class="av" aria-hidden="true">@initialen</span>
-        <span><strong>@kunde</strong>@T("Eigentümer", "Owner")</span>
+        <span><strong>@kunde</strong>@T("über Baudorf ID", "via Baudorf ID")</span>
         <form method="post" asp-antiforgery="true" action="/konto/abmelden">
           <button type="submit" title="@T("Abmelden", "Sign out")"><svg class="i"><use href="#i-logout" /></svg><span class="sr">@T("Abmelden", "Sign out")</span></button>
         </form>
@@ -69,9 +74,7 @@
           <span aria-hidden="true">·</span>
           <a href="/konto/sprache/en?r=@Uri.EscapeDataString(pfad)" class="@(IstEn ? "is-active" : "")">EN</a>
         </span>
-        <form class="p-top__mobil" method="post" asp-antiforgery="true" action="/konto/abmelden">
-          <button class="btn btn--sm btn--ghost" type="submit"><svg class="i"><use href="#i-logout" /></svg>@T("Abmelden", "Sign out")</button>
-        </form>
+        <button class="btn btn--sm btn--dark p-top__send" type="button" data-dialog="anliegen"><svg class="i"><use href="#i-chat" /></svg><span>@T("Anliegen senden", "Send a request")</span></button>
       </div>
       @if (TempData["Hinweis"] is string toast)
       {
@@ -81,11 +84,22 @@
     </main>
   </div>
   <nav class="p-tabbar" aria-label="@T("Kundenbereich", "Client area")">
-    @foreach (var m in menue)
+    @foreach (var m in tabs)
     {
-      <a href="@m.Href" class="@(nav == m.Key ? "on" : "")"><svg class="i"><use href="#i-@m.Icon" /></svg>@m.Text</a>
+      var on = nav == m.Item1 || (m.Item1 == "mehr" && mehrAktiv);
+      <a href="@m.Item2" class="@(on ? "on" : "")" aria-current="@(on ? "page" : null)"><span class="p-tabbar__i"><svg class="i"><use href="#i-@m.Item3" /></svg>@if (m.Item1 == "hinweise" && freigaben > 0) { <span class="dot" aria-hidden="true"></span> }</span>@m.Item4</a>
     }
   </nav>
+  <dialog class="sheet" id="anliegen" aria-labelledby="anliegen-h">
+    <form method="post" asp-antiforgery="true" action="/kundenbereich/anliegen" class="sheet__in">
+      <div class="sheet__h"><h2 id="anliegen-h">@T("Anliegen senden", "Send a request")</h2><button type="button" class="sheet__x" data-dialog-close aria-label="@T("Schließen", "Close")"><svg class="i"><use href="#i-x" /></svg></button></div>
+      <p class="small">@T("Ihre Nachricht geht direkt an Andrea Krüger.", "Your message goes directly to Andrea Krüger.")</p>
+      <input type="hidden" name="zurueck" value="@pfad" />
+      <label class="sr" for="dlg-text">@T("Ihre Nachricht", "Your message")</label>
+      <textarea id="dlg-text" name="text" maxlength="3000" required rows="5" placeholder="@T("Schreiben Sie uns kurz, worum es geht.", "Briefly tell us what it is about.")"></textarea>
+      <button class="btn btn--dark btn--block" type="submit"><svg class="i"><use href="#i-send" /></svg>@T("Senden", "Send")</button>
+    </form>
+  </dialog>
   <script src="/js/site.js" asp-append-version="true" defer></script>
 </body>
 </html>

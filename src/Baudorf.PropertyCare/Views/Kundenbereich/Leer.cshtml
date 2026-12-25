@@ -1,10 +1,33 @@
-@{ ViewData["Title"] = T("Übersicht", "Overview"); var s = SiteOpt.Value; }
-<div class="panel empty">
-  <svg class="i"><use href="#i-home" /></svg>
-  <h2>@T("Ihr Kundenbereich wird vorbereitet", "Your client area is being prepared")</h2>
-  <p style="max-width:520px">@T("Für Ihr Konto ist noch kein Objekt freigeschaltet. Nach der Objektaufnahme richten wir den Zugang ein, danach finden Sie hier Berichte, Hinweise und Dokumente.", "No property has been activated for your account yet. After the property survey we set up access; you will then find reports, notes and documents here.")</p>
-  <div class="proof__ctas" style="justify-content:center">
-    <a class="btn btn--dark" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
-    <a class="btn btn--ghost" href="mailto:@s.Email"><svg class="i"><use href="#i-mail" /></svg>@T("E-Mail schreiben", "Send an email")</a>
+@{
+    ViewData["Title"] = T("Übersicht", "Overview");
+    var s = SiteOpt.Value;
+    var kunde = ViewData["Kunde"] as string ?? "";
+    var vorname = kunde.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+}
+<div class="p-head p-head--lead">
+  <div>
+    <h1>@T("Willkommen", "Welcome")@(string.IsNullOrEmpty(vorname) ? "" : ", " + vorname).</h1>
+    <p>@T("Ihr Kundenbereich wird gerade vorbereitet. Sobald die Objektaufnahme abgeschlossen ist, sehen Sie hier Ihre Berichte.", "Your client area is being prepared. As soon as the property survey is complete, you will see your reports here.")</p>
   </div>
+</div>
+<div class="note-card za__hint">
+  <svg class="i"><use href="#i-key" /></svg>
+  <p>@T("Sie haben eine Einladung per E-Mail erhalten? Öffnen Sie den Link aus der E-Mail, dann erscheint hier Ihr Objekt. Noch keine Einladung?", "Did you receive an invitation by email? Open the link in that email and your property will appear here. No invitation yet?") <a href="/konto/zugang-anfragen">@T("Zugang anfragen", "Request access")</a></p>
+</div>
+<div class="p-grid p-grid--half">
+  <section class="panel">
+    <div class="panel__h"><h2>@T("So geht es weiter", "What happens next")</h2></div>
+    <ol class="trail trail--steps">
+      <li><strong>@T("Erstgespräch", "Initial conversation")</strong><span>@T("Wir besprechen Objekt, Wünsche und Zeitraum.", "We discuss the property, your wishes and the period.")</span></li>
+      <li class="is-open"><strong>@T("Objektaufnahme", "Property survey")</strong><span>@T("Termin vor Ort mit Andrea Krüger, inklusive Schlüsselübergabe.", "On-site appointment with Andrea Krüger, including key handover.")</span></li>
+      <li class="is-open"><strong>@T("Mandat und Berechtigte", "Mandate and authorised people")</strong><span>@T("Sie legen fest, wer Berichte erhält.", "You decide who receives reports.")</span></li>
+      <li class="is-open"><strong>@T("Erster Kontrollgang", "First inspection")</strong><span>@T("Danach erscheint hier Ihr erster Bericht.", "Your first report then appears here.")</span></li>
+    </ol>
+  </section>
+  <section class="panel empty">
+    <span class="empty__ic"><svg class="i"><use href="#i-file" /></svg></span>
+    <h2>@T("Noch keine Berichte", "No reports yet")</h2>
+    <p>@T("Nach jedem Besuch erscheint hier ein Bericht mit Uhrzeit, Fotos und Checkliste. Sie werden per E-Mail benachrichtigt.", "After every visit a report with time stamps, photos and checklist appears here. You will be notified by email.")</p>
+    <a class="btn btn--sm btn--ghost" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@T("Andrea Krüger anrufen", "Call Andrea Krüger")</a>
+  </section>
 </div>

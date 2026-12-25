@@ -1,0 +1,56 @@
+@model Einladung?
+@{
+    Layout = "_Einfach";
+    ViewData["Title"] = T("Einladung", "Invitation");
+    var s = SiteOpt.Value;
+    var token = ViewData["Token"] as string ?? "";
+    var status = ViewData["Status"] as AnnahmeErgebnis? ?? AnnahmeErgebnis.Ungueltig;
+    var angemeldet = ViewData["Angemeldet"] as string;
+}
+@switch (status)
+{
+    case AnnahmeErgebnis.Ok when Model is not null:
+        <span class="danke__ic einl__ic"><svg class="i"><use href="#i-key" /></svg></span>
+        <h1>@T("Ihre Einladung in den Kundenbereich", "Your invitation to the client area")</h1>
+        <p>@T("Für", "For") <strong>@Model.Objekt.Bezeichnung, @Model.Objekt.Ort</strong>. @T("Sie sehen dort Berichte, Hinweise, Dokumente und Termine zur Immobilie.", "There you will see reports, notes, documents and appointments for the property.")</p>
+        <p class="small">@T("Anmeldung über Baudorf ID mit", "Sign in with Baudorf ID using") <strong>@Model.Email</strong>. @T("Sie erhalten einen Code per E-Mail, ein Passwort ist nicht nötig.", "You will receive a code by email, no password needed.")</p>
+        <a class="btn btn--dark btn--block" href="/konto/einladung/@token/annehmen">@T("Einladung annehmen", "Accept invitation")<svg class="i"><use href="#i-arrow" /></svg></a>
+        <p class="small">@T("Noch kein Baudorf-ID-Konto?", "No Baudorf ID account yet?") <a class="link" href="/konto/einladung/@token/annehmen?neu=true">@T("Konto anlegen und annehmen", "Create account and accept")</a></p>
+        <p class="small">@T("Gültig bis", "Valid until") @Model.GueltigBis.ToLocalTime().ToString(IstEn ? "d MMMM yyyy" : "d. MMMM yyyy", IstEn ? System.Globalization.CultureInfo.GetCultureInfo("en-GB") : Sprache.De)</p>
+        break;
+    case AnnahmeErgebnis.AndereEmail when Model is not null:
+        <svg class="i" style="width:34px;height:34px;color:var(--gold-dk)"><use href="#i-alert" /></svg>
+        <h1>@T("Andere E-Mail-Adresse", "Different email address")</h1>
+        @if (IstEn)
+        {
+          <p>You are signed in as <strong>@angemeldet</strong>. This invitation is only valid for <strong>@Model.Email</strong>.</p>
+        }
+        else
+        {
+          <p>Sie sind als <strong>@angemeldet</strong> angemeldet. Diese Einladung gilt nur für <strong>@Model.Email</strong>.</p>
+        }
+        <form method="post" asp-antiforgery="true" action="/konto/abmelden" style="width:100%">
+          <input type="hidden" name="r" value="/konto/einladung/@token" />
+          <button class="btn btn--dark btn--block" type="submit">@T("Abmelden und mit der eingeladenen Adresse anmelden", "Sign out and sign in with the invited address")</button>
+        </form>
+        break;
+    case AnnahmeErgebnis.BereitsAngenommen:
+        <svg class="i" style="width:34px;height:34px;color:var(--ok)"><use href="#i-check" /></svg>
+        <h1>@T("Einladung bereits angenommen", "Invitation already accepted")</h1>
+        <p>@T("Ihr Zugang ist eingerichtet. Melden Sie sich einfach mit Baudorf ID an.", "Your access is set up. Simply sign in with Baudorf ID.")</p>
+        <a class="btn btn--dark btn--block" href="/kundenbereich">@T("Zum Kundenbereich", "Go to client area")<svg class="i"><use href="#i-arrow" /></svg></a>
+        break;
+    case AnnahmeErgebnis.Abgelaufen:
+        <svg class="i" style="width:34px;height:34px;color:var(--gold-dk)"><use href="#i-clock" /></svg>
+        <h1>@T("Einladung abgelaufen", "Invitation expired")</h1>
+        <p>@T("Aus Sicherheitsgründen ist ein Einladungslink sieben Tage gültig. Andrea Krüger schickt Ihnen gern einen neuen.", "For security reasons an invitation link is valid for seven days. Andrea Krüger will gladly send you a new one.")</p>
+        <a class="btn btn--dark btn--block" href="tel:@s.TelefonLink"><svg class="i"><use href="#i-phone" /></svg>@s.Telefon</a>
+        break;
+    default:
+        <svg class="i" style="width:34px;height:34px;color:var(--gold-dk)"><use href="#i-lock" /></svg>
+        <h1>@T("Link ungültig", "Invalid link")</h1>
+        <p>@T("Dieser Einladungslink ist nicht mehr gültig. Vielleicht wurde inzwischen eine neuere Einladung verschickt.", "This invitation link is no longer valid. A newer invitation may have been sent in the meantime.")</p>
+        <a class="btn btn--dark btn--block" href="/konto/zugang-anfragen">@T("Zugang anfragen", "Request access")</a>
+        <a class="link" href="tel:@s.TelefonLink">@s.Telefon</a>
+        break;
+}

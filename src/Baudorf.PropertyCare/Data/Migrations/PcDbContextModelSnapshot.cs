@@ -84,6 +84,53 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.ToTable("Anfragen");
                 });
 
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.Anlage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Art")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Intervall")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Naechste")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("ObjektId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Reihenfolge")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Zuletzt")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ObjektId");
+
+                    b.ToTable("Anlagen");
+                });
+
             modelBuilder.Entity("Baudorf.PropertyCare.Data.Bericht", b =>
                 {
                     b.Property<int>("Id")
@@ -254,6 +301,69 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.ToTable("Dokumente");
                 });
 
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.Einladung", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AngenommenAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("ErstelltAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ErstelltVon")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("GueltigBis")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("ObjektId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rolle")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Sprache")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int?>("ZugangsanfrageId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ZurueckgezogenAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("ObjektId", "Email");
+
+                    b.ToTable("Einladungen");
+                });
+
             modelBuilder.Entity("Baudorf.PropertyCare.Data.Hinweis", b =>
                 {
                     b.Property<int>("Id")
@@ -262,9 +372,15 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AngebotAm")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<decimal?>("AngebotBetrag")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)");
+
+                    b.Property<int?>("AngebotDokumentId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("AngebotVon")
                         .HasMaxLength(160)
@@ -285,6 +401,10 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     b.Property<DateTime>("ErstelltAm")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ErstelltVon")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.Property<int>("ObjektId")
                         .HasColumnType("integer");
@@ -336,6 +456,10 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     b.Property<DateTime>("ErstelltAm")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kontrollrhythmus")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.Property<string>("Leistung")
                         .IsRequired()
@@ -448,8 +572,20 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Anlass")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
                     b.Property<int>("ObjektId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Person")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("SchluesselName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.Property<string>("Text")
                         .IsRequired()
@@ -461,9 +597,82 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ObjektId");
+                    b.HasIndex("ObjektId", "Zeitpunkt");
 
                     b.ToTable("Schluessel");
+                });
+
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.SchluesselSatz", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Anzahl")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Bezeichnung")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("ObjektId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Ort")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Reihenfolge")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ObjektId");
+
+                    b.ToTable("SchluesselSaetze");
+                });
+
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.WartungsTermin", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Datum")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ObjektId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Titel")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ObjektId", "Datum");
+
+                    b.ToTable("Wartungen");
                 });
 
             modelBuilder.Entity("Baudorf.PropertyCare.Data.Zaehlerstand", b =>
@@ -500,6 +709,124 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.HasIndex("BerichtId");
 
                     b.ToTable("Zaehlerstaende");
+                });
+
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.ZugangsProtokoll", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Aktion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("ObjektId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Von")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("Zeitpunkt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Zeitpunkt");
+
+                    b.ToTable("ZugangsProtokolle");
+                });
+
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.Zugangsanfrage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("BearbeitetAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("BearbeitetVon")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Beziehung")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("DatenschutzAkzeptiertAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("ErstelltAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nachricht")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Notiz")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ObjektAngabe")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Sprache")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Telefon")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "ErstelltAm");
+
+                    b.ToTable("Zugangsanfragen");
+                });
+
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.Anlage", b =>
+                {
+                    b.HasOne("Baudorf.PropertyCare.Data.Objekt", "Objekt")
+                        .WithMany("Anlagen")
+                        .HasForeignKey("ObjektId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Objekt");
                 });
 
             modelBuilder.Entity("Baudorf.PropertyCare.Data.Bericht", b =>
@@ -539,6 +866,17 @@ namespace Baudorf.PropertyCare.Data.Migrations
                 {
                     b.HasOne("Baudorf.PropertyCare.Data.Objekt", "Objekt")
                         .WithMany("Dokumente")
+                        .HasForeignKey("ObjektId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Objekt");
+                });
+
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.Einladung", b =>
+                {
+                    b.HasOne("Baudorf.PropertyCare.Data.Objekt", "Objekt")
+                        .WithMany()
                         .HasForeignKey("ObjektId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -590,6 +928,28 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.Navigation("Objekt");
                 });
 
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.SchluesselSatz", b =>
+                {
+                    b.HasOne("Baudorf.PropertyCare.Data.Objekt", "Objekt")
+                        .WithMany("SchluesselSaetze")
+                        .HasForeignKey("ObjektId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Objekt");
+                });
+
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.WartungsTermin", b =>
+                {
+                    b.HasOne("Baudorf.PropertyCare.Data.Objekt", "Objekt")
+                        .WithMany("Wartungen")
+                        .HasForeignKey("ObjektId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Objekt");
+                });
+
             modelBuilder.Entity("Baudorf.PropertyCare.Data.Zaehlerstand", b =>
                 {
                     b.HasOne("Baudorf.PropertyCare.Data.Bericht", "Bericht")
@@ -612,6 +972,8 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
             modelBuilder.Entity("Baudorf.PropertyCare.Data.Objekt", b =>
                 {
+                    b.Navigation("Anlagen");
+
                     b.Navigation("Berichte");
 
                     b.Navigation("Besuche");
@@ -621,6 +983,10 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.Navigation("Hinweise");
 
                     b.Navigation("Schluessel");
+
+                    b.Navigation("SchluesselSaetze");
+
+                    b.Navigation("Wartungen");
 
                     b.Navigation("Zugaenge");
                 });

@@ -4,7 +4,7 @@
     var hatFilm = !string.IsNullOrWhiteSpace(s.Film);
 }
 @section Head {
-  <link rel="preload" as="image" href="/img/hero-1672.webp" imagesrcset="@Bilder.Srcset("hero")" imagesizes="100vw" />
+  <link rel="preload" as="image" href="@Bilder.Url("hero-1672.webp")" imagesrcset="@Bilder.Srcset("hero")" imagesizes="100vw" />
   <script type="application/ld+json">
   {
     "@@context": "https://schema.org",
@@ -12,7 +12,7 @@
     "name": "BAUDORF PROPERTY CARE",
     "parentOrganization": { "@@type": "Organization", "name": "BAUDORF Immobilien GmbH", "url": "https://baudorf.de" },
     "url": "@s.BaseUrl",
-    "image": "@s.BaseUrl/img/hero-1200.webp",
+    "image": "@Bilder.Absolut("hero-1200.webp", s.BaseUrl)",
     "telephone": "@s.TelefonLink",
     "email": "@s.Email",
     "address": { "@@type": "PostalAddress", "streetAddress": "Auf der Egge 68", "postalCode": "42555", "addressLocality": "Velbert", "addressCountry": "DE" },
@@ -26,13 +26,13 @@
   <div class="hero__media">
     @if (!string.IsNullOrWhiteSpace(s.HeroVideo))
     {
-      <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="/img/hero-1672.webp" aria-hidden="true">
+      <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="@Bilder.Url("hero-1672.webp")" aria-hidden="true">
         <source src="@s.HeroVideo" type="video/mp4" />
       </video>
     }
     else
     {
-      <img src="/img/hero-1672.webp" srcset="@Bilder.Srcset("hero")" sizes="100vw" width="1672" height="941" alt="" fetchpriority="high" />
+      <img src="@Bilder.Url("hero-1672.webp")" srcset="@Bilder.Srcset("hero")" sizes="100vw" width="1672" height="941" alt="" fetchpriority="high" />
     }
   </div>
   <div class="wrap hero__in">
@@ -80,7 +80,7 @@
 {
   <div class="film" data-film hidden role="dialog" aria-modal="true" aria-label="@T("Film: So arbeiten wir", "Film: how we work")">
     <button class="film__close" type="button" data-film-close aria-label="@T("Schließen", "Close")"><svg class="i"><use href="#i-x" /></svg></button>
-    <video controls playsinline preload="none" poster="/img/hero-1200.webp"><source src="@s.Film" type="video/mp4" /></video>
+    <video controls playsinline preload="none" poster="@Bilder.Url("hero-1200.webp")"><source src="@s.Film" type="video/mp4" /></video>
   </div>
 }
 
@@ -95,12 +95,12 @@
         <a class="btn btn--ghost" href="/kundenbereich">@T("Zum Kundenbereich", "Go to client area")</a>
       </div>
       <div class="person">
-        <img src="/img/andrea-500.webp" width="500" height="624" alt="" loading="lazy" />
+        <img src="@Bilder.Url("andrea-500.webp")" width="500" height="624" alt="" loading="lazy" />
         <span><strong>Andrea Krüger, Dipl.-Ing. @T("Architektin", "Architect")</strong>@T("Ihre feste Ansprechpartnerin · seit 1994 im Immobilienbereich", "Your dedicated contact · in real estate since 1994")</span>
       </div>
     </div>
     <div class="proof__visual">
-      <img src="/img/interior-1000.webp" srcset="@Bilder.Srcset("interior")" sizes="(max-width: 960px) 100vw, 50vw" width="1536" height="1024" alt="@T("Wohnraum einer betreuten Immobilie (Beispielmotiv)", "Living room of a property in our care (illustrative image)")" loading="lazy" />
+      <img src="@Bilder.Url("interior-1000.webp")" srcset="@Bilder.Srcset("interior")" sizes="(max-width: 960px) 100vw, 50vw" width="1536" height="1024" alt="@T("Wohnraum einer betreuten Immobilie (Beispielmotiv)", "Living room of a property in our care (illustrative image)")" loading="lazy" />
       <div class="chip"><svg class="i"><use href="#i-calendar" /></svg><span><small>@T("Nächster Besuch", "Next visit")</small><b>@T("Do, 19. Dez · 10:00", "Thu, 19 Dec · 10:00")</b></span></div>
       <article class="report" aria-label="@T("Beispiel eines Kontrollberichts", "Example of an inspection report")">
         <div class="report__top"><span>@T("Kontrollbericht · KW 51", "Inspection report · week 51")</span><span>@T("Beispiel", "Sample")</span></div>
@@ -108,9 +108,9 @@
         <div class="report__meta">@T("Montag, 16. Dezember · 14:32 bis 15:14", "Monday, 16 December · 14:32 to 15:14")</div>
         <span class="pill">@T("Alles in Ordnung", "All in order")</span>
         <div class="thumbs">
-          <figure><img src="/img/detail1-360.webp" width="360" height="278" alt="" loading="lazy" /><figcaption>14:35</figcaption></figure>
-          <figure><img src="/img/detail2-360.webp" width="360" height="278" alt="" loading="lazy" /><figcaption>14:48</figcaption></figure>
-          <figure><img src="/img/detail3-360.webp" width="360" height="278" alt="" loading="lazy" /><figcaption>15:02</figcaption></figure>
+          <figure><img src="@Bilder.Url("detail1-360.webp")" width="360" height="278" alt="" loading="lazy" /><figcaption>14:35</figcaption></figure>
+          <figure><img src="@Bilder.Url("detail2-360.webp")" width="360" height="278" alt="" loading="lazy" /><figcaption>14:48</figcaption></figure>
+          <figure><img src="@Bilder.Url("detail3-360.webp")" width="360" height="278" alt="" loading="lazy" /><figcaption>15:02</figcaption></figure>
         </div>
         <ul class="checks">
           <li><svg class="i"><use href="#i-check" /></svg>@T("Wasser abgesperrt", "Water shut off")<b>@T("geprüft", "checked")</b></li>
@@ -155,7 +155,7 @@
 <section class="sec">
   <div class="wrap focus">
     <div class="focus__img">
-      <img src="/img/interior-1000.webp" srcset="@Bilder.Srcset("interior")" sizes="(max-width: 960px) 100vw, 45vw" width="1536" height="1024" alt="@T("Wohnzimmer eines geerbten Hauses (Beispielmotiv)", "Living room of an inherited house (illustrative image)")" loading="lazy" />
+      <img src="@Bilder.Url("interior-1000.webp")" srcset="@Bilder.Srcset("interior")" sizes="(max-width: 960px) 100vw, 45vw" width="1536" height="1024" alt="@T("Wohnzimmer eines geerbten Hauses (Beispielmotiv)", "Living room of an inherited house (illustrative image)")" loading="lazy" />
       <div class="chip">
         <small>@T("Digitale Immobilienakte", "Digital property file")</small>
         <span><svg class="i"><use href="#i-file" /></svg>@T("Grundrisse & Bauunterlagen", "Floor plans & building documents")</span>
