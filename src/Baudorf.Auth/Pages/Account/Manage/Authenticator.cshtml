@@ -1,19 +1,19 @@
 @page
 @model Baudorf.Auth.Pages.Account.Manage.AuthenticatorModel
 @{
-    ViewData["Title"] = Model.IsDisable ? "Authenticator Deaktivieren" : "Authenticator Neu Einrichten";
+    ViewData["Title"] = Model.IsDisable ? T("Authenticator Deaktivieren", "Turn Off Authenticator") : T("Authenticator Neu Einrichten", "Set Up Authenticator Again");
 }
 <header class="page__head">
-    <p class="overline"><a href="~/Account/Manage">Mein Baudorf ID</a></p>
+    <p class="overline"><a href="~/Account/Manage">@T("Mein Baudorf ID", "My Baudorf ID")</a></p>
     @if (Model.IsDisable)
     {
-        <h1 class="title">Authenticator <em>Deaktivieren</em></h1>
-        <p class="lead">Danach genügt der E-Mail-Code zur Anmeldung. Wir empfehlen, die Zwei-Faktor-Authentifizierung aktiv zu lassen.</p>
+        <h1 class="title">@T("Authenticator", "Turn Off") <em>@T("Deaktivieren", "Authenticator")</em></h1>
+        <p class="lead">@T("Danach genügt der E-Mail-Code zur Anmeldung. Wir empfehlen, die Zwei-Faktor-Authentifizierung aktiv zu lassen.", "After that, the email code is enough to sign in. We recommend keeping two-factor authentication turned on.")</p>
     }
     else
     {
-        <h1 class="title">Neues <em>Telefon?</em></h1>
-        <p class="lead">Bestätigen Sie mit dem aktuellen Code Ihrer App oder mit einem Wiederherstellungscode. Danach verbinden Sie die neue App.</p>
+        <h1 class="title">@T("Neues", "New") <em>@T("Telefon?", "Phone?")</em></h1>
+        <p class="lead">@T("Bestätigen Sie mit dem aktuellen Code Ihrer App oder mit einem Wiederherstellungscode. Danach verbinden Sie die neue App.", "Confirm with the current code from your app or with a recovery code. Then connect the new app.")</p>
     }
 </header>
 
@@ -25,14 +25,14 @@
             <div class="alert alert--error" role="alert">@Model.Error</div>
         }
         <div class="field">
-            <label class="label" asp-for="Code">Aktueller App-Code oder Wiederherstellungscode</label>
+            <label class="label" asp-for="Code">@T("Aktueller App-Code oder Wiederherstellungscode", "Current app code or recovery code")</label>
             <input class="input" asp-for="Code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" autofocus />
         </div>
         <div class="actions">
             <button type="submit" class="btn @(Model.IsDisable ? "btn--danger" : "btn--primary") btn--sm">
-                @(Model.IsDisable ? "Deaktivieren" : "Weiter zur Einrichtung")
+                @(Model.IsDisable ? T("Deaktivieren", "Turn off") : T("Weiter zur Einrichtung", "Continue to setup"))
             </button>
-            <a class="btn btn--secondary btn--sm" href="~/Account/Manage">Abbrechen</a>
+            <a class="btn btn--secondary btn--sm" href="~/Account/Manage">@T("Abbrechen", "Cancel")</a>
         </div>
     </form>
 </section>

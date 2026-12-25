@@ -2,25 +2,25 @@
 @model Baudorf.Auth.Pages.Admin.Users.DetailModel
 @{
     var u = Model.Target;
-    string Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage ?? "";
+    string Err(string key) => Meldung(ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage) ?? "";
     var initials = string.Concat(new[] { u.Vorname, u.Nachname }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => char.ToUpperInvariant(x![0])));
     if (initials.Length == 0) initials = (u.Email ?? "?")[..1].ToUpperInvariant();
 }
 
 <header class="page__head">
-    <p class="overline"><a asp-page="./Index">Benutzer &amp; Rollen</a></p>
+    <p class="overline"><a asp-page="./Index">@T("Benutzer", "Users") &amp; @T("Rollen", "Roles")</a></p>
     <div class="person">
         <span class="avatar avatar--lg" aria-hidden="true">@initials</span>
         <div>
             <h1 class="title title--sm">@u.AnzeigeName</h1>
             <p class="person__meta">
                 @u.Email
-                @if (Model.Gesperrt) { <span class="badge badge--err">Gesperrt</span> }
-                else if (!u.EmailConfirmed) { <span class="badge badge--gold">Eingeladen</span> }
-                else { <span class="badge badge--ok">Aktiv</span> }
+                @if (Model.Gesperrt) { <span class="badge badge--err">@T("Gesperrt", "Locked")</span> }
+                else if (!u.EmailConfirmed) { <span class="badge badge--gold">@T("Eingeladen", "Invited")</span> }
+                else { <span class="badge badge--ok">@T("Aktiv", "Active")</span> }
                 @if (Model.TargetIsIdAdmin) { <span class="badge badge--muted">ID-Admin</span> }
             </p>
-            <p class="sec__desc">Mitglied seit @Zeit.Datum(u.CreatedAt) · letzte Anmeldung @(u.LastLoginAt is { } t ? Zeit.Relativ(t) : "noch nie")</p>
+            <p class="sec__desc">@T("Mitglied seit", "Member since") @Zeit.Datum(u.CreatedAt) · @T("letzte Anmeldung", "last sign-in") @(u.LastLoginAt is { } t ? Zeit.Relativ(t) : T("noch nie", "never"))</p>
         </div>
     </div>
     @if (Model.Status is not null) { <div class="alert alert--ok" role="status">@Model.Status</div> }
@@ -31,8 +31,8 @@
     <section class="sec" aria-labelledby="h-rollen">
         <div class="sec__head">
             <div>
-                <h2 class="sec__title" id="h-rollen">Rollen Je Anwendung</h2>
-                <p class="sec__desc">Rollen werden beim nächsten Token-Abruf übernommen (spätestens nach 30 Minuten). Rollen mit 2FA-Pflicht sind markiert.</p>
+                <h2 class="sec__title" id="h-rollen">@T("Rollen Je Anwendung", "Roles Per Application")</h2>
+                <p class="sec__desc">@T("Rollen werden beim nächsten Token-Abruf übernommen (spätestens nach 30 Minuten). Rollen mit 2FA-Pflicht sind markiert.", "Roles take effect at the next token refresh (within 30 minutes at the latest). Roles that require 2FA are marked.")</p>
             </div>
         </div>
         <form method="post" asp-page-handler="Roles" class="sec__body">
@@ -41,12 +41,12 @@
                 {
                     <fieldset class="roleset">
                         <legend>@app.DisplayName</legend>
-                        @if (app.Roles.Count == 0) { <p class="muted small">Keine Rollen konfiguriert.</p> }
+                        @if (app.Roles.Count == 0) { <p class="muted small">@T("Keine Rollen konfiguriert.", "No roles configured.")</p> }
                         @foreach (var role in app.Roles)
                         {
                             <label class="check">
                                 <input type="checkbox" name="Roles[@app.ClientId]" value="@role" checked="@Model.HasRole(app.ClientId, role)" />
-                                <span>@role @if (Model.TwoFactorRoles.Contains(role)) { <span class="tag">2FA-Pflicht</span> }</span>
+                                <span>@role @if (Model.TwoFactorRoles.Contains(role)) { <span class="tag">@T("2FA-Pflicht", "2FA required")</span> }</span>
                             </label>
                         }
                     </fieldset>
@@ -55,50 +55,50 @@
                     <legend>Baudorf ID</legend>
                     <label class="check">
                         <input type="checkbox" name="IdAdmin" value="true" checked="@Model.TargetIsIdAdmin" disabled="@(Model.IsSelf && Model.TargetIsIdAdmin)" />
-                        <span>ID-Administrator <span class="tag">2FA-Pflicht</span></span>
+                        <span>@T("ID-Administrator", "ID administrator") <span class="tag">@T("2FA-Pflicht", "2FA required")</span></span>
                     </label>
                     @if (Model.IsSelf && Model.TargetIsIdAdmin)
                     {
                         <input type="hidden" name="IdAdmin" value="true" />
-                        <p class="muted small">Die eigene Administratorrolle kann nicht entzogen werden.</p>
+                        <p class="muted small">@T("Die eigene Administratorrolle kann nicht entzogen werden.", "You cannot remove your own administrator role.")</p>
                     }
                 </fieldset>
             </div>
-            <div class="actions"><button type="submit" class="btn btn--primary btn--sm">Rollen speichern</button></div>
+            <div class="actions"><button type="submit" class="btn btn--primary btn--sm">@T("Rollen speichern", "Save roles")</button></div>
         </form>
     </section>
 
     <section class="sec" aria-labelledby="h-profil">
-        <div class="sec__head"><div><h2 class="sec__title" id="h-profil">Profil</h2>
-            <p class="sec__desc">Eine neue E-Mail-Adresse wird bei der nächsten Code-Anmeldung bestätigt.</p></div></div>
+        <div class="sec__head"><div><h2 class="sec__title" id="h-profil">@T("Profil", "Profile")</h2>
+            <p class="sec__desc">@T("Eine neue E-Mail-Adresse wird bei der nächsten Code-Anmeldung bestätigt.", "A new email address is confirmed at the next sign-in with a code.")</p></div></div>
         <form method="post" asp-page-handler="Profile" class="sec__body form form--flush" novalidate>
             <div class="row-2">
-                <div class="field"><label class="label" asp-for="Profile.Vorname">Vorname</label><input class="input" asp-for="Profile.Vorname" /></div>
-                <div class="field"><label class="label" asp-for="Profile.Nachname">Nachname</label><input class="input" asp-for="Profile.Nachname" /></div>
+                <div class="field"><label class="label" asp-for="Profile.Vorname">@T("Vorname", "First name")</label><input class="input" asp-for="Profile.Vorname" /></div>
+                <div class="field"><label class="label" asp-for="Profile.Nachname">@T("Nachname", "Last name")</label><input class="input" asp-for="Profile.Nachname" /></div>
             </div>
             <div class="field">
-                <label class="label" asp-for="Profile.Email">E-Mail-Adresse</label>
+                <label class="label" asp-for="Profile.Email">@T("E-Mail-Adresse", "Email address")</label>
                 <input class="input" asp-for="Profile.Email" type="email" autocapitalize="none" spellcheck="false" />
                 <span class="field__error">@Err("Profile.Email")</span>
             </div>
-            <div class="actions"><button type="submit" class="btn btn--secondary btn--sm">Profil speichern</button></div>
+            <div class="actions"><button type="submit" class="btn btn--secondary btn--sm">@T("Profil speichern", "Save profile")</button></div>
         </form>
     </section>
 
     <section class="sec" aria-labelledby="h-sicherheit">
-        <div class="sec__head"><div><h2 class="sec__title" id="h-sicherheit">Sicherheit</h2>
-            <p class="sec__desc">Jede Aktion wird protokolliert.</p></div></div>
+        <div class="sec__head"><div><h2 class="sec__title" id="h-sicherheit">@T("Sicherheit", "Security")</h2>
+            <p class="sec__desc">@T("Jede Aktion wird protokolliert.", "Every action is logged.")</p></div></div>
 
         <div class="sec__row">
             <span class="sec__icon">@Icons.Phone</span>
             <div class="sec__text">
-                <p class="sec__label">Authenticator-App @if (u.TwoFactorEnabled) { <span class="badge badge--ok">Aktiv</span> } else { <span class="badge badge--muted">Nicht eingerichtet</span> }</p>
-                <p class="sec__desc">Bei verlorenem Telefon entfernen. Das Konto richtet die App bei 2FA-Pflicht beim nächsten Zugriff neu ein.</p>
+                <p class="sec__label">@T("Authenticator-App", "Authenticator app") @if (u.TwoFactorEnabled) { <span class="badge badge--ok">@T("Aktiv", "Active")</span> } else { <span class="badge badge--muted">@T("Nicht eingerichtet", "Not set up")</span> }</p>
+                <p class="sec__desc">@T("Bei verlorenem Telefon entfernen. Das Konto richtet die App bei 2FA-Pflicht beim nächsten Zugriff neu ein.", "Remove it if the phone is lost. If 2FA is required, the account sets up the app again at the next access.")</p>
             </div>
             @if (u.TwoFactorEnabled)
             {
-                <form method="post" asp-page-handler="ResetTwoFactor" data-confirm="Authenticator von @u.AnzeigeName entfernen und alle Sitzungen beenden?">
-                    <button type="submit" class="linkbtn linkbtn--danger">Entfernen</button>
+                <form method="post" asp-page-handler="ResetTwoFactor" data-confirm="@T($"Authenticator von {u.AnzeigeName} entfernen und alle Sitzungen beenden?", $"Remove the authenticator of {u.AnzeigeName} and end all sessions?")">
+                    <button type="submit" class="linkbtn linkbtn--danger">@T("Entfernen", "Remove")</button>
                 </form>
             }
         </div>
@@ -106,13 +106,13 @@
         <div class="sec__row">
             <span class="sec__icon">@Icons.Monitor</span>
             <div class="sec__text">
-                <p class="sec__label">Aktive Sitzungen</p>
-                <p class="sec__desc">@(Model.Sessions == 0 ? "Keine aktive Sitzung." : $"{Model.Sessions} aktive Sitzung(en). Beenden meldet auch in baudorf.de, CRM und PropertyCare ab.")</p>
+                <p class="sec__label">@T("Aktive Sitzungen", "Active sessions")</p>
+                <p class="sec__desc">@(Model.Sessions == 0 ? T("Keine aktive Sitzung.", "No active session.") : T($"{Model.Sessions} aktive Sitzung(en). Beenden meldet auch in baudorf.de, CRM und PropertyCare ab.", $"{Model.Sessions} active session(s). Ending them also signs out of baudorf.de, CRM and PropertyCare."))</p>
             </div>
             @if (Model.Sessions > 0)
             {
-                <form method="post" asp-page-handler="EndSessions" data-confirm="Alle Sitzungen von @u.AnzeigeName beenden?">
-                    <button type="submit" class="linkbtn linkbtn--danger">Alle beenden</button>
+                <form method="post" asp-page-handler="EndSessions" data-confirm="@T($"Alle Sitzungen von {u.AnzeigeName} beenden?", $"End all sessions of {u.AnzeigeName}?")">
+                    <button type="submit" class="linkbtn linkbtn--danger">@T("Alle beenden", "End all")</button>
                 </form>
             }
         </div>
@@ -120,29 +120,29 @@
         <div class="sec__row">
             <span class="sec__icon">@Icons.Lock</span>
             <div class="sec__text">
-                <p class="sec__label">Kontosperre</p>
-                <p class="sec__desc">@(Model.Gesperrt ? "Das Konto ist gesperrt und kann sich nirgends anmelden." : "Gesperrte Konten werden sofort überall abgemeldet.")</p>
+                <p class="sec__label">@T("Kontosperre", "Account lock")</p>
+                <p class="sec__desc">@(Model.Gesperrt ? T("Das Konto ist gesperrt und kann sich nirgends anmelden.", "The account is locked and cannot sign in anywhere.") : T("Gesperrte Konten werden sofort überall abgemeldet.", "Locked accounts are signed out everywhere immediately."))</p>
             </div>
             @if (Model.Gesperrt)
             {
-                <form method="post" asp-page-handler="Unlock"><button type="submit" class="linkbtn">Entsperren</button></form>
+                <form method="post" asp-page-handler="Unlock"><button type="submit" class="linkbtn">@T("Entsperren", "Unlock")</button></form>
             }
             else if (!Model.IsSelf)
             {
-                <form method="post" asp-page-handler="Lock" data-confirm="@u.AnzeigeName sperren und überall abmelden?">
-                    <button type="submit" class="linkbtn linkbtn--danger">Sperren</button>
+                <form method="post" asp-page-handler="Lock" data-confirm="@T($"{u.AnzeigeName} sperren und überall abmelden?", $"Lock {u.AnzeigeName} and sign out everywhere?")">
+                    <button type="submit" class="linkbtn linkbtn--danger">@T("Sperren", "Lock")</button>
                 </form>
             }
         </div>
     </section>
 
     <section class="sec" aria-labelledby="h-verlauf">
-        <div class="sec__head"><div><h2 class="sec__title" id="h-verlauf">Verlauf</h2>
-            <p class="sec__desc">Letzte Anmeldungen und Verwaltungsaktionen</p></div>
-            <a class="linkbtn" asp-page="/Admin/Protokoll" asp-route-q="@u.Email">Vollständiges Protokoll →</a></div>
+        <div class="sec__head"><div><h2 class="sec__title" id="h-verlauf">@T("Verlauf", "History")</h2>
+            <p class="sec__desc">@T("Letzte Anmeldungen und Verwaltungsaktionen", "Recent sign-ins and admin actions")</p></div>
+            <a class="linkbtn" asp-page="/Admin/Protokoll" asp-route-q="@u.Email">@T("Vollständiges Protokoll", "Full log") →</a></div>
         @if (Model.Logins.Count == 0 && Model.Audit.Count == 0)
         {
-            <div class="sec__body"><p class="muted small">Noch keine Einträge.</p></div>
+            <div class="sec__body"><p class="muted small">@T("Noch keine Einträge.", "No entries yet.")</p></div>
         }
         @foreach (var item in Model.Logins.Select(e => (Zeit: e.Zeitpunkt, Login: (LoginEvent?)e, Audit: (AuditEvent?)null))
                      .Concat(Model.Audit.Select(e => (Zeit: e.Zeitpunkt, Login: (LoginEvent?)null, Audit: (AuditEvent?)e)))
@@ -153,7 +153,7 @@
                 {
                     <span class="sec__icon">@Icons.Key</span>
                     <div class="sec__text">
-                        <p class="sec__label">Anmeldung · @e.Methode</p>
+                        <p class="sec__label">@T("Anmeldung", "Sign-in") · @AdminTexte.Methode(e.Methode)</p>
                         <p class="sec__desc">@Zeit.DatumZeit(e.Zeitpunkt) · @UserAgentInfo.Describe(e.UserAgent) · @e.IpAdresse</p>
                     </div>
                 }
@@ -161,8 +161,8 @@
                 {
                     <span class="sec__icon">@Icons.Shield</span>
                     <div class="sec__text">
-                        <p class="sec__label">@a.Aktion @if (a.Details is not null) { <span class="muted">· @a.Details</span> }</p>
-                        <p class="sec__desc">@Zeit.DatumZeit(a.Zeitpunkt) · durch @a.ActorEmail</p>
+                        <p class="sec__label">@AdminTexte.Aktion(a.Aktion) @if (a.Details is not null) { <span class="muted">· @AdminTexte.Details(a.Details)</span> }</p>
+                        <p class="sec__desc">@Zeit.DatumZeit(a.Zeitpunkt) · @T("durch", "by") @a.ActorEmail</p>
                     </div>
                 }
             </div>
@@ -173,10 +173,10 @@
     {
         <section class="sec" aria-labelledby="h-del">
             <div class="sec__head">
-                <div><h2 class="sec__title" id="h-del">Konto Löschen</h2>
-                    <p class="sec__desc">Entfernt das Konto, alle Rollen und Sitzungen endgültig. Daten in den Anwendungen (z. B. Merkliste) bleiben dort bestehen.</p></div>
-                <form method="post" asp-page-handler="Delete" data-confirm="Konto @u.AnzeigeName (@u.Email) endgültig löschen?">
-                    <button type="submit" class="linkbtn linkbtn--danger">Konto Löschen</button>
+                <div><h2 class="sec__title" id="h-del">@T("Konto Löschen", "Delete Account")</h2>
+                    <p class="sec__desc">@T("Entfernt das Konto, alle Rollen und Sitzungen endgültig. Daten in den Anwendungen (z. B. Merkliste) bleiben dort bestehen.", "Permanently removes the account, all roles and sessions. Data in the applications (e.g. watchlist) remains there.")</p></div>
+                <form method="post" asp-page-handler="Delete" data-confirm="@T($"Konto {u.AnzeigeName} ({u.Email}) endgültig löschen?", $"Permanently delete the account {u.AnzeigeName} ({u.Email})?")">
+                    <button type="submit" class="linkbtn linkbtn--danger">@T("Konto löschen", "Delete account")</button>
                 </form>
             </div>
         </section>

@@ -41,14 +41,14 @@ public class RecoveryModel(
             var left = await userManager.CountRecoveryCodesAsync(user);
             logger.LogWarning("Anmeldung mit Wiederherstellungscode: {UserId} ({Left} übrig)", user.Id, left);
             TempData["Status"] = left <= 3
-                ? $"Sie haben sich mit einem Wiederherstellungscode angemeldet. Nur noch {left} Codes übrig. Bitte erzeugen Sie neue."
-                : "Sie haben sich mit einem Wiederherstellungscode angemeldet. Dieser Code ist nun verbraucht.";
+                ? Sprache.T($"Sie haben sich mit einem Wiederherstellungscode angemeldet. Nur noch {left} Codes übrig. Bitte erzeugen Sie neue.", $"You have signed in with a recovery code. Only {left} codes left. Please generate new ones.")
+                : Sprache.T("Sie haben sich mit einem Wiederherstellungscode angemeldet. Dieser Code ist nun verbraucht.", "You have signed in with a recovery code. This code has now been used up.");
             return LocalRedirect(!string.IsNullOrEmpty(ReturnUrl) && Url.IsLocalUrl(ReturnUrl)
                 ? ReturnUrl : Url.Content("~/Account/Manage"));
         }
         if (result.IsLockedOut) return RedirectToPage("./Lockout");
 
-        Error = "Dieser Wiederherstellungscode ist ungültig oder wurde bereits verwendet.";
+        Error = Sprache.T("Dieser Wiederherstellungscode ist ungültig oder wurde bereits verwendet.", "This recovery code is invalid or has already been used.");
         return Page();
     }
 }

@@ -1,17 +1,17 @@
 @page
 @model Baudorf.Auth.Pages.Account.CodeModel
 @{
-    ViewData["Title"] = "Code Eingeben";
-    ViewData["BackText"] = "← Andere E-Mail";
+    ViewData["Title"] = T("Code Eingeben", "Enter Code");
+    ViewData["BackText"] = T("← Andere E-Mail", "← Different email");
     ViewData["BackUrl"] = Url.Page("./Login", new { returnUrl = Model.ReturnUrl });
 }
 
 <div class="icon-badge">@Icons.Mail</div>
-<p class="overline">@(Model.IsRegistration ? "E-Mail bestätigen" : "Anmeldecode")</p>
-<h1 class="title">Prüfen Sie <em>Ihr Postfach.</em></h1>
+<p class="overline">@(Model.IsRegistration ? T("E-Mail bestätigen", "Confirm email") : T("Anmeldecode", "Sign-in code"))</p>
+<h1 class="title">@T("Prüfen Sie", "Check")<em>@T(" Ihr Postfach.", " Your Inbox.")</em></h1>
 <p class="lead">
-    Wir haben einen 6-stelligen Code an <strong>@Model.MaskedEmail</strong> gesendet.
-    Er ist @EmailLoginService.CodeLifetime.TotalMinutes.ToString("0") Minuten gültig.
+    @T("Wir haben einen 6-stelligen Code an", "We have sent a 6-digit code to") <strong>@Model.MaskedEmail</strong>@T(" gesendet.", ".")
+    @T($"Er ist {EmailLoginService.CodeLifetime.TotalMinutes:0} Minuten gültig.", $"It is valid for {EmailLoginService.CodeLifetime.TotalMinutes:0} minutes.")
 </p>
 
 <form method="post" asp-page="./Code" class="form" novalidate>
@@ -27,7 +27,7 @@
     }
 
     <div class="field">
-        <label class="label" for="code">Code aus der E-Mail</label>
+        <label class="label" for="code">@T("Code aus der E-Mail", "Code from the email")</label>
         <div class="otp @(Model.Error is null ? null : "is-invalid")" data-otp data-autosubmit>
             <input class="input" id="code" name="Code" type="text" inputmode="numeric" pattern="[0-9]*"
                    autocomplete="one-time-code" maxlength="6" required autofocus
@@ -37,15 +37,15 @@
 
     <label class="check">
         <input type="checkbox" asp-for="RememberMe" />
-        <span>Angemeldet bleiben (14 Tage)</span>
+        <span>@T("Angemeldet bleiben (14 Tage)", "Stay signed in (14 days)")</span>
     </label>
 
-    <button type="submit" class="btn btn--primary btn--block">Bestätigen</button>
+    <button type="submit" class="btn btn--primary btn--block">@T("Bestätigen", "Confirm")</button>
 </form>
 
 <hr class="divider" />
 <form method="post" asp-page-handler="Resend" class="alt">
     <input type="hidden" asp-for="ReturnUrl" />
-    Keine E-Mail erhalten? Prüfen Sie auch den Spam-Ordner.
-    <br /><button type="submit" class="linkbtn" data-countdown="@Model.ResendWait">Code erneut senden</button>
+    @T("Keine E-Mail erhalten? Prüfen Sie auch den Spam-Ordner.", "No email received? Please also check your spam folder.")
+    <br /><button type="submit" class="linkbtn" data-countdown="@Model.ResendWait">@T("Code erneut senden", "Resend code")</button>
 </form>

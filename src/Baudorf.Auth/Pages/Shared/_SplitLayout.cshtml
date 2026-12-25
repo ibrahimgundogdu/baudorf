@@ -12,7 +12,7 @@
     var useTurnstile = ViewData["Turnstile"] is true && Turnstile.Value.Enabled;
 }
 <!doctype html>
-<html lang="de">
+<html lang="@Code">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -31,12 +31,15 @@
     <div class="split">
         <main class="split__main" id="main">
             <header class="brandbar">
-                <a class="lockup" href="~/" aria-label="Baudorf ID – Startseite">
+                <a class="lockup" href="~/" aria-label="@T("Baudorf ID, Startseite", "Baudorf ID, home")">
                     <img src="~/img/brand/baudorf-wordmark-ink.png" alt="Baudorf Immobilien GmbH" width="110" height="44" />
                     <span class="lockup__sep" aria-hidden="true"></span>
                     <span class="lockup__id">ID</span>
                 </a>
-                <a class="backlink" href="@backUrl">@backText</a>
+                <div class="brandbar__end">
+                    <partial name="_Sprachwahl" />
+                    <a class="backlink" href="@backUrl">@backText</a>
+                </div>
             </header>
 
             <div class="split__body">
@@ -45,19 +48,19 @@
 
             <footer class="foot">
                 <span>© @DateTime.UtcNow.Year Baudorf Immobilien GmbH</span>
-                <nav aria-label="Rechtliches">
-                    <a href="@Site.Value.ImpressumUrl" target="_blank" rel="noopener">Impressum</a>
-                    <a href="@Site.Value.DatenschutzUrl" target="_blank" rel="noopener">Datenschutz</a>
+                <nav aria-label="@T("Rechtliches", "Legal")">
+                    <a href="@Site.Value.ImpressumUrl" target="_blank" rel="noopener">@T("Impressum", "Legal notice")</a>
+                    <a href="@Site.Value.DatenschutzUrl" target="_blank" rel="noopener">@T("Datenschutz", "Privacy")</a>
                 </nav>
             </footer>
         </main>
 
         <aside class="split__visual" aria-hidden="true">
-            <span class="visual__chip">Geschützter Bereich · TLS</span>
+            <span class="visual__chip">@T("Geschützter Bereich · TLS", "Protected area · TLS")</span>
             <div class="visual__caption">
                 <img class="visual__emblem" src="~/img/brand/baudorf-emblem-gold.png" alt="" width="48" height="48" />
-                <p class="visual__quote">Diskret.<br /><em>Exklusiv.</em><br />Direkt.</p>
-                <p class="visual__meta">Off-Market-Immobilien · Velbert, NRW</p>
+                <p class="visual__quote">@T("Diskret.", "Discreet.")<br /><em>@T("Exklusiv.", "Exclusive.")</em><br />@T("Direkt.", "Direct.")</p>
+                <p class="visual__meta">@T("Off-Market-Immobilien · Velbert, NRW", "Off-market real estate · Velbert, NRW")</p>
             </div>
         </aside>
     </div>

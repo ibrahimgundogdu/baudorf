@@ -1,3 +1,4 @@
+using Baudorf.Auth.Services;
 using System.ComponentModel.DataAnnotations;
 using Baudorf.Auth.Data;
 using Microsoft.AspNetCore.Identity;
@@ -40,7 +41,7 @@ public class ProfileModel(UserManager<BaudorfUser> userManager, SignInManager<Ba
         await userManager.UpdateAsync(user);
         await signInManager.RefreshSignInAsync(user);
 
-        TempData["Status"] = "Ihr Profil wurde gespeichert. Die Anwendungen übernehmen den Namen bei der nächsten Anmeldung.";
+        TempData["Status"] = Sprache.T("Ihr Profil wurde gespeichert. Die Anwendungen übernehmen den Namen bei der nächsten Anmeldung.", "Your profile has been saved. The applications will use the new name the next time you sign in.");
         return RedirectToPage("./Index");
     }
 }

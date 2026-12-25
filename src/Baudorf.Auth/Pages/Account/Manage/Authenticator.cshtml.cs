@@ -48,7 +48,7 @@ public class AuthenticatorModel(
         if (!ok)
         {
             await userManager.AccessFailedAsync(user);
-            Error = "Der Code ist nicht korrekt.";
+            Error = Sprache.T("Der Code ist nicht korrekt.", "The code is not correct.");
             Code = string.Empty;
             return Page();
         }
@@ -60,7 +60,7 @@ public class AuthenticatorModel(
 
         if (IsDisable)
         {
-            TempData["Status"] = "Die Authenticator-App wurde deaktiviert. Sie melden sich jetzt nur noch per E-Mail-Code an.";
+            TempData["Status"] = Sprache.T("Die Authenticator-App wurde deaktiviert. Sie melden sich jetzt nur noch per E-Mail-Code an.", "The authenticator app has been turned off. You now sign in with the email code only.");
             return RedirectToPage("./Index");
         }
         return RedirectToPage("./EnableAuthenticator", new { pflicht = Required });

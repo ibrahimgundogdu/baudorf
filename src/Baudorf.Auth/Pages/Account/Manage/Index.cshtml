@@ -1,14 +1,14 @@
 @page
 @model Baudorf.Auth.Pages.Account.Manage.IndexModel
 @{
-    ViewData["Title"] = "Konto & Sicherheit";
+    ViewData["Title"] = T("Konto & Sicherheit", "Account & Security");
     var status = Model.Status ?? TempData["Status"] as string;
 }
 
 <header class="page__head">
-    <p class="overline">Mein Baudorf ID</p>
-    <h1 class="title">Konto &amp; <em>Sicherheit</em></h1>
-    <p class="lead">Ihr persönliches Baudorf-Konto. Änderungen gelten sofort in allen Anwendungen, die Sie nutzen.</p>
+    <p class="overline">@T("Mein Baudorf ID", "My Baudorf ID")</p>
+    <h1 class="title">@T("Konto", "Account") &amp; <em>@T("Sicherheit", "Security")</em></h1>
+    <p class="lead">@T("Ihr persönliches Baudorf-Konto. Änderungen gelten sofort in allen Anwendungen, die Sie nutzen.", "Your personal Baudorf account. Changes apply immediately in all applications you use.")</p>
 </header>
 
 <div class="sections">
@@ -19,25 +19,25 @@
     @if (Model.TwoFactorRequired && !Model.Me.TwoFactorEnabled)
     {
         <div class="alert alert--error" role="alert">
-            Für Ihre Rolle ist die Zwei-Faktor-Authentifizierung Pflicht.
-            <a asp-page="./EnableAuthenticator" asp-route-pflicht="true">Jetzt einrichten →</a>
+            @T("Für Ihre Rolle ist die Zwei-Faktor-Authentifizierung Pflicht.", "Two-factor authentication is mandatory for your role.")
+            <a asp-page="./EnableAuthenticator" asp-route-pflicht="true">@T("Jetzt einrichten →", "Set up now →")</a>
         </div>
     }
 
     <section class="sec" aria-labelledby="sec-profil">
         <div class="sec__head">
             <div>
-                <h2 class="sec__title" id="sec-profil">Profil</h2>
-                <p class="sec__desc">Name und E-Mail-Adresse Ihres Kontos</p>
+                <h2 class="sec__title" id="sec-profil">@T("Profil", "Profile")</h2>
+                <p class="sec__desc">@T("Name und E-Mail-Adresse Ihres Kontos", "Name and email address of your account")</p>
             </div>
         </div>
         <div class="sec__row">
             <span class="sec__icon">@Icons.User</span>
             <div class="sec__text">
                 <div class="sec__label">@Model.Me.AnzeigeName</div>
-                <div class="sec__meta">Mitglied seit @Zeit.Datum(Model.Me.CreatedAt)@(Model.LastLogin is { } ll ? $" · letzte Anmeldung {Zeit.Relativ(ll)}" : "")</div>
+                <div class="sec__meta">@T("Mitglied seit", "Member since") @Zeit.Datum(Model.Me.CreatedAt)@(Model.LastLogin is { } ll ? $" · {T("letzte Anmeldung", "last sign-in")} {Zeit.Relativ(ll)}" : "")</div>
             </div>
-            <a class="linkbtn" asp-page="./Profile">Bearbeiten</a>
+            <a class="linkbtn" asp-page="./Profile">@T("Bearbeiten", "Edit")</a>
         </div>
         <div class="sec__row">
             <span class="sec__icon">@Icons.Mail</span>
@@ -46,10 +46,10 @@
                     @Model.Me.Email
                     @if (Model.Me.EmailConfirmed)
                     {
-                        <span class="badge badge--ok">Bestätigt</span>
+                        <span class="badge badge--ok">@T("Bestätigt", "Confirmed")</span>
                     }
                 </div>
-                <div class="sec__meta">Hierhin senden wir Ihre Anmeldecodes.</div>
+                <div class="sec__meta">@T("Hierhin senden wir Ihre Anmeldecodes.", "This is where we send your sign-in codes.")</div>
             </div>
         </div>
     </section>
@@ -57,48 +57,48 @@
     <section class="sec" aria-labelledby="sec-sicherheit">
         <div class="sec__head">
             <div>
-                <h2 class="sec__title" id="sec-sicherheit">Anmeldung &amp; Sicherheit</h2>
+                <h2 class="sec__title" id="sec-sicherheit">@T("Anmeldung", "Sign-in") &amp; @T("Sicherheit", "Security")</h2>
                 <p class="sec__desc">
                     @(Model.TwoFactorRequired
-                        ? "Für Ihre Rolle ist die Zwei-Faktor-Authentifizierung verpflichtend."
-                        : "Schützen Sie Ihr Konto zusätzlich mit einer Authenticator-App.")
+                        ? T("Für Ihre Rolle ist die Zwei-Faktor-Authentifizierung verpflichtend.", "Two-factor authentication is mandatory for your role.")
+                        : T("Schützen Sie Ihr Konto zusätzlich mit einer Authenticator-App.", "Protect your account further with an authenticator app."))
                 </p>
             </div>
         </div>
         <div class="sec__row">
             <span class="sec__icon">@Icons.Mail</span>
             <div class="sec__text">
-                <div class="sec__label">Anmeldecode per E-Mail <span class="badge badge--ok">Aktiv</span></div>
-                <div class="sec__meta">Kein Passwort nötig: Bei jeder Anmeldung erhalten Sie einen Einmal-Code.</div>
+                <div class="sec__label">@T("Anmeldecode per E-Mail", "Sign-in code by email") <span class="badge badge--ok">@T("Aktiv", "Active")</span></div>
+                <div class="sec__meta">@T("Kein Passwort nötig: Bei jeder Anmeldung erhalten Sie einen Einmal-Code.", "No password needed: you receive a one-time code each time you sign in.")</div>
             </div>
         </div>
         <div class="sec__row">
             <span class="sec__icon">@Icons.Phone</span>
             <div class="sec__text">
                 <div class="sec__label">
-                    Authenticator-App
+                    @T("Authenticator-App", "Authenticator app")
                     @if (Model.Me.TwoFactorEnabled)
                     {
-                        <span class="badge badge--ok">Aktiv</span>
+                        <span class="badge badge--ok">@T("Aktiv", "Active")</span>
                     }
                     else
                     {
-                        <span class="badge @(Model.TwoFactorRequired ? "badge--err" : "badge--muted")">@(Model.TwoFactorRequired ? "Erforderlich" : "Aus")</span>
+                        <span class="badge @(Model.TwoFactorRequired ? "badge--err" : "badge--muted")">@(Model.TwoFactorRequired ? T("Erforderlich", "Required") : T("Aus", "Off"))</span>
                     }
                 </div>
-                <div class="sec__meta">Google Authenticator, Microsoft Authenticator, 1Password o. ä.</div>
+                <div class="sec__meta">@T("Google Authenticator, Microsoft Authenticator, 1Password o. ä.", "Google Authenticator, Microsoft Authenticator, 1Password or similar")</div>
             </div>
             @if (Model.Me.TwoFactorEnabled)
             {
-                <a class="linkbtn" asp-page="./Authenticator" asp-route-mode="reset">Neu einrichten</a>
+                <a class="linkbtn" asp-page="./Authenticator" asp-route-mode="reset">@T("Neu einrichten", "Set up again")</a>
                 @if (!Model.TwoFactorRequired)
                 {
-                    <a class="linkbtn linkbtn--danger" asp-page="./Authenticator" asp-route-mode="disable">Deaktivieren</a>
+                    <a class="linkbtn linkbtn--danger" asp-page="./Authenticator" asp-route-mode="disable">@T("Deaktivieren", "Turn off")</a>
                 }
             }
             else
             {
-                <a class="linkbtn" asp-page="./EnableAuthenticator" asp-route-pflicht="@Model.TwoFactorRequired">Einrichten</a>
+                <a class="linkbtn" asp-page="./EnableAuthenticator" asp-route-pflicht="@Model.TwoFactorRequired">@T("Einrichten", "Set up")</a>
             }
         </div>
         @if (Model.Me.TwoFactorEnabled)
@@ -107,17 +107,17 @@
                 <span class="sec__icon">@Icons.Shield</span>
                 <div class="sec__text">
                     <div class="sec__label">
-                        Wiederherstellungscodes
+                        @T("Wiederherstellungscodes", "Recovery codes")
                         @if (Model.RecoveryCodesLeft <= 3)
                         {
-                            <span class="badge badge--err">Nur noch @Model.RecoveryCodesLeft</span>
+                            <span class="badge badge--err">@T($"Nur noch {Model.RecoveryCodesLeft}", $"Only {Model.RecoveryCodesLeft} left")</span>
                         }
                     </div>
-                    <div class="sec__meta">@Model.RecoveryCodesLeft von 10 Codes verfügbar, für den Fall, dass Ihr Telefon verloren geht.</div>
+                    <div class="sec__meta">@T($"{Model.RecoveryCodesLeft} von 10 Codes verfügbar, für den Fall, dass Ihr Telefon verloren geht.", $"{Model.RecoveryCodesLeft} of 10 codes available, in case you lose your phone.")</div>
                 </div>
                 <form method="post" asp-page="./RecoveryCodes"
-                      data-confirm="Neue Codes erzeugen? Die bisherigen Codes werden dabei ungültig.">
-                    <button type="submit" class="linkbtn">Neu erzeugen</button>
+                      data-confirm="@T("Neue Codes erzeugen? Die bisherigen Codes werden dabei ungültig.", "Generate new codes? Your previous codes will stop working.")">
+                    <button type="submit" class="linkbtn">@T("Neu erzeugen", "Generate new")</button>
                 </form>
             </div>
         }
@@ -126,14 +126,14 @@
     <section class="sec" aria-labelledby="sec-sitzungen">
         <div class="sec__head">
             <div>
-                <h2 class="sec__title" id="sec-sitzungen">Aktive Sitzungen</h2>
-                <p class="sec__desc">Geräte, auf denen Sie derzeit bei Baudorf ID angemeldet sind</p>
+                <h2 class="sec__title" id="sec-sitzungen">@T("Aktive Sitzungen", "Active Sessions")</h2>
+                <p class="sec__desc">@T("Geräte, auf denen Sie derzeit bei Baudorf ID angemeldet sind", "Devices on which you are currently signed in to Baudorf ID")</p>
             </div>
             @if (Model.Sessions.Count > 1)
             {
                 <form method="post" asp-page-handler="RevokeOthers"
-                      data-confirm="Alle anderen Geräte abmelden?">
-                    <button type="submit" class="linkbtn linkbtn--danger">Alle anderen abmelden</button>
+                      data-confirm="@T("Alle anderen Geräte abmelden?", "Sign out all other devices?")">
+                    <button type="submit" class="linkbtn linkbtn--danger">@T("Alle anderen abmelden", "Sign out all others")</button>
                 </form>
             }
         </div>
@@ -146,16 +146,16 @@
                         @s.Device
                         @if (s.IsCurrent)
                         {
-                            <span class="badge badge--gold">Dieses Gerät</span>
+                            <span class="badge badge--gold">@T("Dieses Gerät", "This device")</span>
                         }
                     </div>
-                    <div class="sec__meta">@(s.Ip ?? "IP unbekannt") · @(s.IsCurrent ? "jetzt aktiv" : Zeit.Relativ(s.LastSeen)) · angemeldet am @Zeit.Datum(s.Created)</div>
+                    <div class="sec__meta">@(s.Ip ?? T("IP unbekannt", "IP unknown")) · @(s.IsCurrent ? T("jetzt aktiv", "active now") : Zeit.Relativ(s.LastSeen)) · @T("angemeldet am", "signed in on") @Zeit.Datum(s.Created)</div>
                 </div>
                 @if (!s.IsCurrent)
                 {
                     <form method="post" asp-page-handler="RevokeSession">
                         <input type="hidden" name="id" value="@s.Id" />
-                        <button type="submit" class="linkbtn linkbtn--danger">Abmelden</button>
+                        <button type="submit" class="linkbtn linkbtn--danger">@T("Abmelden", "Sign out")</button>
                     </form>
                 }
             </div>
@@ -165,8 +165,8 @@
     <section class="sec" aria-labelledby="sec-apps">
         <div class="sec__head">
             <div>
-                <h2 class="sec__title" id="sec-apps">Anwendungen</h2>
-                <p class="sec__desc">Ihre Rollen je Anwendung · vergeben durch den Baudorf-ID-Administrator</p>
+                <h2 class="sec__title" id="sec-apps">@T("Anwendungen", "Applications")</h2>
+                <p class="sec__desc">@T("Ihre Rollen je Anwendung · vergeben durch den Baudorf-ID-Administrator", "Your roles per application · assigned by the Baudorf ID administrator")</p>
             </div>
         </div>
         @foreach (var app in Model.Apps)
@@ -178,21 +178,21 @@
                     <div class="sec__meta">
                         @if (app.Roles.Count > 0)
                         {
-                            @:Rolle: @string.Join(", ", app.Roles)
+                            <text>@T("Rolle:", "Role:") @string.Join(", ", app.Roles)</text>
                         }
                         else if (app.RequiresRole)
                         {
-                            @:Kein Zugriff. Freischaltung durch einen Administrator nötig
+                            <text>@T("Kein Zugriff. Freischaltung durch einen Administrator nötig", "No access. Activation by an administrator required")</text>
                         }
                         else
                         {
-                            @:Zugriff beim ersten Besuch
+                            <text>@T("Zugriff beim ersten Besuch", "Access on first visit")</text>
                         }
                     </div>
                 </div>
                 @if (!string.IsNullOrWhiteSpace(app.Url) && (app.Roles.Count > 0 || !app.RequiresRole))
                 {
-                    <a class="linkbtn" href="@app.Url">Öffnen →</a>
+                    <a class="linkbtn" href="@app.Url">@T("Öffnen →", "Open →")</a>
                 }
             </div>
         }
@@ -201,10 +201,10 @@
     <section class="sec" aria-labelledby="sec-delete">
         <div class="sec__head">
             <div>
-                <h2 class="sec__title" id="sec-delete">Konto Löschen</h2>
-                <p class="sec__desc">Ihr Baudorf-ID-Konto und alle Rollen werden endgültig entfernt (Art. 17 DSGVO).</p>
+                <h2 class="sec__title" id="sec-delete">@T("Konto Löschen", "Delete Account")</h2>
+                <p class="sec__desc">@T("Ihr Baudorf-ID-Konto und alle Rollen werden endgültig entfernt (Art. 17 DSGVO).", "Your Baudorf ID account and all roles will be removed permanently (Art. 17 GDPR).")</p>
             </div>
-            <a class="linkbtn linkbtn--danger" asp-page="./Delete">Konto Löschen</a>
+            <a class="linkbtn linkbtn--danger" asp-page="./Delete">@T("Konto Löschen", "Delete Account")</a>
         </div>
     </section>
 </div>

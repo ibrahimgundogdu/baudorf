@@ -56,26 +56,26 @@ public class DetailModel(
         if (!await LoadAsync(ct)) return NotFound();
         if (!ModelState.IsValid) return Page();
         return Done(await admin.UpdateProfileAsync(Me, Target, Profile.Vorname, Profile.Nachname, Profile.Email, ct),
-            "Profil gespeichert.");
+            Sprache.T("Profil gespeichert.", "Profile saved."));
     }
 
     public async Task<IActionResult> OnPostRolesAsync(CancellationToken ct)
     {
         if (!await LoadAsync(ct)) return NotFound();
-        return Done(await admin.SetRolesAsync(Me, Target, Roles, IdAdmin, ct), "Rollen gespeichert.");
+        return Done(await admin.SetRolesAsync(Me, Target, Roles, IdAdmin, ct), Sprache.T("Rollen gespeichert.", "Roles saved."));
     }
 
     public async Task<IActionResult> OnPostLockAsync(CancellationToken ct) =>
-        await LoadAsync(ct) ? Done(await admin.LockAsync(Me, Target, ct), "Konto gesperrt und überall abgemeldet.") : NotFound();
+        await LoadAsync(ct) ? Done(await admin.LockAsync(Me, Target, ct), Sprache.T("Konto gesperrt und überall abgemeldet.", "Account locked and signed out everywhere.")) : NotFound();
 
     public async Task<IActionResult> OnPostUnlockAsync(CancellationToken ct) =>
-        await LoadAsync(ct) ? Done(await admin.UnlockAsync(Me, Target, ct), "Konto entsperrt.") : NotFound();
+        await LoadAsync(ct) ? Done(await admin.UnlockAsync(Me, Target, ct), Sprache.T("Konto entsperrt.", "Account unlocked.")) : NotFound();
 
     public async Task<IActionResult> OnPostResetTwoFactorAsync(CancellationToken ct) =>
-        await LoadAsync(ct) ? Done(await admin.ResetTwoFactorAsync(Me, Target, ct), "Authenticator entfernt. Das Konto wurde abgemeldet.") : NotFound();
+        await LoadAsync(ct) ? Done(await admin.ResetTwoFactorAsync(Me, Target, ct), Sprache.T("Authenticator entfernt. Das Konto wurde abgemeldet.", "Authenticator removed. The account has been signed out.")) : NotFound();
 
     public async Task<IActionResult> OnPostEndSessionsAsync(CancellationToken ct) =>
-        await LoadAsync(ct) ? Done(await admin.EndSessionsAsync(Me, Target, ct), "Alle Sitzungen beendet.") : NotFound();
+        await LoadAsync(ct) ? Done(await admin.EndSessionsAsync(Me, Target, ct), Sprache.T("Alle Sitzungen beendet.", "All sessions ended.")) : NotFound();
 
     public async Task<IActionResult> OnPostDeleteAsync(CancellationToken ct)
     {
@@ -83,7 +83,7 @@ public class DetailModel(
         var name = Target.AnzeigeName;
         var result = await admin.DeleteAsync(Me, Target, ct);
         if (!result.Ok) return Done(result, "");
-        Status = $"Konto „{name}“ wurde gelöscht.";
+        Status = Sprache.T($"Konto „{name}“ wurde gelöscht.", $"Account “{name}” has been deleted.");
         return RedirectToPage("./Index");
     }
 

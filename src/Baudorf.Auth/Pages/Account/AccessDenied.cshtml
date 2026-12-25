@@ -2,27 +2,27 @@
 @model Baudorf.Auth.Pages.Account.AccessDeniedModel
 @inject Microsoft.Extensions.Options.IOptions<AuthSiteOptions> Site
 @{
-    ViewData["Title"] = "Kein Zugriff";
-    ViewData["BackText"] = "← Zum Konto";
+    ViewData["Title"] = T("Kein Zugriff", "No Access");
+    ViewData["BackText"] = T("← Zum Konto", "← To account");
     ViewData["BackUrl"] = Url.Content("~/Account/Manage");
 }
 <div class="icon-badge icon-badge--muted">@Icons.Lock</div>
-<p class="overline">Kein Zugriff</p>
-<h1 class="title">Für @Model.App Noch <em>Nicht Freigeschaltet.</em></h1>
-<p class="lead">Ihr Baudorf-ID-Konto ist aktiv, hat aber keine Berechtigung für diese Anwendung. Ein Administrator kann Ihnen eine Rolle zuweisen.</p>
+<p class="overline">@T("Kein Zugriff", "No access")</p>
+<h1 class="title">@if (IstEn) { <text>Not Yet Enabled <em>for @(Model.App).</em></text> } else { <text>Für @Model.App Noch <em>Nicht Freigeschaltet.</em></text> }</h1>
+<p class="lead">@T("Ihr Baudorf-ID-Konto ist aktiv, hat aber keine Berechtigung für diese Anwendung. Ein Administrator kann Ihnen eine Rolle zuweisen.", "Your Baudorf ID account is active but has no permission for this application. An administrator can assign you a role.")</p>
 
 @if (Model.Email is not null)
 {
     <div class="identity-card">
-        <span class="label">Angemeldet als</span>
+        <span class="label">@T("Angemeldet als", "Signed in as")</span>
         <strong>@Model.Email</strong>
     </div>
 }
 
 <div class="stack">
-    <a class="btn btn--primary btn--block" href="mailto:@(Site.Value.SupportEmail)?subject=Zugriff%20auf%20@Uri.EscapeDataString(Model.App)">Zugriff anfragen</a>
+    <a class="btn btn--primary btn--block" href="mailto:@(Site.Value.SupportEmail)?subject=@T("Zugriff%20auf%20", "Access%20to%20")@Uri.EscapeDataString(Model.App)">@T("Zugriff anfragen", "Request access")</a>
     <form method="post" asp-page="./Logout">
         <input type="hidden" name="next" value="@Url.Page("./Login")" />
-        <button type="submit" class="btn btn--secondary btn--block">Mit anderem Konto anmelden</button>
+        <button type="submit" class="btn btn--secondary btn--block">@T("Mit anderem Konto anmelden", "Sign in with a different account")</button>
     </form>
 </div>

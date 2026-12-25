@@ -2,18 +2,18 @@
 @model Baudorf.Auth.Pages.Account.LoginModel
 @inject IClientCatalog Clients
 @{
-    ViewData["Title"] = "Anmelden";
+    ViewData["Title"] = T("Anmelden", "Sign In");
     ViewData["Turnstile"] = true;
     var target = Clients.FromReturnUrl(Model.ReturnUrl);
-    var emailError = ViewData.ModelState["Email"]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var emailError = Meldung(ViewData.ModelState["Email"]?.Errors.FirstOrDefault()?.ErrorMessage);
 }
 
 <p class="overline">Baudorf ID</p>
-<h1 class="title">Willkommen <em>Zurück.</em></h1>
+<h1 class="title">@T("Willkommen", "Welcome")<em>@T(" Zurück.", " Back.")</em></h1>
 <p class="lead">
-    @if (target is not null) { <text>Melden Sie sich an, um zu <strong>@target.DisplayName</strong> fortzufahren.</text> }
-    else { <text>Ihr persönlicher Zugang zu Baudorf.</text> }
-    Wir senden Ihnen einen Anmeldecode per E-Mail. Ganz ohne Passwort.
+    @if (target is not null) { <text>@T("Melden Sie sich an, um zu", "Sign in to continue to") <strong>@target.DisplayName</strong>@T(" fortzufahren.", ".")</text> }
+    else { <text>@T("Ihr persönlicher Zugang zu Baudorf.", "Your personal access to Baudorf.")</text> }
+    @T("Wir senden Ihnen einen Anmeldecode per E-Mail. Ganz ohne Passwort.", "We will send you a sign-in code by email. No password needed.")
 </p>
 
 <form method="post" class="form" novalidate>
@@ -25,17 +25,17 @@
     }
 
     <div class="field">
-        <label class="label" asp-for="Email">E-Mail-Adresse</label>
+        <label class="label" asp-for="Email">@T("E-Mail-Adresse", "Email address")</label>
         <input class="input" asp-for="Email" type="email" autocomplete="username email" inputmode="email"
-               autocapitalize="none" spellcheck="false" placeholder="name@beispiel.de" autofocus
+               autocapitalize="none" spellcheck="false" placeholder="@T("name@beispiel.de", "name@example.com")" autofocus
                aria-invalid="@(emailError is null ? "false" : "true")" aria-describedby="email-error" />
         <span class="field__error" id="email-error">@emailError</span>
     </div>
 
     <partial name="_Turnstile" />
 
-    <button type="submit" class="btn btn--primary btn--block">Code senden</button>
+    <button type="submit" class="btn btn--primary btn--block">@T("Code senden", "Send code")</button>
 </form>
 
 <hr class="divider" />
-<p class="alt">Noch keinen Zugang?<a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Konto anlegen →</a></p>
+<p class="alt">@T("Noch keinen Zugang?", "No account yet?")<a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">@T("Konto anlegen →", "Create account →")</a></p>

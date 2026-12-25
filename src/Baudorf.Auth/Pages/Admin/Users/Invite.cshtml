@@ -1,31 +1,31 @@
 @page
 @model Baudorf.Auth.Pages.Admin.Users.InviteModel
 @{
-    ViewData["Title"] = "Benutzer Einladen";
-    string Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage ?? "";
+    ViewData["Title"] = T("Benutzer Einladen", "Invite User");
+    string Err(string key) => Meldung(ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage) ?? "";
 }
 <header class="page__head">
-    <p class="overline"><a asp-page="./Index">Benutzer &amp; Rollen</a></p>
-    <h1 class="title">Benutzer <em>Einladen</em></h1>
-    <p class="lead">Das Konto wird ohne Passwort angelegt. Die eingeladene Person meldet sich mit ihrer E-Mail-Adresse und einem Code an.</p>
+    <p class="overline"><a asp-page="./Index">@T("Benutzer", "Users") &amp; @T("Rollen", "Roles")</a></p>
+    @if (IstEn) { <h1 class="title">Invite <em>User</em></h1> } else { <h1 class="title">Benutzer <em>Einladen</em></h1> }
+    <p class="lead">@T("Das Konto wird ohne Passwort angelegt. Die eingeladene Person meldet sich mit ihrer E-Mail-Adresse und einem Code an.", "The account is created without a password. The invited person signs in with their email address and a code.")</p>
 </header>
 
 <form method="post" class="stack" novalidate>
     @if (Model.Error is not null)
     {
         <div class="alert alert--error" role="alert">@Model.Error
-            @if (Model.ExistingId is not null) { <a asp-page="./Detail" asp-route-id="@Model.ExistingId">Konto öffnen →</a> }
+            @if (Model.ExistingId is not null) { <a asp-page="./Detail" asp-route-id="@Model.ExistingId">@T("Konto öffnen", "Open account") →</a> }
         </div>
     }
     <section class="sec">
-        <div class="sec__head"><div><h2 class="sec__title">Person</h2></div></div>
+        <div class="sec__head"><div><h2 class="sec__title">@T("Person", "Person")</h2></div></div>
         <div class="sec__body form form--flush">
             <div class="row-2">
-                <div class="field"><label class="label" asp-for="Vorname">Vorname</label><input class="input" asp-for="Vorname" autocomplete="off" /></div>
-                <div class="field"><label class="label" asp-for="Nachname">Nachname</label><input class="input" asp-for="Nachname" autocomplete="off" /></div>
+                <div class="field"><label class="label" asp-for="Vorname">@T("Vorname", "First name")</label><input class="input" asp-for="Vorname" autocomplete="off" /></div>
+                <div class="field"><label class="label" asp-for="Nachname">@T("Nachname", "Last name")</label><input class="input" asp-for="Nachname" autocomplete="off" /></div>
             </div>
             <div class="field">
-                <label class="label" asp-for="Email">E-Mail-Adresse</label>
+                <label class="label" asp-for="Email">@T("E-Mail-Adresse", "Email address")</label>
                 <input class="input" asp-for="Email" type="email" autocapitalize="none" spellcheck="false" autocomplete="off" />
                 <span class="field__error">@Err("Email")</span>
             </div>
@@ -33,8 +33,8 @@
     </section>
 
     <section class="sec">
-        <div class="sec__head"><div><h2 class="sec__title">Rollen Je Anwendung</h2>
-            <p class="sec__desc">Ohne Rolle erhält die Person nur Anwendungen mit Standardrolle (z. B. baudorf.de als Investor).</p></div></div>
+        <div class="sec__head"><div><h2 class="sec__title">@T("Rollen Je Anwendung", "Roles Per Application")</h2>
+            <p class="sec__desc">@T("Ohne Rolle erhält die Person nur Anwendungen mit Standardrolle (z. B. baudorf.de als Investor).", "Without a role, the person only gets applications with a default role (e.g. baudorf.de as Investor).")</p></div></div>
         <div class="sec__body">
             <div class="rolegrid">
                 @foreach (var app in Model.Apps)
@@ -45,7 +45,7 @@
                         {
                             <label class="check">
                                 <input type="checkbox" name="Roles[@app.ClientId]" value="@role" checked="@Model.Checked(app.ClientId, role)" />
-                                <span>@role @if (Model.TwoFactorRoles.Contains(role)) { <span class="tag">2FA-Pflicht</span> }</span>
+                                <span>@role @if (Model.TwoFactorRoles.Contains(role)) { <span class="tag">@T("2FA-Pflicht", "2FA required")</span> }</span>
                             </label>
                         }
                     </fieldset>
@@ -54,7 +54,7 @@
                     <legend>Baudorf ID</legend>
                     <label class="check">
                         <input type="checkbox" name="IdAdmin" value="true" checked="@Model.IdAdmin" />
-                        <span>ID-Administrator <span class="tag">2FA-Pflicht</span></span>
+                        <span>@T("ID-Administrator", "ID administrator") <span class="tag">@T("2FA-Pflicht", "2FA required")</span></span>
                     </label>
                 </fieldset>
             </div>
@@ -62,7 +62,7 @@
     </section>
 
     <div class="actions">
-        <button type="submit" class="btn btn--primary btn--sm">Einladung senden</button>
-        <a class="btn btn--secondary btn--sm" asp-page="./Index">Abbrechen</a>
+        <button type="submit" class="btn btn--primary btn--sm">@T("Einladung senden", "Send invitation")</button>
+        <a class="btn btn--secondary btn--sm" asp-page="./Index">@T("Abbrechen", "Cancel")</a>
     </div>
 </form>

@@ -43,6 +43,7 @@ public class RegisterModel(
     public IActionResult OnGet()
     {
         if (User.Identity?.IsAuthenticated == true) return LocalRedirect(Url.Content("~/Account/Manage"));
+        Input.Email = LoginHint.Aus(Url, ReturnUrl) ?? string.Empty;
         return Page();
     }
 
@@ -52,7 +53,7 @@ public class RegisterModel(
 
         if (!await turnstile.VerifyAsync(Request.Form["cf-turnstile-response"], null, ct))
         {
-            Error = "Die Sicherheitsprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut.";
+            Error = Sprache.T("Die Sicherheitsprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut.", "The security check failed. Please try again.");
             return Page();
         }
 
@@ -66,13 +67,13 @@ public class RegisterModel(
                     new LoginChallengeState(result.ChallengeId, EmailLoginService.Normalize(Input.Email), true));
                 return RedirectToPage("./Code", new { returnUrl = ReturnUrl });
             case StartStatus.TooSoon:
-                Error = $"Bitte warten Sie {result.WaitSeconds} Sekunden, bevor Sie einen neuen Code anfordern.";
+                Error = Sprache.T($"Bitte warten Sie {result.WaitSeconds} Sekunden, bevor Sie einen neuen Code anfordern.", $"Please wait {result.WaitSeconds} seconds before requesting a new code.");
                 return Page();
             case StartStatus.Throttled:
-                Error = "Zu viele Code-Anforderungen. Bitte versuchen Sie es in einigen Minuten erneut.";
+                Error = Sprache.T("Zu viele Code-Anforderungen. Bitte versuchen Sie es in einigen Minuten erneut.", "Too many code requests. Please try again in a few minutes.");
                 return Page();
             default:
-                Error = "Die Bestätigungs-E-Mail konnte nicht versendet werden. Bitte versuchen Sie es später erneut.";
+                Error = Sprache.T("Die Bestätigungs-E-Mail konnte nicht versendet werden. Bitte versuchen Sie es später erneut.", "The confirmation email could not be sent. Please try again later.");
                 return Page();
         }
     }

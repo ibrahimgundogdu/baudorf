@@ -1,19 +1,19 @@
 @page
 @model Baudorf.Auth.Pages.Account.Manage.DeleteModel
 @{
-    ViewData["Title"] = "Konto Löschen";
+    ViewData["Title"] = T("Konto Löschen", "Delete Account");
 }
 <header class="page__head">
-    <p class="overline"><a href="~/Account/Manage">Mein Baudorf ID</a></p>
-    <h1 class="title">Konto <em>Löschen</em></h1>
-    <p class="lead">Ihr Baudorf-ID-Konto, alle Rollen und Sitzungen werden endgültig entfernt. Sie verlieren den Zugang zu allen Baudorf-Anwendungen, auf baudorf.de z. B. Ihre Merkliste und Ihre Off-Market-Freigabe. Dies kann nicht rückgängig gemacht werden.</p>
+    <p class="overline"><a href="~/Account/Manage">@T("Mein Baudorf ID", "My Baudorf ID")</a></p>
+    <h1 class="title">@T("Konto", "Delete") <em>@T("Löschen", "Account")</em></h1>
+    <p class="lead">@T("Ihr Baudorf-ID-Konto, alle Rollen und Sitzungen werden endgültig entfernt. Sie verlieren den Zugang zu allen Baudorf-Anwendungen, auf baudorf.de z. B. Ihre Merkliste und Ihre Off-Market-Freigabe. Dies kann nicht rückgängig gemacht werden.", "Your Baudorf ID account, all roles and sessions will be removed permanently. You will lose access to all Baudorf applications, for example your watch list and your off-market approval on baudorf.de. This cannot be undone.")</p>
 </header>
 
 <section class="sec">
     @if (Model.LastAdmin)
     {
         <div class="sec__body">
-            <div class="alert alert--error" role="alert">Sie sind der einzige ID-Administrator. Bitte ernennen Sie zuerst einen weiteren Administrator.</div>
+            <div class="alert alert--error" role="alert">@T("Sie sind der einzige ID-Administrator. Bitte ernennen Sie zuerst einen weiteren Administrator.", "You are the only ID administrator. Please appoint another administrator first.")</div>
         </div>
     }
     else
@@ -24,19 +24,19 @@
                 <div class="alert alert--error" role="alert">@Model.Error</div>
             }
             <div class="field">
-                <label class="label" asp-for="ConfirmEmail">Zur Bestätigung Ihre E-Mail-Adresse</label>
+                <label class="label" asp-for="ConfirmEmail">@T("Zur Bestätigung Ihre E-Mail-Adresse", "Your email address to confirm")</label>
                 <input class="input" asp-for="ConfirmEmail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" />
             </div>
             @if (Model.NeedsCode)
             {
                 <div class="field">
-                    <label class="label" asp-for="Code">Code aus der Authenticator-App</label>
+                    <label class="label" asp-for="Code">@T("Code aus der Authenticator-App", "Code from the authenticator app")</label>
                     <input class="input" asp-for="Code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
                 </div>
             }
             <div class="actions">
-                <button type="submit" class="btn btn--danger btn--sm">Endgültig löschen</button>
-                <a class="btn btn--secondary btn--sm" href="~/Account/Manage">Abbrechen</a>
+                <button type="submit" class="btn btn--danger btn--sm">@T("Endgültig löschen", "Delete permanently")</button>
+                <a class="btn btn--secondary btn--sm" href="~/Account/Manage">@T("Abbrechen", "Cancel")</a>
             </div>
         </form>
     }

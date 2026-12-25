@@ -2,15 +2,15 @@
 @model Baudorf.Auth.Pages.Account.RecoveryModel
 @inject Microsoft.Extensions.Options.IOptions<AuthSiteOptions> Site
 @{
-    ViewData["Title"] = "Wiederherstellungscode";
-    ViewData["BackText"] = "← Zurück";
+    ViewData["Title"] = T("Wiederherstellungscode", "Recovery Code");
+    ViewData["BackText"] = T("← Zurück", "← Back");
     ViewData["BackUrl"] = Url.Page("./Authenticator", new { returnUrl = Model.ReturnUrl, rememberMe = Model.RememberMe });
 }
 
 <div class="icon-badge">@Icons.Shield</div>
-<p class="overline">Wiederherstellung</p>
-<h1 class="title">Ohne App <em>Anmelden.</em></h1>
-<p class="lead">Geben Sie einen der Wiederherstellungscodes ein, die Sie bei der Einrichtung gespeichert haben. Jeder Code funktioniert nur einmal.</p>
+<p class="overline">@T("Wiederherstellung", "Recovery")</p>
+<h1 class="title">@T("Ohne App", "Sign In")<em>@T(" Anmelden.", " Without the App.")</em></h1>
+<p class="lead">@T("Geben Sie einen der Wiederherstellungscodes ein, die Sie bei der Einrichtung gespeichert haben. Jeder Code funktioniert nur einmal.", "Enter one of the recovery codes you saved during setup. Each code works only once.")</p>
 
 <form method="post" class="form" novalidate>
     <input type="hidden" asp-for="ReturnUrl" />
@@ -22,13 +22,13 @@
     }
 
     <div class="field">
-        <label class="label" asp-for="Code">Wiederherstellungscode</label>
+        <label class="label" asp-for="Code">@T("Wiederherstellungscode", "Recovery code")</label>
         <input class="input" asp-for="Code" autocomplete="off" autocapitalize="none" spellcheck="false"
-               placeholder="z. B. 7XK2D-9QW4M" autofocus />
+               placeholder="@T("z. B. 7XK2D-9QW4M", "e.g. 7XK2D-9QW4M")" autofocus />
     </div>
 
-    <button type="submit" class="btn btn--primary btn--block">Anmelden</button>
+    <button type="submit" class="btn btn--primary btn--block">@T("Anmelden", "Sign in")</button>
 </form>
 
 <hr class="divider" />
-<p class="alt">Auch keine Codes mehr?<a href="mailto:@(Site.Value.SupportEmail)?subject=Baudorf%20ID%20%E2%80%93%20Zugang%20wiederherstellen">Kontakt aufnehmen</a></p>
+<p class="alt">@T("Auch keine Codes mehr?", "No codes left either?")<a href="mailto:@(Site.Value.SupportEmail)?subject=@T("Baudorf%20ID%3A%20Zugang%20wiederherstellen", "Baudorf%20ID%3A%20Restore%20access")">@T("Kontakt aufnehmen", "Contact us")</a></p>

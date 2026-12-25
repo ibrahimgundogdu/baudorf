@@ -11,7 +11,7 @@
     var section = ViewData["Nav"] as string ?? "konto";
 }
 <!doctype html>
-<html lang="de">
+<html lang="@Code">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -22,23 +22,24 @@
 </head>
 <body>
     <header class="topbar">
-        <a class="lockup" href="~/Account/Manage" aria-label="Baudorf ID – Konto">
+        <a class="lockup" href="~/Account/Manage" aria-label="@T("Baudorf ID, Konto", "Baudorf ID, account")">
             <img src="~/img/brand/baudorf-wordmark-ink.png" alt="Baudorf Immobilien GmbH" width="100" height="40" />
             <span class="lockup__sep" aria-hidden="true"></span>
             <span class="lockup__id">ID</span>
         </a>
         <div class="usermenu">
-            <nav class="topnav" aria-label="Hauptnavigation">
-                <a href="~/Account/Manage" aria-current="@(section == "konto" ? "page" : null)">Konto</a>
+            <nav class="topnav" aria-label="@T("Hauptnavigation", "Main navigation")">
+                <a href="~/Account/Manage" aria-current="@(section == "konto" ? "page" : null)">@T("Konto", "Account")</a>
                 @if (isIdAdmin)
                 {
-                    <a href="~/Admin/Users" aria-current="@(section == "admin" && ViewData["Sub"] is not "apps" and not "log" ? "page" : null)">Benutzer</a>
-                    <a href="~/Admin/Apps" aria-current="@(ViewData["Sub"] is "apps" ? "page" : null)">Anwendungen</a>
-                    <a href="~/Admin/Protokoll" aria-current="@(ViewData["Sub"] is "log" ? "page" : null)">Protokoll</a>
+                    <a href="~/Admin/Users" aria-current="@(section == "admin" && ViewData["Sub"] is not "apps" and not "log" ? "page" : null)">@T("Benutzer", "Users")</a>
+                    <a href="~/Admin/Apps" aria-current="@(ViewData["Sub"] is "apps" ? "page" : null)">@T("Anwendungen", "Applications")</a>
+                    <a href="~/Admin/Protokoll" aria-current="@(ViewData["Sub"] is "log" ? "page" : null)">@T("Protokoll", "Log")</a>
                 }
+                <partial name="_Sprachwahl" />
                 <form method="post" action="~/Account/Logout">
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="linkbtn">Abmelden</button>
+                    <button type="submit" class="linkbtn">@T("Abmelden", "Sign out")</button>
                 </form>
             </nav>
             <span class="avatar" aria-hidden="true">@initials</span>

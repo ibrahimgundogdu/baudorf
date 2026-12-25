@@ -201,6 +201,7 @@ app.Use(async (ctx, next) =>
 });
 
 app.UseStaticFiles();
+app.Use(Sprache.Middleware); // DE/EN pro Anfrage
 app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
 app.UseRouting();
 app.UseRateLimiter();

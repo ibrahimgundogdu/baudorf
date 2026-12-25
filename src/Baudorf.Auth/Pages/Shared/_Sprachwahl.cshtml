@@ -1,0 +1,6 @@
+@* Sprachumschalter DE · EN: setzt ?lang=, die Middleware merkt sich die Wahl im Cookie. *@
+<nav class="langsw" aria-label="Sprache / Language">
+    <a href="@Umschalten(Context.Request, "de")" lang="de" hreflang="de" aria-current="@(IstEn ? null : "true")">DE</a>
+    <span aria-hidden="true">·</span>
+    <a href="@Umschalten(Context.Request, "en")" lang="en" hreflang="en" aria-current="@(IstEn ? "true" : null)">EN</a>
+</nav>

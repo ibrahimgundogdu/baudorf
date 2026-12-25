@@ -2,14 +2,14 @@
 @model Baudorf.Auth.Pages.Account.RegisterModel
 @inject Microsoft.Extensions.Options.IOptions<AuthSiteOptions> Site
 @{
-    ViewData["Title"] = "Konto Anlegen";
+    ViewData["Title"] = T("Konto Anlegen", "Create Account");
     ViewData["Turnstile"] = true;
-    string? Err(string key) => ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage;
+    string? Err(string key) => Meldung(ViewData.ModelState[key]?.Errors.FirstOrDefault()?.ErrorMessage);
 }
 
-<p class="overline">Konto anlegen</p>
-<h1 class="title">Exklusiver <em>Zugang.</em></h1>
-<p class="lead">Ohne Passwort: Sie bestätigen Ihre E-Mail-Adresse mit einem Code. Off-Market-Objekte sehen Sie nach Prüfung und Freigabe durch unser Team.</p>
+<p class="overline">@T("Konto anlegen", "Create account")</p>
+<h1 class="title">@T("Exklusiver", "Exclusive")<em>@T(" Zugang.", " Access.")</em></h1>
+<p class="lead">@T("Ohne Passwort: Sie bestätigen Ihre E-Mail-Adresse mit einem Code. Off-Market-Objekte sehen Sie nach Prüfung und Freigabe durch unser Team.", "No password: you confirm your email address with a code. Off-market properties become visible after review and approval by our team.")</p>
 
 <form method="post" class="form" novalidate>
     <input type="hidden" asp-for="ReturnUrl" />
@@ -21,13 +21,13 @@
 
     <div class="row-2">
         <div class="field">
-            <label class="label" asp-for="Input.Vorname">Vorname</label>
+            <label class="label" asp-for="Input.Vorname">@T("Vorname", "First name")</label>
             <input class="input" asp-for="Input.Vorname" autocomplete="given-name" autofocus
                    aria-invalid="@(Err("Input.Vorname") is null ? "false" : "true")" />
             <span class="field__error">@Err("Input.Vorname")</span>
         </div>
         <div class="field">
-            <label class="label" asp-for="Input.Nachname">Nachname</label>
+            <label class="label" asp-for="Input.Nachname">@T("Nachname", "Last name")</label>
             <input class="input" asp-for="Input.Nachname" autocomplete="family-name"
                    aria-invalid="@(Err("Input.Nachname") is null ? "false" : "true")" />
             <span class="field__error">@Err("Input.Nachname")</span>
@@ -35,9 +35,9 @@
     </div>
 
     <div class="field">
-        <label class="label" asp-for="Input.Email">E-Mail-Adresse</label>
+        <label class="label" asp-for="Input.Email">@T("E-Mail-Adresse", "Email address")</label>
         <input class="input" asp-for="Input.Email" type="email" autocomplete="email" inputmode="email"
-               autocapitalize="none" spellcheck="false" placeholder="name@beispiel.de"
+               autocapitalize="none" spellcheck="false" placeholder="@T("name@beispiel.de", "name@example.com")"
                aria-invalid="@(Err("Input.Email") is null ? "false" : "true")" />
         <span class="field__error">@Err("Input.Email")</span>
     </div>
@@ -45,15 +45,15 @@
     <div class="field">
         <label class="check">
             <input type="checkbox" asp-for="Input.Datenschutz" />
-            <span>Ich habe die <a href="@Site.Value.DatenschutzUrl" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Daten zu.</span>
+            <span>@T("Ich habe die", "I have read the") <a href="@Site.Value.DatenschutzUrl" target="_blank" rel="noopener">@T("Datenschutzerklärung", "privacy policy")</a> @T("gelesen und stimme der Verarbeitung meiner Daten zu.", "and consent to the processing of my data.")</span>
         </label>
         <span class="field__error">@Err("Input.Datenschutz")</span>
     </div>
 
     <partial name="_Turnstile" />
 
-    <button type="submit" class="btn btn--primary btn--block">Bestätigungscode senden</button>
+    <button type="submit" class="btn btn--primary btn--block">@T("Bestätigungscode senden", "Send confirmation code")</button>
 </form>
 
 <hr class="divider" />
-<p class="alt">Bereits registriert?<a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Anmelden →</a></p>
+<p class="alt">@T("Bereits registriert?", "Already registered?")<a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">@T("Anmelden →", "Sign in →")</a></p>

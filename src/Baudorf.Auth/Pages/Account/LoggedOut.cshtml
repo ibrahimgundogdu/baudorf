@@ -2,28 +2,28 @@
 @model Baudorf.Auth.Pages.Account.LoggedOutModel
 @inject Microsoft.Extensions.Options.IOptions<AuthSiteOptions> Site
 @{
-    ViewData["Title"] = "Abgemeldet";
+    ViewData["Title"] = T("Abgemeldet", "Signed Out");
     // Wenn die Abmeldung von einer Anwendung kam (/connect/logout), geht es danach automatisch zurück.
     var auto = Model.Next.StartsWith("/connect/", StringComparison.OrdinalIgnoreCase);
 }
 <div class="icon-badge">@Icons.Check</div>
-<p class="overline">Abgemeldet</p>
-<h1 class="title">Bis <em>Bald.</em></h1>
-<p class="lead">Sie wurden sicher von allen Baudorf-Anwendungen abgemeldet.</p>
+<p class="overline">@T("Abgemeldet", "Signed out")</p>
+<h1 class="title">@T("Bis", "See You")<em>@T(" Bald.", " Soon.")</em></h1>
+<p class="lead">@T("Sie wurden sicher von allen Baudorf-Anwendungen abgemeldet.", "You have been securely signed out of all Baudorf applications.")</p>
 
 <div class="stack" data-redirect="@(auto ? Model.Next : null)">
     @if (auto)
     {
-        <a class="btn btn--primary btn--block" href="@Model.Next">Weiter</a>
+        <a class="btn btn--primary btn--block" href="@Model.Next">@T("Weiter", "Continue")</a>
     }
     else
     {
-        <a class="btn btn--primary btn--block" href="@Model.Next">Erneut anmelden</a>
-        <a class="btn btn--secondary btn--block" href="@Site.Value.HomeUrl">Zu baudorf.de</a>
+        <a class="btn btn--primary btn--block" href="@Model.Next">@T("Erneut anmelden", "Sign in again")</a>
+        <a class="btn btn--secondary btn--block" href="@Site.Value.HomeUrl">@T("Zu baudorf.de", "Go to baudorf.de")</a>
     }
 </div>
 
 @foreach (var uri in Model.LogoutFrames)
 {
-    <iframe src="@uri" title="Abmeldung" class="sr-only" tabindex="-1" aria-hidden="true"></iframe>
+    <iframe src="@uri" title="@T("Abmeldung", "Sign-out")" class="sr-only" tabindex="-1" aria-hidden="true"></iframe>
 }

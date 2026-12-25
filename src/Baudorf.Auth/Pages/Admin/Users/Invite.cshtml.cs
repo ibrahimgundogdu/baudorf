@@ -38,7 +38,7 @@ public class InviteModel(
         var r = await admin.InviteAsync(Me, Vorname, Nachname, Email, Roles, IdAdmin, ct);
         if (!r.Ok) { Error = r.Error; ExistingId = r.UserId; return Page(); }
         if (r.Error is not null) StatusError = r.Error;
-        else Status = $"Einladung an {Email.Trim()} versendet.";
+        else Status = Sprache.T($"Einladung an {Email.Trim()} versendet.", $"Invitation sent to {Email.Trim()}.");
         return RedirectToPage("./Detail", new { id = r.UserId });
     }
 

@@ -70,16 +70,16 @@ public class CodeModel(
 
             case VerifyStatus.Invalid:
                 Error = result.RemainingAttempts == 1
-                    ? "Der Code ist nicht korrekt. Sie haben noch einen Versuch."
-                    : $"Der Code ist nicht korrekt. Sie haben noch {result.RemainingAttempts} Versuche.";
+                    ? Sprache.T("Der Code ist nicht korrekt. Sie haben noch einen Versuch.", "The code is not correct. You have one attempt left.")
+                    : Sprache.T($"Der Code ist nicht korrekt. Sie haben noch {result.RemainingAttempts} Versuche.", $"The code is not correct. You have {result.RemainingAttempts} attempts left.");
                 break;
 
             case VerifyStatus.TooManyAttempts:
-                Error = "Zu viele Fehlversuche für diesen Code. Bitte fordern Sie einen neuen Code an.";
+                Error = Sprache.T("Zu viele Fehlversuche für diesen Code. Bitte fordern Sie einen neuen Code an.", "Too many failed attempts for this code. Please request a new code.");
                 break;
 
             default:
-                Error = "Dieser Code ist abgelaufen oder wurde bereits verwendet. Bitte fordern Sie einen neuen Code an.";
+                Error = Sprache.T("Dieser Code ist abgelaufen oder wurde bereits verwendet. Bitte fordern Sie einen neuen Code an.", "This code has expired or has already been used. Please request a new code.");
                 break;
         }
 
@@ -99,16 +99,16 @@ public class CodeModel(
             case StartStatus.Sent:
                 state = state with { ChallengeId = result.ChallengeId };
                 challengeCookie.Set(HttpContext, state);
-                ResendInfo = "Wir haben Ihnen einen neuen Code gesendet.";
+                ResendInfo = Sprache.T("Wir haben Ihnen einen neuen Code gesendet.", "We have sent you a new code.");
                 break;
             case StartStatus.TooSoon:
-                ResendError = $"Bitte warten Sie noch {result.WaitSeconds} Sekunden.";
+                ResendError = Sprache.T($"Bitte warten Sie noch {result.WaitSeconds} Sekunden.", $"Please wait another {result.WaitSeconds} seconds.");
                 break;
             case StartStatus.Throttled:
-                ResendError = "Zu viele Code-Anforderungen. Bitte versuchen Sie es in einigen Minuten erneut.";
+                ResendError = Sprache.T("Zu viele Code-Anforderungen. Bitte versuchen Sie es in einigen Minuten erneut.", "Too many code requests. Please try again in a few minutes.");
                 break;
             default:
-                ResendError = "Der Code konnte nicht versendet werden. Bitte versuchen Sie es später erneut.";
+                ResendError = Sprache.T("Der Code konnte nicht versendet werden. Bitte versuchen Sie es später erneut.", "The code could not be sent. Please try again later.");
                 break;
         }
 

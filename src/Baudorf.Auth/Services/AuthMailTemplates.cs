@@ -29,42 +29,46 @@ public class AuthMailTemplates(IOptions<AuthSiteOptions> site)
 {
     private AuthSiteOptions S => site.Value;
 
+    private static string T(string de, string en) => Sprache.T(de, en);
+
+    private static string Gruss(string? vorname) => string.IsNullOrWhiteSpace(vorname)
+        ? T("Guten Tag,", "Hello,")
+        : T($"Guten Tag {Enc(vorname)},", $"Hello {Enc(vorname)},");
+
     public string LoginCode(string code, string? vorname, bool isRegistration)
     {
-        var greeting = string.IsNullOrWhiteSpace(vorname) ? "Guten Tag," : $"Guten Tag {Enc(vorname)},";
+        var greeting = Gruss(vorname);
         var intro = isRegistration
-            ? "bitte bestätigen Sie Ihre E-Mail-Adresse mit diesem Code, um Ihr Baudorf-ID-Konto anzulegen:"
-            : "Ihr Anmeldecode für Baudorf ID lautet:";
+            ? T("bitte bestätigen Sie Ihre E-Mail-Adresse mit diesem Code, um Ihr Baudorf-ID-Konto anzulegen:",
+                "please confirm your email address with this code to create your Baudorf ID account:")
+            : T("Ihr Anmeldecode für Baudorf ID lautet:", "Your Baudorf ID sign-in code is:");
         var digits = $"{code[..3]}&nbsp;{code[3..]}";
+        var minuten = EmailLoginService.CodeLifetime.TotalMinutes.ToString("0");
         return Wrap($"""
             <p style="margin:0 0 16px">{greeting}</p>
             <p style="margin:0 0 20px">{intro}</p>
             <p style="margin:0 0 24px;font-size:34px;font-weight:300;letter-spacing:.18em;color:#181614">{digits}</p>
-            <p style="margin:0 0 8px;color:#5C5550">Der Code ist {EmailLoginService.CodeLifetime.TotalMinutes:0} Minuten gültig und kann nur einmal verwendet werden.</p>
-            <p style="margin:0;color:#5C5550">Sie haben keinen Code angefordert? Dann können Sie diese E-Mail ignorieren.
-            Ohne den Code ist keine Anmeldung möglich.</p>
+            <p style="margin:0 0 8px;color:#5C5550">{T($"Der Code ist {minuten} Minuten gültig und kann nur einmal verwendet werden.", $"The code is valid for {minuten} minutes and can only be used once.")}</p>
+            <p style="margin:0;color:#5C5550">{T("Sie haben keinen Code angefordert? Dann können Sie diese E-Mail ignorieren. Ohne den Code ist keine Anmeldung möglich.", "You did not request a code? Then you can ignore this email. Without the code, no one can sign in.")}</p>
             """);
     }
 
     public string NoAccount() => Wrap($"""
-        <p style="margin:0 0 16px">Guten Tag,</p>
-        <p style="margin:0 0 20px">für diese E-Mail-Adresse wurde eine Anmeldung bei Baudorf ID angefordert,
-        es besteht jedoch noch kein Konto.</p>
-        <p style="margin:0 0 28px"><a href="{S.BaseUrl.TrimEnd('/')}/Account/Register" style="display:inline-block;background:#181614;color:#FDFCFA;text-decoration:none;padding:14px 26px;border-radius:8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase">Konto anlegen</a></p>
-        <p style="margin:0;color:#5C5550">Sie haben nichts angefordert? Dann können Sie diese E-Mail ignorieren.</p>
+        <p style="margin:0 0 16px">{T("Guten Tag,", "Hello,")}</p>
+        <p style="margin:0 0 20px">{T("für diese E-Mail-Adresse wurde eine Anmeldung bei Baudorf ID angefordert, es besteht jedoch noch kein Konto.", "a sign-in to Baudorf ID was requested for this email address, but no account exists yet.")}</p>
+        <p style="margin:0 0 28px"><a href="{S.BaseUrl.TrimEnd('/')}/Account/Register?lang={Sprache.Code}" style="display:inline-block;background:#181614;color:#FDFCFA;text-decoration:none;padding:14px 26px;border-radius:8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase">{T("Konto anlegen", "Create account")}</a></p>
+        <p style="margin:0;color:#5C5550">{T("Sie haben nichts angefordert? Dann können Sie diese E-Mail ignorieren.", "You did not request anything? Then you can ignore this email.")}</p>
         """);
 
     public string Invite(string? vorname, string einladenderName) => Wrap($"""
-        <p style="margin:0 0 16px">{(string.IsNullOrWhiteSpace(vorname) ? "Guten Tag," : $"Guten Tag {Enc(vorname)},")}</p>
-        <p style="margin:0 0 20px">{Enc(einladenderName)} hat für Sie einen Zugang bei Baudorf ID eingerichtet:
-        Ihr persönliches Konto für die Anwendungen der Baudorf Immobilien GmbH.</p>
-        <p style="margin:0 0 28px"><a href="{S.BaseUrl.TrimEnd('/')}/Account/Login" style="display:inline-block;background:#181614;color:#FDFCFA;text-decoration:none;padding:14px 26px;border-radius:8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase">Jetzt anmelden</a></p>
-        <p style="margin:0;color:#5C5550">Ein Passwort brauchen Sie nicht: Geben Sie einfach diese E-Mail-Adresse ein,
-        und wir senden Ihnen einen Anmeldecode.</p>
+        <p style="margin:0 0 16px">{Gruss(vorname)}</p>
+        <p style="margin:0 0 20px">{T($"{Enc(einladenderName)} hat für Sie einen Zugang bei Baudorf ID eingerichtet: Ihr persönliches Konto für die Anwendungen der Baudorf Immobilien GmbH.", $"{Enc(einladenderName)} has set up Baudorf ID access for you: your personal account for the applications of Baudorf Immobilien GmbH.")}</p>
+        <p style="margin:0 0 28px"><a href="{S.BaseUrl.TrimEnd('/')}/Account/Login?lang={Sprache.Code}" style="display:inline-block;background:#181614;color:#FDFCFA;text-decoration:none;padding:14px 26px;border-radius:8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase">{T("Jetzt anmelden", "Sign in now")}</a></p>
+        <p style="margin:0;color:#5C5550">{T("Ein Passwort brauchen Sie nicht: Geben Sie einfach diese E-Mail-Adresse ein, und wir senden Ihnen einen Anmeldecode.", "You do not need a password: simply enter this email address and we will send you a sign-in code.")}</p>
         """);
 
     private string Wrap(string inner) => $"""
-        <!doctype html><html lang="de"><body style="margin:0;padding:0;background:#F5F2EC">
+        <!doctype html><html lang="{Sprache.Code}"><body style="margin:0;padding:0;background:#F5F2EC">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F2EC;padding:40px 16px">
           <tr><td align="center">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FDFCFA;border:1px solid #DDD6CA;border-radius:12px">
@@ -79,8 +83,8 @@ public class AuthMailTemplates(IOptions<AuthSiteOptions> site)
             </table>
             <p style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;color:#5C5550;margin:20px 0 0">
               Baudorf Immobilien GmbH · Velbert ·
-              <a href="{S.ImpressumUrl}" style="color:#5C5550">Impressum</a> ·
-              <a href="{S.DatenschutzUrl}" style="color:#5C5550">Datenschutz</a>
+              <a href="{S.ImpressumUrl}" style="color:#5C5550">{T("Impressum", "Legal notice")}</a> ·
+              <a href="{S.DatenschutzUrl}" style="color:#5C5550">{T("Datenschutz", "Privacy")}</a>
             </p>
           </td></tr>
         </table></body></html>

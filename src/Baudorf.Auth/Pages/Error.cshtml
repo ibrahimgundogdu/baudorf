@@ -1,25 +1,25 @@
 @page
 @model Baudorf.Auth.Pages.ErrorModel
 @{
-    ViewData["Title"] = Model.Code == 404 ? "Nicht Gefunden" : "Fehler";
+    ViewData["Title"] = Model.Code == 404 ? T("Nicht Gefunden", "Not Found") : T("Fehler", "Error");
 }
 <div class="icon-badge icon-badge--muted">@Icons.Shield</div>
-<p class="overline">@(Model.Code is int c ? $"Fehler {c}" : "Fehler")</p>
+<p class="overline">@(Model.Code is int c ? T($"Fehler {c}", $"Error {c}") : T("Fehler", "Error"))</p>
 @if (Model.Code == 404)
 {
-    <h1 class="title">Diese Seite <em>Gibt Es Nicht.</em></h1>
-    <p class="lead">Der Link ist möglicherweise veraltet.</p>
+    <h1 class="title">@T("Diese Seite", "This Page")<em>@T(" Gibt Es Nicht.", " Does Not Exist.")</em></h1>
+    <p class="lead">@T("Der Link ist möglicherweise veraltet.", "The link may be out of date.")</p>
 }
 else if (Model.Code == 429)
 {
-    <h1 class="title">Bitte Kurz <em>Warten.</em></h1>
-    <p class="lead">Zu viele Anfragen in kurzer Zeit. Versuchen Sie es in wenigen Minuten erneut.</p>
+    <h1 class="title">@T("Bitte Kurz", "Please Wait")<em>@T(" Warten.", " a Moment.")</em></h1>
+    <p class="lead">@T("Zu viele Anfragen in kurzer Zeit. Versuchen Sie es in wenigen Minuten erneut.", "Too many requests in a short time. Please try again in a few minutes.")</p>
 }
 else
 {
-    <h1 class="title">Etwas Ist <em>Schiefgelaufen.</em></h1>
-    <p class="lead">Bitte versuchen Sie es erneut. Besteht das Problem weiter, kontaktieren Sie uns.</p>
+    <h1 class="title">@T("Etwas Ist", "Something Went")<em>@T(" Schiefgelaufen.", " Wrong.")</em></h1>
+    <p class="lead">@T("Bitte versuchen Sie es erneut. Besteht das Problem weiter, kontaktieren Sie uns.", "Please try again. If the problem persists, please contact us.")</p>
 }
 <div class="stack">
-    <a class="btn btn--primary btn--block" href="~/Account/Login">Zur Anmeldung</a>
+    <a class="btn btn--primary btn--block" href="~/Account/Login">@T("Zur Anmeldung", "Go to sign-in")</a>
 </div>

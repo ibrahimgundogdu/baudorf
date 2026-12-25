@@ -1,20 +1,27 @@
 @page
 @model Baudorf.Auth.Pages.Account.Manage.ShowRecoveryCodesModel
 @{
-    ViewData["Title"] = "Wiederherstellungscodes";
+    ViewData["Title"] = T("Wiederherstellungscodes", "Recovery Codes");
 }
 <div class="panel">
     <div class="panel__head">
-        <h1>Codes <em>Sichern</em></h1>
+        <h1>@T("Codes", "Save") <em>@T("Sichern", "Codes")</em></h1>
     </div>
     <ol class="stepper">
-        <li class="is-done"><span class="stepper__n">✓</span> App verbunden</li>
-        <li class="is-done"><span class="stepper__n">✓</span> Code bestätigt</li>
-        <li class="is-current"><span class="stepper__n">3</span> Codes sichern</li>
+        <li class="is-done"><span class="stepper__n">✓</span> @T("App verbunden", "App connected")</li>
+        <li class="is-done"><span class="stepper__n">✓</span> @T("Code bestätigt", "Code confirmed")</li>
+        <li class="is-current"><span class="stepper__n">3</span> @T("Codes sichern", "Save codes")</li>
     </ol>
     <div class="panel__body panel__body--single">
-        <div class="alert alert--ok" role="status">Die Zwei-Faktor-Authentifizierung ist aktiv.</div>
-        <p class="lead">Bewahren Sie diese Codes sicher auf (z. B. ausgedruckt oder im Passwort-Manager). Wenn Sie keinen Zugriff auf Ihr Telefon haben, meldet Sie jeder Code <strong>einmal</strong> an. Sie werden nur jetzt angezeigt.</p>
+        <div class="alert alert--ok" role="status">@T("Die Zwei-Faktor-Authentifizierung ist aktiv.", "Two-factor authentication is active.")</div>
+        @if (IstEn)
+        {
+            <p class="lead">Keep these codes in a safe place (for example printed or in a password manager). If you cannot access your phone, each code signs you in <strong>once</strong>. They are only shown now.</p>
+        }
+        else
+        {
+            <p class="lead">Bewahren Sie diese Codes sicher auf (z. B. ausgedruckt oder im Passwort-Manager). Wenn Sie keinen Zugriff auf Ihr Telefon haben, meldet Sie jeder Code <strong>einmal</strong> an. Sie werden nur jetzt angezeigt.</p>
+        }
         <ul class="codes" id="codes" data-value="@string.Join("\n", Model.Codes)">
             @foreach (var c in Model.Codes)
             {
@@ -23,7 +30,7 @@
         </ul>
     </div>
     <div class="panel__foot">
-        <button type="button" class="btn btn--secondary btn--sm" data-copy="#codes">Alle kopieren</button>
-        <a class="btn btn--primary btn--sm" href="@Model.ContinueUrl">Fertig</a>
+        <button type="button" class="btn btn--secondary btn--sm" data-copy="#codes">@T("Alle kopieren", "Copy all")</button>
+        <a class="btn btn--primary btn--sm" href="@Model.ContinueUrl">@T("Fertig", "Done")</a>
     </div>
 </div>

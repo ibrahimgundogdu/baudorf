@@ -39,13 +39,13 @@ public class DeleteModel(
 
         if (!string.Equals(ConfirmEmail.Trim(), user.Email, StringComparison.OrdinalIgnoreCase))
         {
-            Error = "Die eingegebene E-Mail-Adresse stimmt nicht mit Ihrem Konto überein.";
+            Error = Sprache.T("Die eingegebene E-Mail-Adresse stimmt nicht mit Ihrem Konto überein.", "The email address you entered does not match your account.");
             return Page();
         }
         if (NeedsCode && !await setup.VerifyAsync(user, Code ?? string.Empty))
         {
             await userManager.AccessFailedAsync(user);
-            Error = "Der App-Code ist nicht korrekt.";
+            Error = Sprache.T("Der App-Code ist nicht korrekt.", "The app code is not correct.");
             return Page();
         }
 
@@ -55,7 +55,7 @@ public class DeleteModel(
         var result = await userManager.DeleteAsync(user);
         if (!result.Succeeded)
         {
-            Error = "Das Konto konnte nicht gelöscht werden. Bitte wenden Sie sich an uns.";
+            Error = Sprache.T("Das Konto konnte nicht gelöscht werden. Bitte wenden Sie sich an uns.", "The account could not be deleted. Please contact us.");
             return Page();
         }
         logger.LogWarning("Konto {UserId} vom Nutzer gelöscht.", id);

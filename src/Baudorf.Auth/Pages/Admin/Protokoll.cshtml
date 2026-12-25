@@ -1,37 +1,37 @@
 @page
 @model Baudorf.Auth.Pages.Admin.ProtokollModel
-@{ ViewData["Title"] = "Protokoll"; }
+@{ ViewData["Title"] = T("Protokoll", "Log"); }
 
 <header class="page__head page__head--row">
     <div>
-        <p class="overline">ID-Administration</p>
-        <h1 class="title">Sicherheits&shy;<em>Protokoll</em></h1>
+        <p class="overline">@T("ID-Administration", "ID Administration")</p>
+        @if (IstEn) { <h1 class="title">Security <em>Log</em></h1> } else { <h1 class="title">Sicherheits&shy;<em>Protokoll</em></h1> }
     </div>
     <form method="get" class="search" role="search">
         @Icons.Search
-        <input type="search" name="q" value="@Model.Q" placeholder="E-Mail suchen" aria-label="Protokoll durchsuchen" />
+        <input type="search" name="q" value="@Model.Q" placeholder="@T("E-Mail suchen", "Search email")" aria-label="@T("Protokoll durchsuchen", "Search log")" />
         <input type="hidden" name="t" value="@Model.T" />
     </form>
 </header>
 
-<nav class="pills" aria-label="Art">
-    <a class="pill" asp-route-t="login" asp-route-q="@Model.Q" aria-current="@(Model.T == "login" ? "true" : null)">Anmeldungen</a>
-    <a class="pill" asp-route-t="admin" asp-route-q="@Model.Q" aria-current="@(Model.T == "admin" ? "true" : null)">Verwaltungsaktionen</a>
+<nav class="pills" aria-label="@T("Art", "Type")">
+    <a class="pill" asp-route-t="login" asp-route-q="@Model.Q" aria-current="@(Model.T == "login" ? "true" : null)">@T("Anmeldungen", "Sign-ins")</a>
+    <a class="pill" asp-route-t="admin" asp-route-q="@Model.Q" aria-current="@(Model.T == "admin" ? "true" : null)">@T("Verwaltungsaktionen", "Admin actions")</a>
 </nav>
 
 <div class="tablecard">
     <table class="table">
         @if (Model.T == "admin")
         {
-            <thead><tr><th scope="col">Zeitpunkt</th><th scope="col">Konto</th><th scope="col">Aktion</th><th scope="col">Durch</th><th scope="col">IP</th></tr></thead>
+            <thead><tr><th scope="col">@T("Zeitpunkt", "Time")</th><th scope="col">@T("Konto", "Account")</th><th scope="col">@T("Aktion", "Action")</th><th scope="col">@T("Durch", "By")</th><th scope="col">IP</th></tr></thead>
             <tbody>
-                @if (Model.Audit.Count == 0) { <tr><td colspan="5" class="table__empty">Keine Einträge.</td></tr> }
+                @if (Model.Audit.Count == 0) { <tr><td colspan="5" class="table__empty">@T("Keine Einträge.", "No entries.")</td></tr> }
                 @foreach (var e in Model.Audit)
                 {
                     <tr>
                         <td>@Zeit.DatumZeit(e.Zeitpunkt)</td>
                         <td>@if (e.TargetUserId is not null && e.Aktion != "Gelöscht") { <a class="usercell" asp-page="/Admin/Users/Detail" asp-route-id="@e.TargetUserId">@e.TargetEmail</a> } else { @e.TargetEmail }</td>
-                        <td>@e.Aktion @if (e.Details is not null) { <span class="muted small">· @e.Details</span> }</td>
+                        <td>@AdminTexte.Aktion(e.Aktion) @if (e.Details is not null) { <span class="muted small">· @AdminTexte.Details(e.Details)</span> }</td>
                         <td>@e.ActorEmail</td>
                         <td class="muted">@e.IpAdresse</td>
                     </tr>
@@ -40,15 +40,15 @@
         }
         else
         {
-            <thead><tr><th scope="col">Zeitpunkt</th><th scope="col">Konto</th><th scope="col">Methode</th><th scope="col">Gerät</th><th scope="col">IP</th></tr></thead>
+            <thead><tr><th scope="col">@T("Zeitpunkt", "Time")</th><th scope="col">@T("Konto", "Account")</th><th scope="col">@T("Methode", "Method")</th><th scope="col">@T("Gerät", "Device")</th><th scope="col">IP</th></tr></thead>
             <tbody>
-                @if (Model.Logins.Count == 0) { <tr><td colspan="5" class="table__empty">Keine Einträge.</td></tr> }
+                @if (Model.Logins.Count == 0) { <tr><td colspan="5" class="table__empty">@T("Keine Einträge.", "No entries.")</td></tr> }
                 @foreach (var e in Model.Logins)
                 {
                     <tr>
                         <td>@Zeit.DatumZeit(e.Zeitpunkt)</td>
                         <td>@if (e.UserId is not null) { <a class="usercell" asp-page="/Admin/Users/Detail" asp-route-id="@e.UserId">@e.Email</a> } else { @e.Email }</td>
-                        <td>@e.Methode</td>
+                        <td>@AdminTexte.Methode(e.Methode)</td>
                         <td>@UserAgentInfo.Describe(e.UserAgent)</td>
                         <td class="muted">@e.IpAdresse</td>
                     </tr>
@@ -57,10 +57,10 @@
         }
     </table>
     <footer class="tablecard__foot">
-        <span>Seite @Model.P</span>
-        <nav class="pager" aria-label="Seiten">
-            @if (Model.P > 1) { <a asp-route-p="@(Model.P - 1)" asp-route-t="@Model.T" asp-route-q="@Model.Q">← Neuer</a> }
-            @if (Model.HasMore) { <a asp-route-p="@(Model.P + 1)" asp-route-t="@Model.T" asp-route-q="@Model.Q">Älter →</a> }
+        <span>@T("Seite", "Page") @Model.P</span>
+        <nav class="pager" aria-label="@T("Seiten", "Pages")">
+            @if (Model.P > 1) { <a asp-route-p="@(Model.P - 1)" asp-route-t="@Model.T" asp-route-q="@Model.Q">← @T("Neuer", "Newer")</a> }
+            @if (Model.HasMore) { <a asp-route-p="@(Model.P + 1)" asp-route-t="@Model.T" asp-route-q="@Model.Q">@T("Älter", "Older") →</a> }
         </nav>
     </footer>
 </div>

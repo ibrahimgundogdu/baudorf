@@ -2,13 +2,13 @@
 @model Baudorf.Auth.Pages.Admin.Users.IndexModel
 @using F = Baudorf.Auth.Services.AdminUserService.Filter
 @{
-    ViewData["Title"] = "Benutzer & Rollen";
+    ViewData["Title"] = T("Benutzer & Rollen", "Users & Roles");
     var r = Model.Result;
     var c = r.Counts;
     (F Key, string Label, int Count)[] filters =
     [
-        (F.Alle, "Alle", c.Alle), (F.Admins, "Administratoren", c.Admins),
-        (F.Gesperrt, "Gesperrt", c.Gesperrt), (F.OhneRolle, "Ohne Rolle", c.OhneRolle)
+        (F.Alle, T("Alle", "All"), c.Alle), (F.Admins, T("Administratoren", "Administrators"), c.Admins),
+        (F.Gesperrt, T("Gesperrt", "Locked"), c.Gesperrt), (F.OhneRolle, T("Ohne Rolle", "No role"), c.OhneRolle)
     ];
     string Initials(BaudorfUser u)
     {
@@ -20,17 +20,17 @@
 
 <header class="page__head page__head--row">
     <div>
-        <p class="overline">ID-Administration</p>
-        <h1 class="title">Benutzer &amp; <em>Rollen</em></h1>
+        <p class="overline">@T("ID-Administration", "ID Administration")</p>
+        <h1 class="title">@T("Benutzer", "Users") &amp; <em>@T("Rollen", "Roles")</em></h1>
     </div>
     <div class="toolbar">
         <form method="get" class="search" role="search">
             @Icons.Search
-            <input type="search" name="q" value="@Model.Q" placeholder="Name oder E-Mail suchen" aria-label="Benutzer suchen" />
+            <input type="search" name="q" value="@Model.Q" placeholder="@T("Name oder E-Mail suchen", "Search name or email")" aria-label="@T("Benutzer suchen", "Search users")" />
             @if (Model.F != F.Alle) { <input type="hidden" name="f" value="@Model.F" /> }
             @if (Model.App is not null) { <input type="hidden" name="app" value="@Model.App" /><input type="hidden" name="role" value="@Model.Role" /> }
         </form>
-        <a class="btn btn--primary btn--sm" asp-page="./Invite">@Icons.Plus Benutzer einladen</a>
+        <a class="btn btn--primary btn--sm" asp-page="./Invite">@Icons.Plus @T("Benutzer einladen", "Invite user")</a>
     </div>
 </header>
 
@@ -38,10 +38,10 @@
 
 @if (Model.AppFilter is { } af)
 {
-    <p class="filterline">Gefiltert: <span class="chip">@af.Kurz <b>@(Model.Role ?? "alle Rollen")</b></span>
-        <a class="linkbtn" asp-route-q="@Model.Q">Filter entfernen ×</a></p>
+    <p class="filterline">@T("Gefiltert:", "Filtered:") <span class="chip">@af.Kurz <b>@(Model.Role ?? T("alle Rollen", "all roles"))</b></span>
+        <a class="linkbtn" asp-route-q="@Model.Q">@T("Filter entfernen", "Remove filter") ×</a></p>
 }
-<nav class="pills" aria-label="Filter">
+<nav class="pills" aria-label="@T("Filter", "Filter")">
     @foreach (var f in filters)
     {
         <a class="pill" asp-route-f="@(f.Key == F.Alle ? null : f.Key.ToString())" asp-route-q="@Model.Q" asp-route-app="@Model.App" asp-route-role="@Model.Role"
@@ -53,17 +53,17 @@
     <table class="table">
         <thead>
             <tr>
-                <th scope="col">Benutzer</th>
-                <th scope="col">Rollen je Anwendung</th>
+                <th scope="col">@T("Benutzer", "User")</th>
+                <th scope="col">@T("Rollen je Anwendung", "Roles per application")</th>
                 <th scope="col">2FA</th>
-                <th scope="col">Letzte Anmeldung</th>
+                <th scope="col">@T("Letzte Anmeldung", "Last sign-in")</th>
                 <th scope="col">Status</th>
             </tr>
         </thead>
         <tbody>
         @if (r.Rows.Count == 0)
         {
-            <tr><td colspan="5" class="table__empty">Keine Benutzer gefunden.</td></tr>
+            <tr><td colspan="5" class="table__empty">@T("Keine Benutzer gefunden.", "No users found.")</td></tr>
         }
         @foreach (var row in r.Rows)
         {
@@ -85,26 +85,26 @@
                         {
                             <span class="chip">@(Model.Clients.Find(role.ClientId)?.Kurz ?? role.ClientId) <b>@role.Rolle</b></span>
                         }
-                        @if (!row.IsIdAdmin && row.Rollen.Count == 0) { <span class="chip chip--muted">Keine Rolle</span> }
+                        @if (!row.IsIdAdmin && row.Rollen.Count == 0) { <span class="chip chip--muted">@T("Keine Rolle", "No role")</span> }
                     </div>
                 </td>
-                <td data-label="2FA">@if (u.TwoFactorEnabled) { <span class="badge badge--ok">Aktiv</span> } else { <span class="muted">Aus</span> }</td>
-                <td data-label="Letzte Anmeldung">@(u.LastLoginAt is { } t ? Zeit.Relativ(t) : "Nie")</td>
+                <td data-label="2FA">@if (u.TwoFactorEnabled) { <span class="badge badge--ok">@T("Aktiv", "On")</span> } else { <span class="muted">@T("Aus", "Off")</span> }</td>
+                <td data-label="@T("Letzte Anmeldung", "Last sign-in")">@(u.LastLoginAt is { } t ? Zeit.Relativ(t) : T("Nie", "Never"))</td>
                 <td data-label="Status">
-                    @if (row.Gesperrt) { <span class="badge badge--err">Gesperrt</span> }
-                    else if (!u.EmailConfirmed) { <span class="badge badge--gold">Eingeladen</span> }
-                    else { <span class="badge badge--ok">Aktiv</span> }
+                    @if (row.Gesperrt) { <span class="badge badge--err">@T("Gesperrt", "Locked")</span> }
+                    else if (!u.EmailConfirmed) { <span class="badge badge--gold">@T("Eingeladen", "Invited")</span> }
+                    else { <span class="badge badge--ok">@T("Aktiv", "Active")</span> }
                 </td>
             </tr>
         }
         </tbody>
     </table>
     <footer class="tablecard__foot">
-        <span>@(r.Total == 0 ? "0" : $"{from + 1}–{from + r.Rows.Count}") von @r.Total Benutzern</span>
+        <span>@(r.Total == 0 ? "0" : $"{from + 1}–{from + r.Rows.Count}") @T("von", "of") @r.Total @T("Benutzern", "users")</span>
         @if (r.Pages > 1)
         {
-            <nav class="pager" aria-label="Seiten">
-                @if (r.Page > 1) { <a asp-route-p="@(r.Page - 1)" asp-route-q="@Model.Q" asp-route-app="@Model.App" asp-route-role="@Model.Role" asp-route-f="@(Model.F == F.Alle ? null : Model.F.ToString())" aria-label="Vorherige Seite">←</a> }
+            <nav class="pager" aria-label="@T("Seiten", "Pages")">
+                @if (r.Page > 1) { <a asp-route-p="@(r.Page - 1)" asp-route-q="@Model.Q" asp-route-app="@Model.App" asp-route-role="@Model.Role" asp-route-f="@(Model.F == F.Alle ? null : Model.F.ToString())" aria-label="@T("Vorherige Seite", "Previous page")">←</a> }
                 @for (var i = 1; i <= r.Pages; i++)
                 {
                     if (i == 1 || i == r.Pages || Math.Abs(i - r.Page) <= 1)
@@ -113,7 +113,7 @@
                     }
                     else if (i == 2 || i == r.Pages - 1) { <span aria-hidden="true">…</span> }
                 }
-                @if (r.Page < r.Pages) { <a asp-route-p="@(r.Page + 1)" asp-route-q="@Model.Q" asp-route-app="@Model.App" asp-route-role="@Model.Role" asp-route-f="@(Model.F == F.Alle ? null : Model.F.ToString())" aria-label="Nächste Seite">→</a> }
+                @if (r.Page < r.Pages) { <a asp-route-p="@(r.Page + 1)" asp-route-q="@Model.Q" asp-route-app="@Model.App" asp-route-role="@Model.Role" asp-route-f="@(Model.F == F.Alle ? null : Model.F.ToString())" aria-label="@T("Nächste Seite", "Next page")">→</a> }
             </nav>
         }
     </footer>

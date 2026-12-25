@@ -1,11 +1,11 @@
 @page
 @{
-    ViewData["Title"] = "Vorübergehend Gesperrt";
+    ViewData["Title"] = T("Vorübergehend Gesperrt", "Temporarily Locked");
 }
 <div class="icon-badge icon-badge--muted">@Icons.Lock</div>
-<p class="overline">Zugang gesperrt</p>
-<h1 class="title">Vorübergehend <em>Gesperrt.</em></h1>
-<p class="lead">Nach mehreren falschen Codes ist Ihr Zugang zum Schutz für 15 Minuten gesperrt. Danach können Sie sich wie gewohnt anmelden.</p>
+<p class="overline">@T("Zugang gesperrt", "Access locked")</p>
+<h1 class="title">@T("Vorübergehend", "Temporarily")<em>@T(" Gesperrt.", " Locked.")</em></h1>
+<p class="lead">@T("Nach mehreren falschen Codes ist Ihr Zugang zum Schutz für 15 Minuten gesperrt. Danach können Sie sich wie gewohnt anmelden.", "After several incorrect codes, your access has been locked for 15 minutes for your protection. After that you can sign in as usual.")</p>
 <div class="stack">
-    <a class="btn btn--secondary btn--block" href="~/Account/Login">Zur Anmeldung</a>
+    <a class="btn btn--secondary btn--block" href="~/Account/Login">@T("Zur Anmeldung", "Go to sign-in")</a>
 </div>

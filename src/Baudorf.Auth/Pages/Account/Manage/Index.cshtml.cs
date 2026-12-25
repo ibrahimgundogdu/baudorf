@@ -40,11 +40,11 @@ public class IndexModel(
         var current = DbTicketStore.CurrentSessionId(HttpContext);
         if (id == current)
         {
-            Status = "Die aktuelle Sitzung beenden Sie über „Abmelden“.";
+            Status = Sprache.T("Die aktuelle Sitzung beenden Sie über „Abmelden“.", "To end the current session, use “Sign out”.");
             return RedirectToPage();
         }
         var n = await db.UserSessions.Where(s => s.Id == id && s.UserId == user.Id).ExecuteDeleteAsync();
-        Status = n > 0 ? "Die Sitzung wurde beendet." : "Diese Sitzung existiert nicht mehr.";
+        Status = n > 0 ? Sprache.T("Die Sitzung wurde beendet.", "The session has been ended.") : Sprache.T("Diese Sitzung existiert nicht mehr.", "This session no longer exists.");
         return RedirectToPage();
     }
 
@@ -54,7 +54,7 @@ public class IndexModel(
         if (user is null) return Challenge();
         var current = DbTicketStore.CurrentSessionId(HttpContext);
         var n = await db.UserSessions.Where(s => s.UserId == user.Id && s.Id != current).ExecuteDeleteAsync();
-        Status = n == 0 ? "Es gibt keine weiteren Sitzungen." : $"{n} weitere Sitzung(en) wurden beendet.";
+        Status = n == 0 ? Sprache.T("Es gibt keine weiteren Sitzungen.", "There are no other sessions.") : Sprache.T($"{n} weitere Sitzung(en) wurden beendet.", $"{n} other session(s) have been ended.");
         return RedirectToPage();
     }
 

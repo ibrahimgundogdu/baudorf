@@ -1,12 +1,12 @@
 @page
 @model Baudorf.Auth.Pages.Admin.AppsModel
 @using F = Baudorf.Auth.Services.AdminUserService.Filter
-@{ ViewData["Title"] = "Anwendungen"; }
+@{ ViewData["Title"] = T("Anwendungen", "Applications"); }
 
 <header class="page__head">
-    <p class="overline">ID-Administration</p>
-    <h1 class="title">Portale &amp; <em>Anwendungen</em></h1>
-    <p class="lead">Alle Portale, die sich über Baudorf ID anmelden. Rollen werden hier pro Anwendung vergeben. Was eine Rolle darf, entscheidet die Anwendung selbst.</p>
+    <p class="overline">@T("ID-Administration", "ID Administration")</p>
+    <h1 class="title">@T("Portale", "Portals") &amp; <em>@T("Anwendungen", "Applications")</em></h1>
+    <p class="lead">@T("Alle Portale, die sich über Baudorf ID anmelden. Rollen werden hier pro Anwendung vergeben. Was eine Rolle darf, entscheidet die Anwendung selbst.", "All portals that sign in through Baudorf ID. Roles are assigned here per application. What a role may do is decided by the application itself.")</p>
 </header>
 
 <div class="appgrid">
@@ -19,17 +19,17 @@
                     <h2 class="sec__title">@app.DisplayName</h2>
                     <p class="sec__desc">
                         @(app.Url is { } url ? new Uri(url).Host : app.ClientId)
-                        @if (app.DefaultRole is { } d) { <text>· Standardrolle @d</text> }
-                        @if (app.RequireRole) { <text>· nur mit Rolle</text> }
+                        @if (app.DefaultRole is { } d) { <text>· @T("Standardrolle", "Default role") @d</text> }
+                        @if (app.RequireRole) { <text>· @T("nur mit Rolle", "role required")</text> }
                     </p>
                 </div>
-                <a class="linkbtn" asp-page="/Admin/Users/Index" asp-route-app="@app.ClientId">@total @(total == 1 ? "Konto" : "Konten") →</a>
+                <a class="linkbtn" asp-page="/Admin/Users/Index" asp-route-app="@app.ClientId">@total @(total == 1 ? T("Konto", "account") : T("Konten", "accounts")) →</a>
             </div>
             <div class="appcard__roles">
                 @foreach (var role in app.Roles)
                 {
                     <a class="appcard__role" asp-page="/Admin/Users/Index" asp-route-app="@app.ClientId" asp-route-role="@role">
-                        <span>@role @if (Model.TwoFactorRoles.Contains(role)) { <span class="tag">2FA-Pflicht</span> }</span>
+                        <span>@role @if (Model.TwoFactorRoles.Contains(role)) { <span class="tag">@T("2FA-Pflicht", "2FA required")</span> }</span>
                         <span class="n">@Model.Count(app.ClientId, role)</span>
                     </a>
                 }
@@ -37,10 +37,10 @@
         </section>
     }
     <section class="sec">
-        <div class="sec__head"><div><h2 class="sec__title">Baudorf ID</h2><p class="sec__desc">Benutzerverwaltung (dieser Bereich)</p></div></div>
+        <div class="sec__head"><div><h2 class="sec__title">Baudorf ID</h2><p class="sec__desc">@T("Benutzerverwaltung (dieser Bereich)", "User management (this area)")</p></div></div>
         <div class="appcard__roles">
             <a class="appcard__role" asp-page="/Admin/Users/Index" asp-route-f="@F.Admins">
-                <span>ID-Administrator <span class="tag">2FA-Pflicht</span></span><span class="n">@Model.IdAdmins</span>
+                <span>@T("ID-Administrator", "ID administrator") <span class="tag">@T("2FA-Pflicht", "2FA required")</span></span><span class="n">@Model.IdAdmins</span>
             </a>
         </div>
     </section>

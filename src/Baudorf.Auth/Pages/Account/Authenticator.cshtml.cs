@@ -43,7 +43,7 @@ public class AuthenticatorModel(
         }
         if (result.IsLockedOut) return RedirectToPage("./Lockout");
 
-        Error = "Der Code ist nicht korrekt. Achten Sie darauf, den aktuellen Code der App zu verwenden.";
+        Error = Sprache.T("Der Code ist nicht korrekt. Achten Sie darauf, den aktuellen Code der App zu verwenden.", "The code is not correct. Please make sure you use the current code from the app.");
         Code = string.Empty;
         return Page();
     }

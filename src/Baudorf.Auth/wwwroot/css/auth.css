@@ -75,6 +75,12 @@ img { display: block; max-width: 100%; }
 .lockup__id { font-size: 13px; font-weight: 600; letter-spacing: .24em; color: var(--gold-dk); }
 .backlink { font-size: 13px; color: var(--stone); text-decoration: none; }
 .backlink:hover { color: var(--ink); }
+.brandbar__end { display: flex; align-items: center; gap: 22px; }
+.langsw { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; letter-spacing: .08em; color: var(--stone); }
+.langsw a { color: var(--stone); text-decoration: none; padding: 4px 2px; }
+.langsw a:hover { color: var(--ink); }
+.langsw a[aria-current="true"] { color: var(--ink); font-weight: 600; }
+.langsw span { opacity: .5; }
 
 .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; color: var(--stone); }
 .foot nav { display: flex; gap: 16px; }

@@ -38,7 +38,7 @@ public class EnableAuthenticatorModel(
 
         if (!await setup.VerifyAsync(user, Code ?? string.Empty))
         {
-            Error = "Der Code stimmt nicht. Prüfen Sie, ob Sie den Eintrag „Baudorf ID“ verwenden und die Uhrzeit des Telefons automatisch eingestellt ist.";
+            Error = Sprache.T("Der Code stimmt nicht. Prüfen Sie, ob Sie den Eintrag „Baudorf ID“ verwenden und die Uhrzeit des Telefons automatisch eingestellt ist.", "The code does not match. Please check that you are using the “Baudorf ID” entry and that your phone sets its time automatically.");
             Code = string.Empty;
             await LoadAsync(user);
             return Page();

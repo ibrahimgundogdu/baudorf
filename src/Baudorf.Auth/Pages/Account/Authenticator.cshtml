@@ -1,14 +1,14 @@
 @page
 @model Baudorf.Auth.Pages.Account.AuthenticatorModel
 @{
-    ViewData["Title"] = "Sicherheitscode";
-    ViewData["BackText"] = "← Anderes Konto";
+    ViewData["Title"] = T("Sicherheitscode", "Security Code");
+    ViewData["BackText"] = T("← Anderes Konto", "← Different account");
     ViewData["BackUrl"] = Url.Page("./Login", new { returnUrl = Model.ReturnUrl });
 }
 
-<p class="overline">Zwei-Faktor</p>
-<h1 class="title">Ihr <em>Sicherheitscode.</em></h1>
-<p class="lead">Öffnen Sie Ihre Authenticator-App und geben Sie den 6-stelligen Code für „Baudorf ID“ ein.</p>
+<p class="overline">@T("Zwei-Faktor", "Two-factor")</p>
+<h1 class="title">@T("Ihr", "Your")<em>@T(" Sicherheitscode.", " Security Code.")</em></h1>
+<p class="lead">@T("Öffnen Sie Ihre Authenticator-App und geben Sie den 6-stelligen Code für „Baudorf ID“ ein.", "Open your authenticator app and enter the 6-digit code for “Baudorf ID”.")</p>
 
 <form method="post" class="form" novalidate>
     <input type="hidden" asp-for="ReturnUrl" />
@@ -20,15 +20,15 @@
     }
 
     <div class="field">
-        <label class="label" for="code">Code aus der App</label>
+        <label class="label" for="code">@T("Code aus der App", "Code from the app")</label>
         <div class="otp @(Model.Error is null ? null : "is-invalid")" data-otp data-autosubmit>
             <input class="input" id="code" name="Code" type="text" inputmode="numeric" pattern="[0-9]*"
                    autocomplete="one-time-code" maxlength="6" required autofocus />
         </div>
     </div>
 
-    <button type="submit" class="btn btn--primary btn--block">Bestätigen</button>
+    <button type="submit" class="btn btn--primary btn--block">@T("Bestätigen", "Confirm")</button>
 </form>
 
 <hr class="divider" />
-<p class="alt">Kein Zugriff auf die App?<a asp-page="./Recovery" asp-route-returnUrl="@Model.ReturnUrl" asp-route-rememberMe="@Model.RememberMe">Wiederherstellungscode verwenden</a></p>
+<p class="alt">@T("Kein Zugriff auf die App?", "No access to the app?")<a asp-page="./Recovery" asp-route-returnUrl="@Model.ReturnUrl" asp-route-rememberMe="@Model.RememberMe">@T("Wiederherstellungscode verwenden", "Use a recovery code")</a></p>

@@ -135,7 +135,7 @@ public class AdminUserService(
         {
             var other = await userManager.FindByEmailAsync(mail);
             if (other is not null && other.Id != target.Id)
-                return Result.Fail("Diese E-Mail-Adresse gehört bereits zu einem anderen Konto.");
+                return Result.Fail(Sprache.T("Diese E-Mail-Adresse gehört bereits zu einem anderen Konto.", "This email address already belongs to another account."));
             changes.Add($"E-Mail {target.Email} → {mail}");
             target.Email = mail;
             target.UserName = mail;
@@ -158,8 +158,8 @@ public class AdminUserService(
         var isAdmin = await IsIdAdminAsync(target.Id, ct);
         if (isAdmin && !idAdmin)
         {
-            if (target.Id == actor.Id) return Result.Fail("Sie können sich die ID-Administratorrolle nicht selbst entziehen.");
-            if (await IdAdminIdsQuery().CountAsync(ct) <= 1) return Result.Fail("Es muss mindestens ein ID-Administrator bestehen bleiben.");
+            if (target.Id == actor.Id) return Result.Fail(Sprache.T("Sie können sich die ID-Administratorrolle nicht selbst entziehen.", "You cannot remove the ID administrator role from yourself."));
+            if (await IdAdminIdsQuery().CountAsync(ct) <= 1) return Result.Fail(Sprache.T("Es muss mindestens ein ID-Administrator bestehen bleiben.", "At least one ID administrator must remain."));
         }
 
         var current = await db.UserAppRoles.Where(r => r.UserId == target.Id).ToListAsync(ct);
@@ -199,9 +199,9 @@ public class AdminUserService(
 
     public async Task<Result> LockAsync(BaudorfUser actor, BaudorfUser target, CancellationToken ct = default)
     {
-        if (target.Id == actor.Id) return Result.Fail("Sie können Ihr eigenes Konto nicht sperren.");
+        if (target.Id == actor.Id) return Result.Fail(Sprache.T("Sie können Ihr eigenes Konto nicht sperren.", "You cannot lock your own account."));
         if (await IsIdAdminAsync(target.Id, ct) && await IdAdminIdsQuery().CountAsync(ct) <= 1)
-            return Result.Fail("Der letzte ID-Administrator kann nicht gesperrt werden.");
+            return Result.Fail(Sprache.T("Der letzte ID-Administrator kann nicht gesperrt werden.", "The last ID administrator cannot be locked."));
         await userManager.SetLockoutEnabledAsync(target, true);
         await userManager.SetLockoutEndDateAsync(target, DateTimeOffset.MaxValue);
         await EndSessionsCoreAsync(target, ct);
@@ -237,15 +237,15 @@ public class AdminUserService(
 
     public async Task<Result> DeleteAsync(BaudorfUser actor, BaudorfUser target, CancellationToken ct = default)
     {
-        if (target.Id == actor.Id) return Result.Fail("Ihr eigenes Konto löschen Sie unter „Konto“.");
+        if (target.Id == actor.Id) return Result.Fail(Sprache.T("Ihr eigenes Konto löschen Sie unter „Konto“.", "You can delete your own account under “Account”."));
         if (await IsIdAdminAsync(target.Id, ct) && await IdAdminIdsQuery().CountAsync(ct) <= 1)
-            return Result.Fail("Der letzte ID-Administrator kann nicht gelöscht werden.");
+            return Result.Fail(Sprache.T("Der letzte ID-Administrator kann nicht gelöscht werden.", "The last ID administrator cannot be deleted."));
 
         await EndSessionsCoreAsync(target, ct);
         var mail = target.Email?.ToLowerInvariant();
         await db.EmailLoginCodes.Where(c => c.UserId == target.Id || c.Email == mail).ExecuteDeleteAsync(ct);
         var r = await userManager.DeleteAsync(target);
-        if (!r.Succeeded) return Result.Fail("Das Konto konnte nicht gelöscht werden.");
+        if (!r.Succeeded) return Result.Fail(Sprache.T("Das Konto konnte nicht gelöscht werden.", "The account could not be deleted."));
         await AuditAsync(actor, target, "Gelöscht", null, ct);
         return Result.Success;
     }
@@ -258,7 +258,7 @@ public class AdminUserService(
     {
         mail = mail.Trim();
         if (await userManager.FindByEmailAsync(mail) is { } existing)
-            return new(false, "Für diese E-Mail-Adresse besteht bereits ein Konto.", existing.Id);
+            return new(false, Sprache.T("Für diese E-Mail-Adresse besteht bereits ein Konto.", "An account already exists for this email address."), existing.Id);
 
         var user = new BaudorfUser
         {
@@ -274,12 +274,12 @@ public class AdminUserService(
 
         try
         {
-            await email.SendAsync(mail, "Ihr Zugang zu Baudorf ID", mails.Invite(user.Vorname, actor.AnzeigeName), ct);
+            await email.SendAsync(mail, Sprache.T("Ihr Zugang zu Baudorf ID", "Your access to Baudorf ID"), mails.Invite(user.Vorname, actor.AnzeigeName), ct);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Einladung an {UserId} konnte nicht versendet werden.", user.Id);
-            return new(true, "Das Konto wurde angelegt, die Einladung konnte aber nicht versendet werden.", user.Id);
+            return new(true, Sprache.T("Das Konto wurde angelegt, die Einladung konnte aber nicht versendet werden.", "The account was created, but the invitation could not be sent."), user.Id);
         }
         return new(true, null, user.Id);
     }

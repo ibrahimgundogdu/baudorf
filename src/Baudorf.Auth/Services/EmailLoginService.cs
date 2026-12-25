@@ -86,18 +86,18 @@ public class EmailLoginService(
                 if (await userManager.IsLockedOutAsync(user))
                     logger.LogWarning("Code-Anforderung für gesperrtes Konto {UserId}, kein Versand.", user.Id);
                 else
-                    await email.SendAsync(address, $"{code} ist Ihr Baudorf-ID-Code",
+                    await email.SendAsync(address, Sprache.T($"{code} ist Ihr Baudorf-ID-Code", $"{code} is your Baudorf ID code"),
                         mails.LoginCode(code, user.Vorname, isRegistration: false), ct);
             }
             else if (challenge.IsRegistration)
             {
-                await email.SendAsync(address, $"{code} ist Ihr Baudorf-ID-Code",
+                await email.SendAsync(address, Sprache.T($"{code} ist Ihr Baudorf-ID-Code", $"{code} is your Baudorf ID code"),
                     mails.LoginCode(code, registration!.Vorname, isRegistration: true), ct);
             }
             else
             {
                 // Unbekannte Adresse: kein Code, sondern Hinweis + Registrierungslink.
-                await email.SendAsync(address, "Ihre Anmeldung bei Baudorf ID", mails.NoAccount(), ct);
+                await email.SendAsync(address, Sprache.T("Ihre Anmeldung bei Baudorf ID", "Your Baudorf ID sign-in"), mails.NoAccount(), ct);
             }
         }
         catch (Exception ex)
