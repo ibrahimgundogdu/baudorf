@@ -5,6 +5,6 @@
   <a class="@(Model.Aktiv == "web-team" ? "tab active" : "tab")" href="/web/team"><svg class="i"><use href="#i-users" /></svg><span>Team</span></a>
   <a class="@(Model.Aktiv == "web-eingang" ? "tab active" : "tab")" href="/web/eingang"><svg class="i"><use href="#i-inbox" /></svg><span>@T("Posteingang")</span>
     @if (Model.Eingang > 0) { <span class="tab-dot" aria-label="@TF("{0} neue Anfragen", Model.Eingang)"></span> }</a>
-  <a class="@(Model.Aktiv is "web-mehr" or "web-leistungen" or "web-startseite" or "web-kunden" or "web-rechtstexte" or "web-medien" or "web-statistik" or "web-einstellungen" ? "tab active" : "tab")" href="/web/mehr"><svg class="i"><use href="#i-more" /></svg><span>@T("Mehr")</span>
+  <a class="@(Model.Aktiv is "web-mehr" or "web-leistungen" or "web-startseite" or "web-kunden" or "web-rechtstexte" or "web-medien" or "web-statistik" or "web-einstellungen" or "web-objektarten" or "web-social" or "web-weiterleitungen" or "web-einwilligungen" or "web-protokoll" ? "tab active" : "tab")" href="/web/mehr"><svg class="i"><use href="#i-more" /></svg><span>@T("Mehr")</span>
     @if (Model.Wartend > 0) { <span class="tab-dot" aria-label="@TF("{0} warten auf Freigabe", Model.Wartend)"></span> }</a>
 </nav>

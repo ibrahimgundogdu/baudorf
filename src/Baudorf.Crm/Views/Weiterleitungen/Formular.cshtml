@@ -2,7 +2,7 @@
 @{
     var neu = Model.Id == 0;
     ViewData["Title"] = T(neu ? "Neue Weiterleitung" : "Weiterleitung");
-    ViewData["Nav"] = "web-einstellungen";
+    ViewData["Nav"] = "web-weiterleitungen";
     var action = neu ? "/web/weiterleitungen/neu" : $"/web/weiterleitungen/{Model.Id}";
 }
 <nav class="crumbs"><a href="/web/weiterleitungen">@T("Weiterleitungen")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@(neu ? ViewData["Title"] : Model.Von)</span></nav>

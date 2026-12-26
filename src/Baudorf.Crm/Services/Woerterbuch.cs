@@ -1421,5 +1421,10 @@ public static partial class Sprache
         ["Von Ihnen"] = "From the customer",
         ["Angebote"] = "Quotes",
         ["Wartungsnachweise"] = "Maintenance certificates",
+        ["System"] = "System",
+        ["Anmeldungen, Aufrufe der Immobilien und WhatsApp-Klicks auf baudorf.de, das Neueste zuerst. Die Liste lässt sich nicht ändern. Zahlen und Vergleiche stehen in der Statistik."] = "Sign-ins, property views and WhatsApp clicks on baudorf.de, newest first. The list cannot be changed. Totals and comparisons are under Statistics.",
+        ["Besucher ohne Anmeldung"] = "Visitor, not signed in",
+        ["Vermutlich automatisch"] = "Probably automatic",
+        ["Seite {0}"] = "Page {0}",
     };
 }

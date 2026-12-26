@@ -1,7 +1,7 @@
 @model FehlendVm
 @{
     ViewData["Title"] = T("Fehlende Seiten");
-    ViewData["Nav"] = "web-einstellungen";
+    ViewData["Nav"] = "web-weiterleitungen";
     string Url(string f, int s = 1) => $"/web/weiterleitungen/fehlend?filter={f}&seite={s}";
     var chips = new[] { ("seiten", "Mögliche Seiten", Model.Seiten), ("alle", "Alle offenen", Model.Alle), ("erledigt", "Erledigt", Model.Erledigt) };
 }

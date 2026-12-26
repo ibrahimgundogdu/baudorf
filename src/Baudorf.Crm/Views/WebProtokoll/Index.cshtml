@@ -1,0 +1,38 @@
+@model ProtokollVm
+@{
+    ViewData["Title"] = T("Protokoll");
+    ViewData["Nav"] = "web-protokoll";
+    string Url(string art, int s = 1) => $"/web/protokoll?art={art}&seite={s}";
+    var chips = new[] { ("anmeldungen", "Anmeldungen"), ("aufrufe", "Aufrufe"), ("whatsapp", "WhatsApp-Klicks") };
+}
+@functions {
+    string? Konto(ProtokollZeile z) => z.UserId is { } id && Model.Kundenkonten.Contains(id) ? "/web/kunden/" + id : null;
+    // Klicks ohne Herkunftsseite kommen meist von einem Programm, wie in der Statistik.
+    bool Automatisch(ProtokollZeile z) => Model.Art == "whatsapp" && (string.IsNullOrEmpty(z.Quelle) || z.Quelle.Contains("/WhatsApp/Chat"));
+    string? Seite(string? quelle) => Uri.TryCreate(quelle, UriKind.Absolute, out var u) ? u.AbsolutePath : quelle;
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Protokoll")</h1>
+    <p class="row-sub">@T("Anmeldungen, Aufrufe der Immobilien und WhatsApp-Klicks auf baudorf.de, das Neueste zuerst. Die Liste lässt sich nicht ändern. Zahlen und Vergleiche stehen in der Statistik.")</p></div>
+</header>
+<div class="viewbar"><div class="chips chips-scroll">
+  @foreach (var (key, text) in chips) { <a class="chip @(Model.Art == key ? "chip-on" : "")" aria-current="@(Model.Art == key ? "page" : "false")" href="@Url(key)">@T(text) <span class="seg-n">@Model.Zahlen[key]</span></a> }
+</div></div>
+@if (Model.Zeilen.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-clock" /></svg><p>@T("Keine Einträge.")</p></div>
+}
+else
+{
+  <div class="care-liste web-liste">
+    @foreach (var z in Model.Zeilen)
+    {
+      <div class="mrow"><span class="row-main">
+        <span class="row-title">@if (Konto(z) is { } url) { <a class="link" href="@url">@z.Name</a> } else { @(z.Name ?? T(z.UserId is null ? "Besucher ohne Anmeldung" : "Gelöschtes Konto")) }</span>
+        <span class="row-sub">@Fmt.DatumZeit(Ortszeit.Lokal(z.Am.UtcDateTime))@if (z.Titel is not null) { <text> · </text><a class="link" href="/web/immobilien/@z.PropertyId">@z.Titel</a> }@if (z.Titel is null && !Automatisch(z) && Seite(z.Quelle) is { Length: > 0 } s) { <text> · @TF("Seite {0}", s)</text> }</span>
+      </span>
+      @if (Automatisch(z)) { <span class="tag tag-gray">@T("Vermutlich automatisch")</span> }</div>
+    }
+  </div>
+  <partial name="_WebSeiten" model="@((Model.Seite, Model.Seiten, (Func<int, string>)(s => Url(Model.Art, s))))" />
+}

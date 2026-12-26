@@ -1,14 +1,13 @@
 @model ObjektartenVm
 @{
     ViewData["Title"] = T("Objektarten");
-    ViewData["Nav"] = "web-einstellungen";
+    ViewData["Nav"] = "web-objektarten";
 }
 <header class="page-head">
   <div><div class="title-row"><h1 class="title">@T("Objektarten")</h1><span class="muted">@Model.Zeilen.Count</span></div>
     <p class="row-sub">@T("Zur Auswahl bei jeder Immobilie und als Filter auf baudorf.de, in dieser Reihenfolge.")</p></div>
   <div class="head-actions"><a class="btn btn-primary" href="/web/objektarten/neu" aria-label="@T("Neue Objektart")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neue Objektart")</span></a></div>
 </header>
-<partial name="_WebReiter" model="@("objektarten")" />
 <div class="care-liste web-liste">
   @for (var i = 0; i < Model.Zeilen.Count; i++)
   {

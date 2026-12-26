@@ -1,5 +1,0 @@
-@model string
-@{ var reiter = new[] { ("einstellungen", "Allgemein"), ("social", "Social Media"), ("objektarten", "Objektarten"), ("weiterleitungen", "Weiterleitungen"), ("einwilligungen", "Cookie-Einwilligungen") }; }
-<nav class="chips chips-scroll web-reiter" aria-label="@T("Einstellungen")">
-  @foreach (var (key, text) in reiter) { <a class="chip @(Model == key ? "chip-on" : "")" aria-current="@(Model == key ? "page" : "false")" href="/web/@key">@T(text)</a> }
-</nav>

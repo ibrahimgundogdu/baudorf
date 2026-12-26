@@ -1,7 +1,7 @@
 @model EinwilligungenVm
 @{
     ViewData["Title"] = T("Cookie-Einwilligungen");
-    ViewData["Nav"] = "web-einstellungen";
+    ViewData["Nav"] = "web-einwilligungen";
     string Url(string f, int s = 1) => $"/web/einwilligungen?filter={f}&seite={s}";
     var chips = new[] { ("alle", "Alle", Model.Zahlen.Values.Sum()), ("accept", "Akzeptiert", Model.Zahlen.GetValueOrDefault("accept")), ("reject", "Abgelehnt", Model.Zahlen.GetValueOrDefault("reject")), ("custom", "Eigene Auswahl", Model.Zahlen.GetValueOrDefault("custom")) };
     string Kat(string k) => T(k.Trim() switch { "necessary" => "Notwendig", "statistics" => "Statistik", "marketing" => "Marketing", "preferences" => "Komfort", var x => x });
@@ -10,7 +10,6 @@
   <div><h1 class="title">@T("Cookie-Einwilligungen")</h1>
     <p class="row-sub">@T("Nachweis, wie sich Besucher von baudorf.de beim Cookie-Hinweis entschieden haben. Die Liste lässt sich nicht ändern und enthält keine Namen.")</p></div>
 </header>
-<partial name="_WebReiter" model="@("einwilligungen")" />
 <div class="viewbar"><div class="chips chips-scroll">
   @foreach (var (key, text, n) in chips) { <a class="chip @(Model.Filter == key ? "chip-on" : "")" href="@Url(key)">@T(text) <span class="seg-n">@n</span></a> }
 </div></div>

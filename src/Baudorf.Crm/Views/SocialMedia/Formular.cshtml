@@ -2,7 +2,7 @@
 @{
     var neu = Model.Id == 0;
     ViewData["Title"] = neu ? T("Neues Profil") : string.IsNullOrWhiteSpace(Model.Bezeichnung) ? SocialPlatforms.Get(Model.Plattform).Name : Model.Bezeichnung;
-    ViewData["Nav"] = "web-einstellungen";
+    ViewData["Nav"] = "web-social";
     var action = neu ? "/web/social/neu" : $"/web/social/{Model.Id}";
 }
 <nav class="crumbs"><a href="/web/social">Social Media</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>

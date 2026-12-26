@@ -2,7 +2,7 @@
 @{
     var neu = Model.Id == 0;
     ViewData["Title"] = neu ? T("Neue Objektart") : Model.Label;
-    ViewData["Nav"] = "web-einstellungen";
+    ViewData["Nav"] = "web-objektarten";
     var action = neu ? "/web/objektarten/neu" : $"/web/objektarten/{Model.Id}";
 }
 <nav class="crumbs"><a href="/web/objektarten">@T("Objektarten")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>

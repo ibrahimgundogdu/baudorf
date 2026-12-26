@@ -7,7 +7,6 @@
   <div><h1 class="title">@T("Einstellungen")</h1>
     <p class="row-sub">@T("Diese Angaben stehen auf baudorf.de unten auf jeder Seite und auf der Kontaktseite. Impressum und Datenschutz ändern Sie bei den Rechtstexten.")</p></div>
 </header>
-<partial name="_WebReiter" model="@("einstellungen")" />
 <form method="post" asp-antiforgery="true" action="/web/einstellungen" class="form web-form" data-web-formular>
   <input type="hidden" asp-for="Stand" />
   @if (!ViewData.ModelState.IsValid)

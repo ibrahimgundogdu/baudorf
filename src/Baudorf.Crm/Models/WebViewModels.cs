@@ -247,6 +247,10 @@ public sealed class WeiterleitungForm
 public sealed record ObjektZahl(int Id, string Titel, int Aufrufe, int Angemeldet, int WhatsApp);
 public sealed record PersonEreignis(string? UserId, string? Name, int? PropertyId, string? Titel, DateTimeOffset Am);
 
+public sealed record ProtokollZeile(string? UserId, string? Name, int? PropertyId, string? Titel, string? Quelle, DateTimeOffset Am);
+
+public sealed record ProtokollVm(string Art, int Seite, int Seiten, Dictionary<string, int> Zahlen, List<ProtokollZeile> Zeilen, HashSet<string> Kundenkonten);
+
 public sealed class WebStatistikVm
 {
     public int Tage { get; init; }

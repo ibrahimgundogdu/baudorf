@@ -1,14 +1,13 @@
 @model List<SocialLink>
 @{
     ViewData["Title"] = "Social Media";
-    ViewData["Nav"] = "web-einstellungen";
+    ViewData["Nav"] = "web-social";
 }
 <header class="page-head">
   <div><div class="title-row"><h1 class="title">Social Media</h1><span class="muted">@Model.Count</span></div>
     <p class="row-sub">@T("Symbole unten auf jeder Seite von baudorf.de, in dieser Reihenfolge.")</p></div>
   <div class="head-actions"><a class="btn btn-primary" href="/web/social/neu" aria-label="@T("Neues Profil")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neues Profil")</span></a></div>
 </header>
-<partial name="_WebReiter" model="@("social")" />
 @if (Model.Count == 0)
 {
   <div class="card empty empty-lg"><svg class="i"><use href="#i-globe" /></svg><p>@T("Noch keine Profile.")</p></div>
