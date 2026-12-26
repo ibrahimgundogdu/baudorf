@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Baudorf.PropertyCare.Data;
+using Baudorf.Shared.Eingang;
 using Baudorf.Shared.Email;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -16,7 +17,7 @@ public enum AnnahmeErgebnis { Ok, Ungueltig, Abgelaufen, BereitsAngenommen, Ande
 /// Zugang entsteht nur über eine Einladung, die BAUDORF verschickt.
 /// </summary>
 public class Zugaenge(PcDbContext db, IEmailService mail, IOptions<SiteOptions> site, IOptions<EmailOptions> emailOptions,
-    ILogger<Zugaenge> logger)
+    IOptions<EingangOptions> crm, ILogger<Zugaenge> logger)
 {
     /// <summary>Einladung gespeichert, nur der Versand schlug fehl (kein harter Fehler).</summary>
     public static string MailFehler => Sprache.T("Einladung gespeichert, aber die E-Mail konnte nicht versendet werden. Bitte erneut senden.", "Invitation saved, but the email could not be sent. Please resend.");
@@ -116,6 +117,7 @@ public class Zugaenge(PcDbContext db, IEmailService mail, IOptions<SiteOptions> 
     // ------------------------------------------------------------------ Mails
 
     private string Basis => site.Value.BaseUrl.TrimEnd('/');
+    public string VerwaltungUrl => Basis + "/verwaltung/zugaenge";
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 
     private static string Betreff(string sprache) => sprache == "en"
@@ -148,13 +150,14 @@ public class Zugaenge(PcDbContext db, IEmailService mail, IOptions<SiteOptions> 
               """;
     }
 
-    public async Task AnfrageMeldenAsync(Zugangsanfrage a, CancellationToken ct = default)
+    public async Task AnfrageMeldenAsync(Zugangsanfrage a, Guid schluessel, CancellationToken ct = default)
     {
         var body = $"""
             <p><strong>Neue Zugangsanfrage zum Kundenbereich</strong> ({(a.Sprache == "en" ? "englisch" : "deutsch")})</p>
             <p>Name: {E(a.Name)}<br>E-Mail: {E(a.Email)}<br>Telefon: {E(a.Telefon)}<br>Objekt: {E(a.ObjektAngabe)}<br>Beziehung: {E(BeziehungText(a.Beziehung).De)}</p>
             <p style="white-space:pre-wrap">{E(a.Nachricht)}</p>
-            <p>Bitte telefonisch prüfen und Vollmacht klären, dann unter <a href="{Basis}/verwaltung/zugaenge">{Basis}/verwaltung/zugaenge</a> freigeben oder ablehnen.</p>
+            <p>Bitte telefonisch prüfen und Vollmacht klären, dann unter <a href="{VerwaltungUrl}">{VerwaltungUrl}</a> freigeben oder ablehnen.</p>
+            {crm.Value.MailKnopf(schluessel)}
             <p style="color:#888">Anfrage Nr. {a.Id}, {a.ErstelltAm:dd.MM.yyyy HH:mm} UTC.</p>
             """;
         try { await mail.SendAsync(emailOptions.Value.NotifyTo, $"Property Care: Zugangsanfrage {a.Name}", body, ct); }

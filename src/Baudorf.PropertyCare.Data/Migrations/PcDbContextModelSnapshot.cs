@@ -985,6 +985,45 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.ToTable("Zugangsanfragen");
                 });
 
+            modelBuilder.Entity("Baudorf.Shared.Eingang.EingangAusgang", b =>
+                {
+                    b.Property<Guid>("Schluessel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Art")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("ErstelltAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("GesendetAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LetzterFehler")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime>("NaechsterVersuchAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nutzlast")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Versuche")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Schluessel");
+
+                    b.HasIndex("NaechsterVersuchAm")
+                        .HasFilter("\"GesendetAm\" IS NULL");
+
+                    b.ToTable("EingangAusgang", (string)null);
+                });
+
             modelBuilder.Entity("Baudorf.PropertyCare.Data.Anlage", b =>
                 {
                     b.HasOne("Baudorf.PropertyCare.Data.Objekt", "Objekt")

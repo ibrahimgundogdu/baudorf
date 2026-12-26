@@ -32,6 +32,7 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
     public DbSet<Deal> Deals => Set<Deal>();
     public DbSet<Aktivitaet> Aktivitaeten => Set<Aktivitaet>();
     public DbSet<Datei> Dateien => Set<Datei>();
+    public DbSet<Eingang> Eingaenge => Set<Eingang>();
     public DbSet<Verlauf> Verlauf => Set<Verlauf>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -162,6 +163,13 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
         });
         b.Entity<Datei>().ToTable("Datei", "crm");
         b.Entity<Verlauf>().ToTable("Verlauf", "crm");
+        b.Entity<Eingang>(e =>
+        {
+            e.ToTable("Eingang", "crm");
+            e.Property(x => x.Felder).HasColumnType("jsonb");
+            e.HasOne(x => x.Kontakt).WithMany().HasForeignKey(x => x.KontaktId);
+            e.Ignore(x => x.FelderListe);
+        });
 
         // Alle Zeitstempel im Schema sind "timestamp(0) without time zone" in deutscher Ortszeit.
         foreach (var p in b.Model.GetEntityTypes().SelectMany(t => t.GetProperties())

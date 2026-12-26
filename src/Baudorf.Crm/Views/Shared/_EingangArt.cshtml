@@ -1,0 +1,2 @@
+@model string
+<span class="tag tag-@(Model switch { "Widerruf" => "red", "Objektanfrage" => "gold", "Registrierung" or "Zugangsanfrage" => "violet", "Anfrage" => "blue", _ => "gray" })">@T(Model)</span>

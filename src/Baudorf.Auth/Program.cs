@@ -89,14 +89,18 @@ builder.Services.AddOpenIddict()
          .SetUserInfoEndpointUris("connect/userinfo")
          .SetEndSessionEndpointUris("connect/logout");
 
-        o.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow().RequireProofKeyForCodeExchange();
+        o.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow().AllowClientCredentialsFlow()
+         .RequireProofKeyForCodeExchange();
         o.RegisterPromptValues(PromptValues.Create);
         o.RegisterScopes(Scopes.OpenId, Scopes.Email, Scopes.Profile, Scopes.Roles, Scopes.OfflineAccess);
+        o.RegisterScopes([.. Maschinenzugang.Empfaenger.Keys]);
 
         o.SetAccessTokenLifetime(TimeSpan.FromMinutes(30))
          .SetRefreshTokenLifetime(TimeSpan.FromDays(14));
 
         o.AddSigningCertificate(signing).AddEncryptionCertificate(encryption);
+        // Signiert statt verschlüsselt: das CRM prüft die Tokens der Websites selbst (JWKS).
+        o.DisableAccessTokenEncryption();
 
         o.UseAspNetCore()
          .EnableAuthorizationEndpointPassthrough()

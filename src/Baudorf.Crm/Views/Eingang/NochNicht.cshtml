@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = T("Posteingang");
+    ViewData["Nav"] = "eingang";
+}
+<div class="card empty empty-lg">
+  <svg class="i"><use href="#i-clock" /></svg>
+  <h1 class="title">@T("Noch nicht da")</h1>
+  <p>@T("Das Formular wird meist in wenigen Sekunden übertragen. Bitte laden Sie die Seite gleich neu. Wurde es im CRM gelöscht oder fehlt Ihnen die Berechtigung, bleibt diese Seite bestehen.")</p>
+  <a class="btn btn-primary" href="@Context.Request.Path">@T("Neu laden")</a>
+  <a class="btn btn-ghost" href="/eingang">@T("Zum Posteingang")</a>
+</div>

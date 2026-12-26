@@ -157,6 +157,9 @@ if (emailConfigured)
 else
     builder.Services.AddScoped<IEmailService, LoggingEmailService>();
 
+// Formulare zusätzlich ins CRM (crm.baudorf.de/eingang), im Hintergrund mit Wiederholung.
+Baudorf.Shared.Eingang.EingangSenderExtensions.AddEingangSender<ApplicationDbContext>(builder.Services, builder.Configuration);
+
 // --- Autorisierung ---
 builder.Services.AddAuthorization(options =>
 {

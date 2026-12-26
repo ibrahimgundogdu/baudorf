@@ -1,0 +1,67 @@
+@model EingaengeVm
+@{
+    ViewData["Title"] = T("Posteingang");
+    ViewData["Nav"] = Model.Quelle == "care" ? "care-eingang" : "eingang";
+    string Url(string? filter = null, string? quelle = "", int? seite = null)
+    {
+        var f = filter ?? Model.Filter;
+        var q = quelle == "" ? Model.Quelle : quelle;
+        return "/eingang" + QueryString.Create(new Dictionary<string, string?> { ["filter"] = f == "offen" ? null : f, ["quelle"] = q, ["seite"] = seite?.ToString() }.Where(x => x.Value is not null));
+    }
+}
+<header class="page-head">
+  <div class="title-row">
+    <span class="rec rec-gold rec-lg"><svg class="i"><use href="#i-inbox" /></svg></span>
+    <h1 class="title">@T("Posteingang")</h1>
+  </div>
+</header>
+<div class="viewbar">
+  <div class="segmented">
+    <a class="seg @(Model.Filter == "offen" ? "active" : "")" href="@Url("offen")">@T("Offen") <span class="seg-n">@Model.Offen</span></a>
+    <a class="seg @(Model.Filter == "neu" ? "active" : "")" href="@Url("neu")">@T("Neu") <span class="seg-n">@Model.Neu</span></a>
+    <a class="seg @(Model.Filter == "erledigt" ? "active" : "")" href="@Url("erledigt")">@T("Erledigt")</a>
+  </div>
+  @if (Model.DarfCare)
+  {
+    <div class="chips">
+      <a class="chip @(Model.Quelle is null ? "chip-on" : "")" href="@Url(quelle: null)">@T("Alle")</a>
+      <a class="chip @(Model.Quelle == "web" ? "chip-on" : "")" href="@Url(quelle: "web")">baudorf.de</a>
+      <a class="chip @(Model.Quelle == "care" ? "chip-on" : "")" href="@Url(quelle: "care")">Property Care</a>
+    </div>
+  }
+</div>
+@if (Model.Zeilen.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-inbox" /></svg><p>@T("Keine Anfragen. Neue Formulare von den Websites erscheinen hier automatisch.")</p></div>
+}
+else
+{
+  <div class="table-wrap">
+    <table class="grid">
+      <thead><tr><th class="col-name">@T("Name")</th><th>@T("Art")</th><th>@T("Betreff")</th><th>@T("Website")</th><th>@T("Status")</th><th>@T("Zuständig")</th><th>@T("Gesendet")</th></tr></thead>
+      <tbody>
+        @foreach (var e in Model.Zeilen)
+        {
+          <tr data-href="/eingang/@e.Id">
+            <td class="col-name"><a class="cell-name" href="/eingang/@e.Id"><span class="av av-20 av-@Fmt.Farbe(e.Name)">@Fmt.Initialen(e.Name)</span><span class="truncate">@e.Name</span></a></td>
+            <td><partial name="_EingangArt" model="e.Art" /></td>
+            <td><span class="truncate eingang-betreff">@(e.Betreff ?? e.Nachricht)</span></td>
+            <td class="nowrap">@e.Quelle</td>
+            <td><partial name="_EingangStatus" model="e.Status" /></td>
+            <td class="nowrap muted">@e.Zustaendig</td>
+            <td class="nowrap muted" title="@Fmt.DatumZeit(e.ErstelltAm)">@Fmt.Relativ(e.ErstelltAm)</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="mlist">@foreach (var e in Model.Zeilen) { <partial name="_EingangZeile" model="e" /> }</div>
+  @if (Model.Seiten > 1)
+  {
+    <div class="pager">
+      <span class="muted">@T("Seite") @Model.Seite @T("von") @Model.Seiten</span><span class="grow"></span>
+      @if (Model.Seite > 1) { <a class="btn btn-secondary btn-sm" href="@Url(seite: Model.Seite - 1)"><svg class="i"><use href="#i-chevron-left" /></svg>@T("Zurück")</a> }
+      @if (Model.Seite < Model.Seiten) { <a class="btn btn-secondary btn-sm" href="@Url(seite: Model.Seite + 1)">@T("Weiter")<svg class="i"><use href="#i-chevron-right" /></svg></a> }
+    </div>
+  }
+}

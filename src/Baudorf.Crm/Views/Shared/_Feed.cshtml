@@ -45,7 +45,7 @@ else
           <div class="card note @(e.Art == "aufgabe" && e.Erledigt ? "done" : "")">
             <div class="note-title">
               @if (e.Kategorie is not null) { <span class="tag tag-gray">@T(e.Kategorie)</span> }
-              <strong>@(e.Titel == "Notiz (Altsystem)" ? T("Notiz (Altsystem)") : e.Titel)</strong>
+              <strong>@(e.Titel == "Notiz (Altsystem)" || e.Benutzer == EingangService.Verfasser ? T(e.Titel) : e.Titel)</strong>
             </div>
             @if (!string.IsNullOrWhiteSpace(e.Text)) { <p class="note-text">@e.Text</p> }
             @if (e.Art is "aufgabe" or "termin" && e.FaelligAm is not null)

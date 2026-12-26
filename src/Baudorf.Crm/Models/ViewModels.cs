@@ -23,6 +23,8 @@ public sealed class UebersichtVm
     public List<MatchErgebnis> Matches { get; init; } = [];
     public int MatchesGesamt { get; init; }
     public List<FeedEintrag> Feed { get; init; } = [];
+    public List<Eingang> NeueEingaenge { get; init; } = [];
+    public int EingaengeNeu { get; init; }
 }
 
 // ---------- Kontakte
@@ -43,6 +45,22 @@ public sealed class KontaktZeile
     public bool Warnung { get; init; }
     public int Suchprofile { get; init; }
 }
+
+public sealed class EingaengeVm
+{
+    public string Filter { get; init; } = "offen";   // offen | neu | erledigt
+    public string? Quelle { get; init; }             // web | care
+    public bool DarfCare { get; init; }
+    public int Neu { get; init; }
+    public int Offen { get; init; }
+    public int Seite { get; init; } = 1;
+    public int ProSeite { get; init; } = 50;
+    public int Gesamt { get; init; }
+    public List<Eingang> Zeilen { get; init; } = [];
+    public int Seiten => Math.Max(1, (int)Math.Ceiling(Gesamt / (double)ProSeite));
+}
+
+public sealed record EingangVm(Eingang Eingang, List<Eingang> Weitere);
 
 public sealed class KontakteVm
 {

@@ -1,3 +1,4 @@
+using Baudorf.Shared.Eingang;
 using Baudorf.Web.Models.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.AddEingangAusgang(); // Formulare auf dem Weg ins CRM
 
         builder.Entity<Redirect>().HasIndex(r => r.VonPfad).IsUnique();
         builder.Entity<NotFoundHit>().HasIndex(n => n.Pfad).IsUnique();

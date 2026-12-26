@@ -17,10 +17,49 @@ namespace Baudorf.Web.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Baudorf.Shared.Eingang.EingangAusgang", b =>
+                {
+                    b.Property<Guid>("Schluessel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Art")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("ErstelltAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("GesendetAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LetzterFehler")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime>("NaechsterVersuchAm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nutzlast")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Versuche")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Schluessel");
+
+                    b.HasIndex("NaechsterVersuchAm")
+                        .HasFilter("\"GesendetAm\" IS NULL");
+
+                    b.ToTable("EingangAusgang", (string)null);
+                });
 
             modelBuilder.Entity("Baudorf.Web.Models.Entities.ApplicationUser", b =>
                 {

@@ -1,0 +1,6 @@
+@model Eingang
+<a class="mrow" href="/eingang/@Model.Id">
+  <span class="av av-40 av-@Fmt.Farbe(Model.Name)">@Fmt.Initialen(Model.Name)</span>
+  <span class="row-main"><span class="row-title">@Model.Name</span><span class="row-sub">@T(Model.Art) · @Fmt.Relativ(Model.ErstelltAm) · @Model.Quelle</span></span>
+  <partial name="_EingangStatus" model="Model.Status" />
+</a>

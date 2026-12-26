@@ -1,3 +1,4 @@
+using Baudorf.Shared.Eingang;
 using Baudorf.Shared.Storage;
 using System.Threading.RateLimiting;
 using Baudorf.PropertyCare.Data;
@@ -32,6 +33,8 @@ else
 var lokalerSpeicher = config["Site:StoragePath"];
 if (string.IsNullOrWhiteSpace(lokalerSpeicher)) lokalerSpeicher = Path.Combine(builder.Environment.ContentRootPath, "storage");
 builder.Services.AddDateiSpeicher(config, lokalerSpeicher, r2Pflicht: !builder.Environment.IsDevelopment());
+// Formulare zusätzlich ins CRM (crm.baudorf.de/eingang), im Hintergrund mit Wiederholung
+builder.Services.AddEingangSender<PcDbContext>(config);
 builder.Services.AddScoped<Kundenzugang>();
 builder.Services.AddScoped<Zugaenge>();
 builder.Services.AddMemoryCache();

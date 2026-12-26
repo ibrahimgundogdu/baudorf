@@ -13,6 +13,7 @@
 <div class="card sprache-karte"><span>@T("Sprache")</span><partial name="_Sprache" /></div>
 <nav class="card list-nav">
   @if (Care.Aktiv && User.DarfCare()) { <a href="/care"><svg class="i"><use href="#i-key" /></svg>Property Care<svg class="i chev"><use href="#i-chevron-right" /></svg></a> }
+  <a href="/eingang"><svg class="i"><use href="#i-inbox" /></svg>@T("Posteingang")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg>@T("Aufgaben")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/matching"><svg class="i"><use href="#i-match" /></svg>@T("Matching")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/kontakte?art=Unternehmen"><svg class="i"><use href="#i-building" /></svg>@(IstEn ? "Companies" : "Unternehmen")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>

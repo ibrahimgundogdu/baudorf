@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Baudorf.Crm.Controllers;
 
-public class HomeController(CrmDbContext db, MatchingService matching, FeedService feed) : CrmController
+public class HomeController(CrmDbContext db, MatchingService matching, FeedService feed, EingangService eingang) : CrmController
 {
     [HttpGet("/")]
     public async Task<IActionResult> Index()
@@ -30,8 +30,11 @@ public class HomeController(CrmDbContext db, MatchingService matching, FeedServi
             .OrderByDescending(m => m.Score).ThenByDescending(m => m.Objekt.ErstelltAm)
             .ToList();
 
+        var neueEingaenge = eingang.Sichtbar(User).AsNoTracking().Where(e => e.Status == EingangStatus.Neu);
         var vm = new UebersichtVm
         {
+            NeueEingaenge = await neueEingaenge.OrderByDescending(e => e.ErstelltAm).ThenByDescending(e => e.Id).Take(4).ToListAsync(),
+            EingaengeNeu = await neueEingaenge.CountAsync(),
             Vorname = User.Vorname(),
             Kontakte = await db.Kontakte.CountAsync(k => !k.Archiviert),
             KontakteNeu30 = await db.Kontakte.CountAsync(k => !k.Archiviert && k.ErstelltAm >= heute.AddDays(-30)),

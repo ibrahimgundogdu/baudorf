@@ -892,3 +892,11 @@ summary.btn::-webkit-details-marker { display: none; }
 .sprache-karte { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; margin-bottom: 12px; font-size: 15px; }
 .sprache-karte .sprache { margin: 0; }
 .sprache-karte .sprache a { min-width: 52px; height: 38px; font-size: 14px; }
+
+/* ---------- Eingang ---------- */
+.eingang-betreff { display: block; max-width: 340px; }
+.eingang-felder { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); grid-template-columns: minmax(110px, 170px) 1fr; }
+.eingang-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.eingang-zuordnen { margin-top: 10px; }
+.eingang-zuordnen summary { cursor: pointer; }
+.eingang-zuordnen form { margin-top: 8px; }

@@ -55,6 +55,11 @@ public static class AuthSeeder
             foreach (var uri in client.RedirectUris) descriptor.RedirectUris.Add(new Uri(uri));
             foreach (var uri in client.PostLogoutRedirectUris) descriptor.PostLogoutRedirectUris.Add(new Uri(uri));
 
+            // Anwendung zu Anwendung: nur vertrauliche Clients und nur die freigegebenen Scopes
+            var maschinen = string.IsNullOrWhiteSpace(client.ClientSecret) ? [] : catalog.MaschinenScopes(client.ClientId);
+            if (maschinen.Count > 0) descriptor.Permissions.Add(Permissions.GrantTypes.ClientCredentials);
+            foreach (var scope in maschinen) descriptor.Permissions.Add(Permissions.Prefixes.Scope + scope);
+
             var existing = await manager.FindByClientIdAsync(client.ClientId);
             if (existing is null)
             {

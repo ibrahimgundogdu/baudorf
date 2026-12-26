@@ -47,11 +47,26 @@ public interface IClientCatalog
 {
     IReadOnlyList<ClientApp> All { get; }
     ClientApp? Find(string? clientId);
+
+    /// <summary>Scopes, die sich diese Anwendung ohne Benutzer holen darf (Abschnitt "Maschinen").</summary>
+    IReadOnlyList<string> MaschinenScopes(string clientId);
+}
+
+/// <summary>Zugriffe von Anwendung zu Anwendung (client_credentials), ohne angemeldete Person.</summary>
+public static class Maschinenzugang
+{
+    /// <summary>Formulare der Websites im CRM ablegen. Erlaubt nur das Anlegen, kein Lesen.</summary>
+    public const string CrmEingang = "crm.eingang";
+
+    /// <summary>Scope → Empfänger (aud) des Zugriffstokens.</summary>
+    public static readonly IReadOnlyDictionary<string, string> Empfaenger =
+        new Dictionary<string, string>(StringComparer.Ordinal) { [CrmEingang] = "crm-eingang" };
 }
 
 public class ClientCatalog : IClientCatalog
 {
     private readonly List<ClientApp> _clients;
+    private readonly Dictionary<string, List<string>> _maschinen;
 
     public ClientCatalog(IConfiguration configuration)
     {
@@ -59,12 +74,19 @@ public class ClientCatalog : IClientCatalog
         var dup = _clients.GroupBy(c => c.ClientId, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1);
         if (dup is not null)
             throw new InvalidOperationException($"Client '{dup.Key}' ist mehrfach konfiguriert.");
+
+        _maschinen = configuration.GetSection("Maschinen").Get<Dictionary<string, List<string>>>() ?? [];
+        var fremd = _maschinen.Keys.FirstOrDefault(s => !Maschinenzugang.Empfaenger.ContainsKey(s));
+        if (fremd is not null) throw new InvalidOperationException($"Maschinen: unbekannter Scope '{fremd}'.");
     }
 
     public IReadOnlyList<ClientApp> All => _clients;
 
     public ClientApp? Find(string? clientId) =>
         clientId is null ? null : _clients.FirstOrDefault(c => c.ClientId == clientId);
+
+    public IReadOnlyList<string> MaschinenScopes(string clientId) =>
+        _maschinen.Where(m => m.Value.Contains(clientId, StringComparer.Ordinal)).Select(m => m.Key).ToList();
 }
 
 public static class ClientCatalogExtensions

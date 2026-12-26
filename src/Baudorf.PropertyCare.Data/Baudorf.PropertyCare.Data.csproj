@@ -13,4 +13,9 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Ausgang der Formulare zum CRM -->
+    <ProjectReference Include="..\Baudorf.Shared\Baudorf.Shared.csproj" />
+  </ItemGroup>
+
 </Project>

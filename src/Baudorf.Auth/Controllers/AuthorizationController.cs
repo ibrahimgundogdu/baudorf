@@ -118,6 +118,8 @@ public class AuthorizationController(
         var request = HttpContext.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("OpenID-Connect-Anfrage fehlt.");
 
+        if (request.IsClientCredentialsGrantType()) return MaschinenToken(request);
+
         if (!request.IsAuthorizationCodeGrantType() && !request.IsRefreshTokenGrantType())
             throw new InvalidOperationException("Grant-Typ wird nicht unterstützt.");
 
@@ -140,6 +142,25 @@ public class AuthorizationController(
         identity.SetAuthorizationId(result.Principal!.GetAuthorizationId());
         identity.SetResources(result.Principal!.GetResources());
 
+        return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    /// <summary>
+    /// Token für eine Anwendung ohne Benutzer (z. B. Website → CRM-Eingang). Geheimnis und erlaubte Scopes
+    /// hat OpenIddict bereits geprüft. Enthält keine Personendaten und keine Rollen.
+    /// </summary>
+    private IActionResult MaschinenToken(OpenIddictRequest request)
+    {
+        var scopes = request.GetScopes();
+        if (scopes.Length == 0 || scopes.Any(s => !Maschinenzugang.Empfaenger.ContainsKey(s)))
+            return Forbid(ErrorResult(Errors.InvalidScope, "Dieser Scope ist ohne Benutzer nicht erlaubt."),
+                OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+
+        var identity = new ClaimsIdentity(TokenValidationParameters.DefaultAuthenticationType, Claims.Name, Claims.Role);
+        identity.SetClaim(Claims.Subject, request.ClientId);
+        identity.SetScopes(scopes);
+        identity.SetResources(scopes.Select(s => Maschinenzugang.Empfaenger[s]).Distinct());
+        identity.SetDestinations(_ => [Destinations.AccessToken]);
         return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 

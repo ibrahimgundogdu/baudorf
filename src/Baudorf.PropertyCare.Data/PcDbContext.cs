@@ -1,3 +1,4 @@
+using Baudorf.Shared.Eingang;
 using Microsoft.EntityFrameworkCore;
 
 namespace Baudorf.PropertyCare.Data;
@@ -26,6 +27,7 @@ public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(opti
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.AddEingangAusgang(); // Formulare auf dem Weg ins CRM
         b.Entity<Anfrage>().HasIndex(x => x.ErstelltAm);
 
         b.Entity<ObjektZugang>().HasIndex(x => new { x.ObjektId, x.Email }).IsUnique();

@@ -1,0 +1,119 @@
+@model EingangVm
+@{
+    var e = Model.Eingang;
+    var care = e.Quelle == EingangQuellen.Care;
+    ViewData["Title"] = e.Name;
+    ViewData["Nav"] = care ? "care-eingang" : "eingang";
+    var bearbeiten = User.KannBearbeiten();
+    var tel = e.Telefon is null ? null : new string(e.Telefon.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray());
+    var wa = EingangService.Ziffern(e.Telefon) is ['0', '1', '5' or '6' or '7', ..] z ? "49" + z[1..] : null;
+    var betreff = "Re: " + (e.Betreff ?? e.Art) + (care ? "" : " · Baudorf Immobilien");
+}
+<div class="record">
+  <div class="record-main">
+    <nav class="crumbs"><a href="/eingang@(care ? "?quelle=care" : "")">@T("Posteingang")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@e.Name</span></nav>
+    <header class="record-head">
+      <span class="av av-56 av-@Fmt.Farbe(e.Name)">@Fmt.Initialen(e.Name)</span>
+      <div class="record-title">
+        <h1 class="title">@e.Name</h1>
+        <div class="record-sub"><span>@e.Quelle</span><span class="sep">·</span><span>@Fmt.DatumZeit(e.ErstelltAm)</span>@if (e.Sprache == "en") { <span class="sep">·</span><span>@T("schreibt Englisch")</span> }</div>
+        <div class="tags"><partial name="_EingangArt" model="e.Art" /><partial name="_EingangStatus" model="e.Status" /></div>
+      </div>
+    </header>
+
+    @if (e.Art == "Widerruf" && e.Status != EingangStatus.Erledigt)
+    {
+      <div class="alert"><svg class="i"><use href="#i-alert" /></svg><span>@T("Vertragswiderruf: bitte zeitnah prüfen und den Eingang bestätigen.")</span></div>
+    }
+
+    <div class="quick">
+      @if (!string.IsNullOrEmpty(tel)) { <a class="qa" href="tel:@tel"><svg class="i"><use href="#i-phone" /></svg><span>@T("Anrufen")</span></a> }
+      @if (wa is not null) { <a class="qa" href="https://wa.me/@wa" target="_blank" rel="noopener"><svg class="i"><use href="#i-whatsapp" /></svg><span>WhatsApp</span></a> }
+      @if (e.Email is not null) { <a class="qa" href="mailto:@Uri.EscapeDataString(e.Email).Replace("%40", "@")?subject=@Uri.EscapeDataString(betreff)"><svg class="i"><use href="#i-mail" /></svg><span>@T("Antworten")</span></a> }
+      @if (e.Link is not null) { <a class="qa" href="@e.Link" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg><span>@T(e.Art switch { "Objektanfrage" => "Objekt ansehen", "Registrierung" or "Zugangsanfrage" => "Freigabe öffnen", _ => "Auf der Website öffnen" })</span></a> }
+    </div>
+
+    <section class="card">
+      <div class="card-head"><h2>@(e.Betreff ?? T("Nachricht"))</h2></div>
+      @if (e.Nachricht is not null) { <p class="pre">@e.Nachricht</p> } else { <p class="muted">@T("Ohne Nachricht.")</p> }
+      @if (e.FelderListe.Count > 0)
+      {
+        <dl class="kv eingang-felder">@foreach (var f in e.FelderListe) { <dt>@T(f.Name)</dt><dd class="pre">@f.Wert</dd> }</dl>
+      }
+    </section>
+
+    @if (bearbeiten)
+    {
+      <form method="post" asp-antiforgery="true" action="/eingang/@e.Id/status" class="eingang-aktionen">
+        @if (e.Status == EingangStatus.Neu) { <button class="btn btn-secondary" name="status" value="In Bearbeitung" type="submit">@T("Ich kümmere mich")</button> }
+        @if (e.Status != EingangStatus.Erledigt) { <button class="btn btn-primary" name="status" value="Erledigt" type="submit"><svg class="i"><use href="#i-check" /></svg>@T("Erledigt")</button> }
+        else { <button class="btn btn-secondary" name="status" value="In Bearbeitung" type="submit">@T("Wieder öffnen")</button> }
+      </form>
+
+      <section class="card">
+        <div class="card-head"><h2>@T("Interne Notiz")</h2></div>
+        <form method="post" asp-antiforgery="true" action="/eingang/@e.Id/notiz" class="stack-sm">
+          <textarea class="input" name="notiz" rows="3" maxlength="2000" aria-label="@T("Interne Notiz")" placeholder="@T("Zum Beispiel: Rückruf am Montag vereinbart")">@e.Notiz</textarea>
+          <input class="input" name="zustaendig" value="@e.Zustaendig" maxlength="100" placeholder="@T("Zuständig")" aria-label="@T("Zuständig")" />
+          <div><button class="btn btn-secondary btn-sm" type="submit">@T("Speichern")</button></div>
+        </form>
+      </section>
+    }
+    else if (e.Notiz is not null)
+    {
+      <section class="card"><div class="card-head"><h2>@T("Interne Notiz")</h2></div><p class="pre">@e.Notiz</p></section>
+    }
+  </div>
+
+  <aside class="panel" aria-label="@T("Details")">
+    <section class="panel-sec">
+      <h3 class="panel-h">@T("Kontakt im CRM")</h3>
+      @if (e.Kontakt is { } k)
+      {
+        <a class="mini" href="/kontakte/@k.Id"><span class="av av-20 av-@Fmt.Farbe(k.Anzeigename)">@Fmt.Initialen(k.Anzeigename)</span><span class="truncate">@k.Anzeigename</span><span class="tag tag-@(e.KontaktNeu ? "amber" : "green")">@T(e.KontaktNeu ? "Neu angelegt" : "Bekannt")</span></a>
+      }
+      else { <p class="muted">@T("Kein Kontakt zugeordnet.")</p> }
+      @if (bearbeiten)
+      {
+        <details class="eingang-zuordnen">
+          <summary class="link">@T("Anderen Kontakt zuordnen")</summary>
+          <form method="post" asp-antiforgery="true" action="/eingang/@e.Id/kontakt" class="stack-sm">
+            <div class="picker" data-picker="/suche/kontakte">
+              <input class="input" type="text" placeholder="@T("Kontakt suchen …")" autocomplete="off" aria-label="@T("Kontakt suchen …")" data-picker-text />
+              <input type="hidden" name="kontaktId" data-picker-id />
+              <div class="picker-list" data-picker-list hidden></div>
+            </div>
+            <div><button class="btn btn-secondary btn-sm" type="submit">@T("Zuordnen")</button></div>
+          </form>
+        </details>
+      }
+    </section>
+    <section class="panel-sec">
+      <h3 class="panel-h">@T("Angaben im Formular")</h3>
+      <dl class="fields">
+        @if (e.Email is not null) { <dt><svg class="i"><use href="#i-mail" /></svg>@T("E-Mail")</dt><dd>@e.Email</dd> }
+        @if (e.Telefon is not null) { <dt><svg class="i"><use href="#i-phone" /></svg>@T("Telefon")</dt><dd>@e.Telefon</dd> }
+        @if (e.Firma is not null) { <dt><svg class="i"><use href="#i-building" /></svg>@T("Firma")</dt><dd>@e.Firma</dd> }
+        @if (e.Anschrift is not null) { <dt><svg class="i"><use href="#i-pin" /></svg>@T("Anschrift")</dt><dd>@e.Anschrift</dd> }
+        @if (e.DatenschutzAm is not null) { <dt>@T("Datenschutz")</dt><dd>@TF("bestätigt am {0}", Fmt.Datum(e.DatenschutzAm))</dd> }
+        @if (e.Zustaendig is not null) { <dt>@T("Zuständig")</dt><dd>@e.Zustaendig</dd> }
+        @if (e.ErledigtAm is not null) { <dt>@T("Erledigt")</dt><dd>@Fmt.Datum(e.ErledigtAm), @e.ErledigtVon</dd> }
+      </dl>
+    </section>
+    @if (Model.Weitere.Count > 0)
+    {
+      <section class="panel-sec">
+        <h3 class="panel-h">@T("Weitere Anfragen")</h3>
+        @foreach (var w in Model.Weitere) { <a class="mini" href="/eingang/@w.Id"><span class="truncate">@T(w.Art)</span><span class="muted">@Fmt.Datum(w.ErstelltAm)</span></a> }
+      </section>
+    }
+    @if (User.IsInRole(CrmRollen.Admin))
+    {
+      <section class="panel-sec">
+        <form method="post" asp-antiforgery="true" action="/eingang/@e.Id/loeschen" data-confirm="@T(e.KontaktNeu ? "Diesen Eingang löschen? Der dafür neu angelegte Kontakt wird mitgelöscht, sofern er sonst nicht verwendet wird." : "Diesen Eingang löschen? Der Kontakt bleibt bestehen.")">
+          <button class="btn btn-ghost btn-sm danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Löschen (Spam)")</button>
+        </form>
+      </section>
+    }
+  </aside>
+</div>

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Baudorf.PropertyCare.Data;
 using Baudorf.PropertyCare.Services;
+using Baudorf.Shared.Eingang;
 using Baudorf.Shared.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -142,8 +143,15 @@ public class KontoController(Zugaenge zugaenge, PcDbContext db, ITurnstileVerifi
         };
         db.Zugangsanfragen.Add(a);
         zugaenge.Protokollieren("anfrage", a.Email, null, a.Email);
+        var eingang = new EingangDaten
+        {
+            Art = EingangArten.Zugangsanfrage, Name = a.Name, Email = a.Email, Telefon = a.Telefon,
+            Betreff = "Zugang zum Kundenbereich", Nachricht = a.Nachricht, Link = zugaenge.VerwaltungUrl,
+            Sprache = a.Sprache, DatenschutzAm = a.DatenschutzAkzeptiertAm,
+        }.Feld("Objekt", a.ObjektAngabe).Feld("Beziehung zur Immobilie", Zugaenge.BeziehungText(a.Beziehung).De);
+        db.EingangVormerken(eingang);
         await db.SaveChangesAsync(ct);
-        await zugaenge.AnfrageMeldenAsync(a, ct);
+        await zugaenge.AnfrageMeldenAsync(a, eingang.Schluessel, ct);
         return RedirectToAction(nameof(ZugangAngefragt));
     }
 

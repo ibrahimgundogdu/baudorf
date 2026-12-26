@@ -30,6 +30,8 @@
 
   <nav class="nav">
     <a class="@Cls("home")" aria-current="@Aria("home")" href="/"><svg class="i"><use href="#i-home" /></svg><span>@T("Übersicht")</span></a>
+    <a class="@Cls("eingang")" aria-current="@Aria("eingang")" href="/eingang"><svg class="i"><use href="#i-inbox" /></svg><span>@T("Posteingang")</span>
+      @if (Model.Eingang > 0) { <span class="badge" title="@T("Neue Anfragen")">@Model.Eingang</span> }</a>
     <a class="@Cls("aufgaben")" aria-current="@Aria("aufgaben")" href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg><span>@T("Aufgaben")</span>
       @if (Model.Aufgaben > 0) { <span class="badge">@Model.Aufgaben</span> }</a>
 

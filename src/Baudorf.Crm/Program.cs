@@ -2,10 +2,12 @@ using Baudorf.Crm.Data;
 using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.Care;
 using Baudorf.PropertyCare.Data;
+using Baudorf.Shared.Eingang;
 using Baudorf.Shared.Email;
 using Baudorf.Shared.Storage;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
@@ -27,6 +29,7 @@ builder.Services.AddSingleton<OrtsIndex>();
 builder.Services.AddScoped<MatchingService>();
 builder.Services.AddScoped<VerlaufService>();
 builder.Services.AddScoped<FeedService>();
+builder.Services.AddScoped<EingangService>();
 
 // --- Arbeitsbereich Property Care: eigene Datenbank (Migrationen wendet nur die Website an),
 //     derselbe private R2-Bucket wie die Website. Ohne CARE_DB_CONNECTION bleibt er ausgeblendet.
@@ -112,10 +115,21 @@ builder.Services.AddAuthentication(o =>
             ctx.HandleResponse();
             return Task.CompletedTask;
         };
+    })
+    // Nur für /api/eingang: Zugriffstoken einer Website (client_credentials), nie eine Benutzersitzung.
+    .AddJwtBearer(EingangApi.Schema, o =>
+    {
+        o.Authority = authority;
+        o.Audience = "crm-eingang";
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters.ValidTypes = ["at+jwt"];
+        o.TokenValidationParameters.ClockSkew = TimeSpan.FromMinutes(1);
     });
 
 builder.Services.AddAuthorization(o =>
 {
+    o.AddPolicy(EingangApi.Schema, p => p.AddAuthenticationSchemes(EingangApi.Schema).RequireAuthenticatedUser()
+        .RequireAssertion(c => c.User.FindAll("scope").SelectMany(s => s.Value.Split(' ')).Contains(EingangOptions.Scope)));
     // Jede Seite verlangt eine CRM-Rolle aus Baudorf ID (Baudorf ID lässt ohne Rolle gar nicht erst durch).
     o.AddPolicy(CrmRollen.PolicyZugang, p => p.RequireAuthenticatedUser().RequireRole(CrmRollen.Alle));
     o.AddPolicy(CrmRollen.PolicyBearbeiten, p => p.RequireRole(CrmRollen.Admin, CrmRollen.Vertrieb));
@@ -189,12 +203,14 @@ app.Use(async (ctx, next) =>
 });
 
 app.UseStaticFiles();
-app.UseStatusCodePagesWithReExecute("/fehler", "?code={0}");
+// Die Schnittstelle antwortet mit dem reinen Statuscode, nur Seiten bekommen eine Fehlerseite.
+app.UseWhen(c => !c.Request.Path.StartsWithSegments("/api"), z => z.UseStatusCodePagesWithReExecute("/fehler", "?code={0}"));
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapEingangApi();
 app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous();
 
 app.Run();

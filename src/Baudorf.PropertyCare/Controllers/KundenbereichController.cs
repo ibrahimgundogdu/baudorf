@@ -1,6 +1,7 @@
 using System.Net;
 using Baudorf.PropertyCare.Data;
 using Baudorf.PropertyCare.Services;
+using Baudorf.Shared.Eingang;
 using Baudorf.Shared.Email;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -81,7 +82,7 @@ public class SchluesselVm
 [Authorize(Policy = Rollen.PolicyKunde)]
 [Route("kundenbereich")]
 public class KundenbereichController(
-    PcDbContext db, Kundenzugang zugang, IEmailService mail, IOptions<EmailOptions> emailOptions,
+    PcDbContext db, Kundenzugang zugang, IEmailService mail, IOptions<EmailOptions> emailOptions, IOptions<EingangOptions> crm,
     ILogger<KundenbereichController> logger) : Controller
 {
     // Entwürfe (noch nicht veröffentlichte Berichte) gehen den Kunden nichts an
@@ -256,7 +257,8 @@ public class KundenbereichController(
         var was = h.Status switch { HinweisStatus.Freigegeben => "freigegeben", HinweisStatus.Abgelehnt => "abgelehnt", _ => "Rückfrage gestellt" };
         await BenachrichtigenAsync($"Property Care: Hinweis {was} ({h.Objekt.Bezeichnung} {h.Objekt.Ort})",
             $"<p><strong>{E(Name)}</strong> hat den Hinweis <strong>{E(h.Titel)}</strong> zu {E(h.Objekt.Bezeichnung)} {E(h.Objekt.Ort)} {was}.</p>"
-            + (h.Rueckfrage is null ? "" : $"<p style=\"white-space:pre-wrap\">{E(h.Rueckfrage)}</p>"));
+            + (h.Rueckfrage is null ? "" : $"<p style=\"white-space:pre-wrap\">{E(h.Rueckfrage)}</p>")
+            + crm.Value.MailKnopf("/care/hinweise?filter=beantwortet")); // steht im CRM schon unter Hinweise, kein eigener Eingang
         TempData["Hinweis"] = h.Status switch
         {
             HinweisStatus.Freigegeben => Sprache.T("Danke, die Freigabe ist bei uns angekommen.", "Thank you, your approval has been received."),
@@ -317,9 +319,10 @@ public class KundenbereichController(
         var pfad = $"objekte/{objekt}/kunde/{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
         await using (var s = datei.OpenReadStream()) await speicher.SpeichernAsync(s, pfad, typ, HttpContext.RequestAborted);
         db.Dokumente.Add(new Dokument { ObjektId = objekt, Titel = name, Kategorie = "Von Ihnen", Pfad = pfad, ContentType = typ, Groesse = datei.Length });
+        var knopf = Vormerken(EingangArten.Dokument, await db.Objekte.FindAsync(objekt), name, null);
         await db.SaveChangesAsync();
         await BenachrichtigenAsync("Property Care: Dokument aus dem Kundenbereich",
-            $"<p><strong>{E(Name)}</strong> hat das Dokument <strong>{E(name)}</strong> hochgeladen.</p>");
+            $"<p><strong>{E(Name)}</strong> hat das Dokument <strong>{E(name)}</strong> hochgeladen.</p>" + knopf);
         TempData["Hinweis"] = Sprache.T("Danke, das Dokument ist bei uns angekommen.", "Thank you, the document has been received.");
         return RedirectToAction(nameof(Dokumente), new { kat = "Von Ihnen" });
     }
@@ -396,8 +399,10 @@ public class KundenbereichController(
         if (!string.IsNullOrWhiteSpace(text))
         {
             var t = text.Trim()[..Math.Min(text.Trim().Length, 2000)];
+            var knopf = Vormerken(EingangArten.Wartungswunsch, o, null, t);
+            await db.SaveChangesAsync();
             await BenachrichtigenAsync($"Property Care: Wartungswunsch ({o.Bezeichnung} {o.Ort})",
-                $"<p><strong>{E(Name)}</strong> ({E(User.FindFirst("email")?.Value)}):</p><p style=\"white-space:pre-wrap\">{E(t)}</p>");
+                $"<p><strong>{E(Name)}</strong> ({E(User.FindFirst("email")?.Value)}):</p><p style=\"white-space:pre-wrap\">{E(t)}</p>" + knopf);
             TempData["Hinweis"] = Sprache.T("Danke, wir planen Ihren Wunsch ein und melden uns.", "Thank you, we will plan your request and get back to you.");
         }
         return RedirectToAction(nameof(Wartung), new { objekt });
@@ -423,9 +428,10 @@ public class KundenbereichController(
             var neu = text.Trim()[..Math.Min(text.Trim().Length, 500)];
             var alle = string.IsNullOrEmpty(b.KundenWunsch) ? neu : b.KundenWunsch + "\n" + neu;
             b.KundenWunsch = alle.Length > 2000 ? alle[..2000] : alle;
+            var knopf = Vormerken(EingangArten.Besuchswunsch, b.Objekt, null, neu, ("Besuch am", b.GeplantAm.ToString("dd.MM.yyyy")));
             await db.SaveChangesAsync();
             await BenachrichtigenAsync($"Property Care: Wunsch zum Besuch am {b.GeplantAm:dd.MM.yyyy}",
-                $"<p><strong>{E(Name)}</strong> ({E(b.Objekt.Bezeichnung)} {E(b.Objekt.Ort)}):</p><p style=\"white-space:pre-wrap\">{E(neu)}</p>");
+                $"<p><strong>{E(Name)}</strong> ({E(b.Objekt.Bezeichnung)} {E(b.Objekt.Ort)}):</p><p style=\"white-space:pre-wrap\">{E(neu)}</p>" + knopf);
             TempData["Hinweis"] = Sprache.T("Ihr Wunsch wurde zum Besuch hinzugefügt.", "Your request has been added to the visit.");
         }
         return LocalRedirect(Url.IsLocalUrl(zurueck) ? zurueck! : "/kundenbereich");
@@ -439,14 +445,29 @@ public class KundenbereichController(
         if (!string.IsNullOrWhiteSpace(text))
         {
             var t = text.Trim()[..Math.Min(text.Trim().Length, 3000)];
+            var knopf = Vormerken(EingangArten.Anliegen, null, null, t);
+            await db.SaveChangesAsync();
             await BenachrichtigenAsync("Property Care: Anliegen aus dem Kundenbereich",
-                $"<p><strong>{E(Name)}</strong> ({E(User.FindFirst("email")?.Value)}):</p><p style=\"white-space:pre-wrap\">{E(t)}</p>");
+                $"<p><strong>{E(Name)}</strong> ({E(User.FindFirst("email")?.Value)}):</p><p style=\"white-space:pre-wrap\">{E(t)}</p>" + knopf);
             TempData["Hinweis"] = Sprache.T("Danke, Ihr Anliegen ist bei uns angekommen.", "Thank you, your request has been received.");
         }
         return LocalRedirect(Url.IsLocalUrl(zurueck) ? zurueck! : "/kundenbereich");
     }
 
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
+
+    /// <summary>Nachricht der angemeldeten Person fürs CRM vormerken (gespeichert mit dem nächsten SaveChanges). Gibt den Knopf für die E-Mail zurück.</summary>
+    private string Vormerken(string art, Objekt? o, string? betreff, string? text, params (string Name, string Wert)[] felder)
+    {
+        var d = new EingangDaten
+        {
+            Art = art, Name = Name, Email = User.FindFirst("email")?.Value,
+            Betreff = betreff ?? (o is null ? null : $"{o.Bezeichnung}, {o.Ort}"), Nachricht = text, Sprache = Sprache.Code,
+        }.Feld("Objekt", o is null ? null : $"{o.Bezeichnung}, {o.Ort}");
+        foreach (var (n, w) in felder) d.Feld(n, w);
+        db.EingangVormerken(d);
+        return crm.Value.MailKnopf(d.Schluessel);
+    }
 
     private async Task BenachrichtigenAsync(string betreff, string html)
     {

@@ -1,4 +1,5 @@
 using System.Net;
+using Baudorf.Shared.Eingang;
 using Baudorf.Web.Data;
 using Baudorf.Web.Models;
 using Baudorf.Web.Models.Entities;
@@ -17,6 +18,8 @@ public class KontaktController(
     ITurnstileVerifier turnstile,
     IOptions<TurnstileOptions> turnstileOptions,
     IOptions<EmailOptions> emailOptions,
+    IOptions<EingangOptions> crm,
+    IOptions<SiteOptions> site,
     ILogger<KontaktController> logger) : Controller
 {
     /// <summary>Site-Key fürs Turnstile-Widget; null = CAPTCHA deaktiviert (z. B. lokal ohne Keys).</summary>
@@ -73,14 +76,10 @@ public class KontaktController(
         if (!ModelState.IsValid)
             return View(nameof(Index), vm);
 
-        int? propertyId = null;
-        if (!string.IsNullOrWhiteSpace(vm.ObjektSlug))
-        {
-            propertyId = await db.Properties
-                .Where(p => p.Slug == vm.ObjektSlug)
-                .Select(p => (int?)p.Id)
-                .FirstOrDefaultAsync();
-        }
+        var objekt = string.IsNullOrWhiteSpace(vm.ObjektSlug) ? null : await db.Properties
+            .Where(p => p.Slug == vm.ObjektSlug)
+            .Select(p => new { p.Id, p.Titel, p.Slug })
+            .FirstOrDefaultAsync();
 
         var lead = new Lead
         {
@@ -94,22 +93,34 @@ public class KontaktController(
             Ort = vm.Ort?.Trim(),
             Interesse = vm.Interesse,
             Nachricht = vm.Nachricht.Trim(),
-            PropertyId = propertyId,
+            PropertyId = objekt?.Id,
             Status = LeadStatus.Neu,
             DsgvoAkzeptiert = vm.DsgvoAkzeptiert,
             IpAdresse = HttpContext.Connection.RemoteIpAddress?.ToString()
         };
 
+        var eingang = new EingangDaten
+        {
+            Art = objekt is null ? EingangArten.Anfrage : EingangArten.Objektanfrage,
+            Vorname = lead.Vorname, Nachname = lead.Nachname, Firma = lead.Firma, Email = lead.Email, Telefon = lead.Telefon,
+            Strasse = lead.Strasse, Plz = lead.Plz, Ort = lead.Ort,
+            Betreff = objekt?.Titel ?? lead.Interesse.Label(), Nachricht = lead.Nachricht,
+            Link = objekt is null ? null : SeoUrls.Absolute(Request, site.Value, $"/Immobilien/Details/{Uri.EscapeDataString(objekt.Slug)}"),
+            DatenschutzAm = lead.DsgvoAkzeptiert ? DateTime.UtcNow : null,
+        }.Feld("Interesse", lead.Interesse.Label()).Feld("Objekt", objekt?.Titel);
+
+        // Eigener Datensatz und Vormerkung fürs CRM in einer Transaktion
         db.Leads.Add(lead);
+        db.EingangVormerken(eingang);
         await db.SaveChangesAsync();
 
-        await NotifyAdminAsync(lead, vm.ObjektTitel);
+        await NotifyAdminAsync(lead, objekt?.Titel, eingang.Schluessel);
 
         ViewData["Gesendet"] = true;
         return View(nameof(Index), new KontaktViewModel());
     }
 
-    private async Task NotifyAdminAsync(Lead lead, string? objektTitel)
+    private async Task NotifyAdminAsync(Lead lead, string? objektTitel, Guid schluessel)
     {
         try
         {
@@ -128,6 +139,7 @@ public class KontaktController(
                 <p><strong>Interesse:</strong> {WebUtility.HtmlEncode(lead.Interesse.Label())}</p>
                 {objektZeile}
                 <p><strong>Nachricht:</strong><br />{WebUtility.HtmlEncode(lead.Nachricht).Replace("\n", "<br />")}</p>
+                {crm.Value.MailKnopf(schluessel)}
                 """;
 
             await email.SendAsync(adminEmail, "Neue Anfrage — Baudorf Website", body);

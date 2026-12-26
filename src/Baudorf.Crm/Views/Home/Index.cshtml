@@ -43,6 +43,22 @@
 
 <div class="grid-2">
   <div class="stack">
+    @if (Model.EingaengeNeu > 0)
+    {
+      <section class="card">
+        <div class="card-head"><h2>@T("Neue Anfragen")</h2><a class="link" href="/eingang">@TF("{0} neu", Model.EingaengeNeu)<svg class="i i-12"><use href="#i-chevron-right" /></svg></a></div>
+        <div class="rows">
+          @foreach (var e in Model.NeueEingaenge)
+          {
+            <a class="row-link" href="/eingang/@e.Id">
+              <span class="av av-28 av-@Fmt.Farbe(e.Name)">@Fmt.Initialen(e.Name)</span>
+              <span class="row-main"><span class="row-title">@e.Name</span><span class="row-sub">@e.Quelle · @Fmt.Relativ(e.ErstelltAm)</span></span>
+              <partial name="_EingangArt" model="e.Art" />
+            </a>
+          }
+        </div>
+      </section>
+    }
     <section class="card">
       <div class="card-head">
         <h2>@T("Meine Aufgaben")</h2>

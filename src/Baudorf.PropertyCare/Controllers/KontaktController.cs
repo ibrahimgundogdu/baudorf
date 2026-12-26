@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Net;
 using Baudorf.PropertyCare.Data;
 using Baudorf.PropertyCare.Services;
+using Baudorf.Shared.Eingang;
 using Baudorf.Shared.Email;
 using Baudorf.Shared.Security;
 using Microsoft.AspNetCore.Mvc;
@@ -25,7 +26,7 @@ public class AnfrageForm
 
 public class KontaktController(
     PcDbContext db, IEmailService mail, ITurnstileVerifier turnstile,
-    IOptions<TurnstileOptions> turnstileOptions, IOptions<EmailOptions> emailOptions,
+    IOptions<TurnstileOptions> turnstileOptions, IOptions<EmailOptions> emailOptions, IOptions<EingangOptions> crm,
     ILogger<KontaktController> logger) : Controller
 {
     private void Vorbereiten() =>
@@ -79,7 +80,14 @@ public class KontaktController(
             Anliegen = f.Anliegen!, Nachricht = f.Nachricht!.Trim(), Sprache = Sprache.Code,
             DatenschutzAkzeptiertAm = DateTime.UtcNow,
         };
+        var anliegen = Inhalte.AnliegenText(a.Anliegen).De;
+        var eingang = new EingangDaten
+        {
+            Art = EingangArten.Anfrage, Name = a.Name, Email = a.Email, Telefon = a.Telefon,
+            Betreff = anliegen, Nachricht = a.Nachricht, Sprache = a.Sprache, DatenschutzAm = a.DatenschutzAkzeptiertAm,
+        }.Feld("Ort der Immobilie", a.Ort);
         db.Anfragen.Add(a);
+        db.EingangVormerken(eingang);
         await db.SaveChangesAsync(ct);
 
         try
@@ -87,11 +95,12 @@ public class KontaktController(
             string E(string? s) => WebUtility.HtmlEncode(s ?? "");
             var body = $"""
                 <p><strong>Neue Anfrage über baudorf-propertycare.de</strong> ({(a.Sprache == "en" ? "englisch" : "deutsch")})</p>
-                <p>Anliegen: {E(Inhalte.AnliegenText(a.Anliegen).De)}<br>Name: {E(a.Name)}<br>E-Mail: {E(a.Email)}<br>Telefon: {E(a.Telefon)}<br>Ort der Immobilie: {E(a.Ort)}</p>
+                <p>Anliegen: {E(anliegen)}<br>Name: {E(a.Name)}<br>E-Mail: {E(a.Email)}<br>Telefon: {E(a.Telefon)}<br>Ort der Immobilie: {E(a.Ort)}</p>
                 <p style="white-space:pre-wrap">{E(a.Nachricht)}</p>
+                {crm.Value.MailKnopf(eingang.Schluessel)}
                 <p style="color:#888">Anfrage Nr. {a.Id}, {a.ErstelltAm:dd.MM.yyyy HH:mm} UTC. Datenschutzhinweise bestätigt.</p>
                 """;
-            await mail.SendAsync(emailOptions.Value.NotifyTo, $"Property Care: Anfrage {Inhalte.AnliegenText(a.Anliegen).De}", body, ct);
+            await mail.SendAsync(emailOptions.Value.NotifyTo, $"Property Care: Anfrage {anliegen}", body, ct);
         }
         catch (Exception ex)
         {

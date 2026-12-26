@@ -7,8 +7,9 @@
   <a class="@Cls("kontakte")" href="/kontakte"><svg class="i"><use href="#i-users" /></svg><span>@T("Kontakte")</span></a>
   <a class="@Cls("objekte")" href="/objekte"><svg class="i"><use href="#i-building" /></svg><span>@T("Objekte")</span></a>
   <a class="@Cls("deals")" href="/deals"><svg class="i"><use href="#i-kanban" /></svg><span>@T("Deals")</span></a>
-  <a class="@(Model.Aktiv is "mehr" or "aufgaben" or "matching" ? "tab active" : "tab")" href="/mehr">
+  <a class="@(Model.Aktiv is "mehr" or "eingang" or "aufgaben" or "matching" ? "tab active" : "tab")" href="/mehr">
     <svg class="i"><use href="#i-more" /></svg><span>@T("Mehr")</span>
-    @if (Model.Aufgaben > 0) { <span class="tab-dot" aria-label="@TF("{0} offene Aufgaben", Model.Aufgaben)"></span> }
+    @if (Model.Eingang > 0) { <span class="tab-dot" aria-label="@TF("{0} neue Anfragen", Model.Eingang)"></span> }
+    else if (Model.Aufgaben > 0) { <span class="tab-dot" aria-label="@TF("{0} offene Aufgaben", Model.Aufgaben)"></span> }
   </a>
 </nav>
