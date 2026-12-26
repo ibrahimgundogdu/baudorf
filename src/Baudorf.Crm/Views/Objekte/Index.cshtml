@@ -1,6 +1,6 @@
 @model ObjekteVm
 @{
-    ViewData["Title"] = "Objekte";
+    ViewData["Title"] = T("Objekte");
     ViewData["Nav"] = "objekte";
     string Url(int? status = -1, string? ansicht = null)
     {
@@ -16,50 +16,50 @@
 <header class="page-head">
   <div class="title-row">
     <span class="rec rec-amber rec-lg"><svg class="i"><use href="#i-building" /></svg></span>
-    <h1 class="title">Objekte</h1>
+    <h1 class="title">@T("Objekte")</h1>
     <span class="muted">@Model.Gesamt</span>
   </div>
   <div class="head-actions">
-    <div class="segmented hide-sm" aria-label="Ansicht">
-      <a class="seg @(Model.Ansicht == "galerie" ? "active" : "")" href="@Url(ansicht: "galerie")"><svg class="i"><use href="#i-grid" /></svg>Galerie</a>
-      <a class="seg @(Model.Ansicht == "tabelle" ? "active" : "")" href="@Url(ansicht: "tabelle")"><svg class="i"><use href="#i-list" /></svg>Tabelle</a>
+    <div class="segmented hide-sm" aria-label="@T("Ansicht")">
+      <a class="seg @(Model.Ansicht == "galerie" ? "active" : "")" href="@Url(ansicht: "galerie")"><svg class="i"><use href="#i-grid" /></svg>@T("Galerie")</a>
+      <a class="seg @(Model.Ansicht == "tabelle" ? "active" : "")" href="@Url(ansicht: "tabelle")"><svg class="i"><use href="#i-list" /></svg>@T("Tabelle")</a>
     </div>
-    @if (User.KannBearbeiten()) { <a class="btn btn-primary" href="/objekte/neu"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">Neues Objekt</span></a> }
+    @if (User.KannBearbeiten()) { <a class="btn btn-primary" href="/objekte/neu"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neues Objekt")</span></a> }
   </div>
 </header>
 
 <div class="viewbar">
   <div class="chips chips-scroll">
-    <a class="chip @(Model.Status is null ? "chip-on" : "")" href="@Url(status: null)">Alle <span class="seg-n">@Model.Gesamt</span></a>
+    <a class="chip @(Model.Status is null ? "chip-on" : "")" href="@Url(status: null)">@T("Alle") <span class="seg-n">@Model.Gesamt</span></a>
     @foreach (var (s, n) in Model.StatusListe)
     {
-      <a class="chip @(Model.Status == s.Id ? "chip-on" : "")" href="@Url(status: s.Id)"><span class="dot dot-@Fmt.StatusTon(s.Name)"></span>@s.Name <span class="seg-n">@n</span></a>
+      <a class="chip @(Model.Status == s.Id ? "chip-on" : "")" href="@Url(status: s.Id)"><span class="dot dot-@Fmt.StatusTon(s.Name)"></span>@T(s.Name) <span class="seg-n">@n</span></a>
     }
   </div>
   <form method="get" action="/objekte" class="search-inline" role="search">
     @if (Model.Status is not null) { <input type="hidden" name="status" value="@Model.Status" /> }
     @if (Model.Ansicht != "galerie") { <input type="hidden" name="ansicht" value="@Model.Ansicht" /> }
     <svg class="i"><use href="#i-search" /></svg>
-    <input type="search" name="q" value="@Model.Q" placeholder="Ort, Straße, Objekt-Nr. …" aria-label="Objekte durchsuchen" />
+    <input type="search" name="q" value="@Model.Q" placeholder="@T("Ort, Straße, Objekt-Nr. …")" aria-label="@T("Objekte durchsuchen")" />
   </form>
 </div>
 
 @if (Model.Karten.Count == 0)
 {
-  <div class="card empty empty-lg"><svg class="i"><use href="#i-building" /></svg><p>Keine Objekte gefunden.</p></div>
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-building" /></svg><p>@T("Keine Objekte gefunden.")</p></div>
 }
 else if (Model.Ansicht == "tabelle")
 {
   <div class="table-wrap">
     <table class="grid">
-      <thead><tr><th class="col-name">Objekt</th><th>Status</th><th>Ort</th><th class="num">Kaufpreis</th><th class="num">Fläche</th><th class="num">Rendite</th><th class="num">Interessenten</th><th>Zuständig</th></tr></thead>
+      <thead><tr><th class="col-name">@T("Objekt")</th><th>@T("Status")</th><th>@T("Ort")</th><th class="num">@T("Kaufpreis")</th><th class="num">@T("Fläche")</th><th class="num">@T("Rendite")</th><th class="num">@T("Interessenten")</th><th>@T("Zuständig")</th></tr></thead>
       <tbody>
         @foreach (var c in Model.Karten)
         {
           var o = c.Objekt;
           <tr data-href="/objekte/@o.Id">
             <td class="col-name"><a class="cell-name" href="/objekte/@o.Id"><span class="thumb ph-@(o.Id % 6)"></span><span class="truncate">@o.Anzeigename</span></a></td>
-            <td>@if (o.Objektstatus is not null) { <span class="tag tag-@Fmt.StatusTon(o.Objektstatus.Name) tag-dot">@o.Objektstatus.Name</span> }</td>
+            <td>@if (o.Objektstatus is not null) { <span class="tag tag-@Fmt.StatusTon(o.Objektstatus.Name) tag-dot">@T(o.Objektstatus.Name)</span> }</td>
             <td>@o.Ort</td>
             <td class="num nowrap">@Fmt.Preis(o)</td>
             <td class="num nowrap">@Fmt.Qm(o.Flaeche)</td>
@@ -81,12 +81,12 @@ else
       <a class="ocard" href="/objekte/@o.Id">
         <div class="ocard-photo ph-@(o.Id % 6)">
           <svg class="i ph-icon"><use href="#i-building" /></svg>
-          @if (o.Objektstatus is not null) { <span class="tag tag-@Fmt.StatusTon(o.Objektstatus.Name) tag-dot tag-float">@o.Objektstatus.Name</span> }
+          @if (o.Objektstatus is not null) { <span class="tag tag-@Fmt.StatusTon(o.Objektstatus.Name) tag-dot tag-float">@T(o.Objektstatus.Name)</span> }
           @if (o.Objektnummer is not null) { <span class="ocard-nr">@o.Objektnummer</span> }
         </div>
         <div class="ocard-body">
           <div class="ocard-title">@o.Anzeigename</div>
-          <div class="row-sub"><svg class="i i-12"><use href="#i-pin" /></svg>@(o.Ort ?? "Ohne Ort")</div>
+          <div class="row-sub"><svg class="i i-12"><use href="#i-pin" /></svg>@(o.Ort ?? T("Ohne Ort"))</div>
           <div class="ocard-price">@Fmt.Preis(o)</div>
           <div class="facts">
             @if (o.Flaeche is not null) { <span><svg class="i i-12"><use href="#i-area" /></svg>@Fmt.Qm(o.Flaeche)</span> }
@@ -98,7 +98,7 @@ else
           @if (o.Zustaendig is not null) { <span class="av av-20 av-@Fmt.Farbe(o.Zustaendig)">@Fmt.Initialen(o.Zustaendig)</span> }
           <span class="grow"></span>
           @if (c.Deals > 0) { <span class="muted">@c.Deals Deal@(c.Deals > 1 ? "s" : "")</span> }
-          @if (c.Interessenten > 0) { <span class="interest"><svg class="i i-12"><use href="#i-match" /></svg>@c.Interessenten Interessenten</span> }
+          @if (c.Interessenten > 0) { <span class="interest"><svg class="i i-12"><use href="#i-match" /></svg>@TF("{0} Interessenten", c.Interessenten)</span> }
         </div>
       </a>
     }

@@ -2,11 +2,11 @@
 @{
     string Cls(string k) => Model.Aktiv == k ? "tab active" : "tab";
 }
-<nav class="tabbar" aria-label="Navigation">
-  <a class="@Cls("care-heute")" href="/care"><svg class="i"><use href="#i-calendar" /></svg><span>Heute</span></a>
-  <a class="@Cls("care-objekte")" href="/care/objekte"><svg class="i"><use href="#i-building" /></svg><span>Objekte</span></a>
-  <a class="@Cls("care-berichte")" href="/care/berichte"><svg class="i"><use href="#i-note" /></svg><span>Berichte</span></a>
-  <a class="@Cls("care-hinweise")" href="/care/hinweise"><svg class="i"><use href="#i-message" /></svg><span>Hinweise</span>
-    @if (Model.Antworten > 0) { <span class="tab-dot" aria-label="@Model.Antworten Antworten von Kunden"></span> }</a>
-  <a class="@Cls("care-mehr")" href="/care/mehr"><svg class="i"><use href="#i-more" /></svg><span>Mehr</span></a>
+<nav class="tabbar" aria-label="@T("Navigation")">
+  <a class="@Cls("care-heute")" href="/care"><svg class="i"><use href="#i-calendar" /></svg><span>@T("Heute")</span></a>
+  <a class="@Cls("care-objekte")" href="/care/objekte"><svg class="i"><use href="#i-building" /></svg><span>@T("Objekte")</span></a>
+  <a class="@Cls("care-berichte")" href="/care/berichte"><svg class="i"><use href="#i-note" /></svg><span>@T("Berichte")</span></a>
+  <a class="@Cls("care-hinweise")" href="/care/hinweise"><svg class="i"><use href="#i-message" /></svg><span>@T("Hinweise")</span>
+    @if (Model.Antworten > 0) { <span class="tab-dot" aria-label="@TF("{0} Antworten von Kunden", Model.Antworten)"></span> }</a>
+  <a class="@Cls("care-mehr")" href="/care/mehr"><svg class="i"><use href="#i-more" /></svg><span>@T("Mehr")</span></a>
 </nav>

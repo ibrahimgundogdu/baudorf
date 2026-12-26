@@ -4,6 +4,7 @@ using Baudorf.Crm.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using static Baudorf.Crm.Services.Sprache;
 
 namespace Baudorf.Crm.Controllers;
 
@@ -50,7 +51,7 @@ public class DealsController(CrmDbContext db, VerlaufService verlauf) : CrmContr
     public async Task<IActionResult> Neu(DealForm f)
     {
         if (f.KontaktId is not null && !await db.Kontakte.AnyAsync(k => k.Id == f.KontaktId))
-            ModelState.AddModelError(nameof(f.KontaktId), "Kontakt nicht gefunden.");
+            ModelState.AddModelError(nameof(f.KontaktId), T("Kontakt nicht gefunden."));
         if (!ModelState.IsValid) return View("Formular", await ListenAsync(f));
         var phase = await db.Dealphasen.FindAsync(f.DealphaseId);
         if (phase is null) return BadRequest();

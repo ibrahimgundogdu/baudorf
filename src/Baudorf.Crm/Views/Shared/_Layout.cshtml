@@ -3,7 +3,7 @@
     var nav = ViewData["Nav"] as string ?? "";
     var titel = ViewData["Title"] as string;
 }
-<html lang="de">
+<html lang="@Sprache.Code">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -34,23 +34,24 @@
 
   @* Befehlspalette (Strg/⌘ + K) *@
   <div class="palette-scrim" data-palette hidden>
-    <div class="palette" role="dialog" aria-modal="true" aria-label="Suche">
+    <div class="palette" role="dialog" aria-modal="true" aria-label="@T("Suche")">
       <div class="palette-input">
         <svg class="i"><use href="#i-search" /></svg>
-        <input type="search" placeholder="Kontakte, Objekte oder Befehle suchen …" autocomplete="off" data-palette-input aria-label="Suchbegriff" />
+        <input type="search" placeholder="@T("Kontakte, Objekte oder Befehle suchen …")" autocomplete="off" data-palette-input aria-label="@T("Suchbegriff")" />
         <kbd>Esc</kbd>
       </div>
       <div class="palette-list" data-palette-list>
-        <div class="palette-group">Schnellzugriff</div>
-        <a class="palette-item" href="/kontakte/neu"><svg class="i"><use href="#i-plus" /></svg><span>Neuer Kontakt</span></a>
-        <a class="palette-item" href="/objekte/neu"><svg class="i"><use href="#i-plus" /></svg><span>Neues Objekt</span></a>
-        <a class="palette-item" href="/deals/neu"><svg class="i"><use href="#i-plus" /></svg><span>Neuer Deal</span></a>
-        <a class="palette-item" href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg><span>Meine Aufgaben</span></a>
-        <a class="palette-item" href="/matching"><svg class="i"><use href="#i-match" /></svg><span>Matching</span></a>
+        <div class="palette-group">@T("Schnellzugriff")</div>
+        <a class="palette-item" href="/kontakte/neu"><svg class="i"><use href="#i-plus" /></svg><span>@T("Neuer Kontakt")</span></a>
+        <a class="palette-item" href="/objekte/neu"><svg class="i"><use href="#i-plus" /></svg><span>@T("Neues Objekt")</span></a>
+        <a class="palette-item" href="/deals/neu"><svg class="i"><use href="#i-plus" /></svg><span>@T("Neuer Deal")</span></a>
+        <a class="palette-item" href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg><span>@T("Meine Aufgaben")</span></a>
+        <a class="palette-item" href="/matching"><svg class="i"><use href="#i-match" /></svg><span>@T("Matching")</span></a>
       </div>
     </div>
   </div>
 
+  <script src="~/js/sprache.js" asp-append-version="true"></script>
   <script src="~/js/crm.js" asp-append-version="true"></script>
   @await RenderSectionAsync("Skripte", required: false)
 </body>

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using static Baudorf.Crm.Services.Sprache;
 
 namespace Baudorf.Crm.Controllers;
 
@@ -150,7 +151,7 @@ public class CareController(PcDbContext db, BerichtService berichte, IDateiSpeic
             var wer = Leer(durch) ?? Ich;
             db.Besuche.Add(new Besuch { ObjektId = id, GeplantAm = Ortszeit.Utc(am), Durch = wer[..Math.Min(wer.Length, 120)], Aufgaben = text[..Math.Min(text.Length, 2000)] });
             await db.SaveChangesAsync();
-            Hinweis($"Besuch am {am:dd.MM.yyyy} um {am:HH:mm} Uhr geplant.");
+            Hinweis(TF("Besuch am {0:dd.MM.yyyy} um {0:HH:mm} Uhr geplant.", am));
         }
         return LocalRedirect($"/care/objekte/{id}");
     }

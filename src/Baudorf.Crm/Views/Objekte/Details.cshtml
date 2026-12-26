@@ -10,49 +10,49 @@
 }
 <div class="record">
   <div class="record-main">
-    <nav class="crumbs"><a href="/objekte">Objekte</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@o.Anzeigename</span></nav>
+    <nav class="crumbs"><a href="/objekte">@T("Objekte")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@o.Anzeigename</span></nav>
 
     <div class="hero ph-@(o.Id % 6)">
       <svg class="i ph-icon"><use href="#i-building" /></svg>
-      <span class="hero-note"><svg class="i i-12"><use href="#i-image" /></svg>@(Model.Dateien > 0 ? $"{Model.Dateien} Dateien (Altsystem)" : "Noch keine Fotos")</span>
+      <span class="hero-note"><svg class="i i-12"><use href="#i-image" /></svg>@(Model.Dateien > 0 ? TF("{0} Dateien (Altsystem)", Model.Dateien) : T("Noch keine Fotos"))</span>
     </div>
 
     <header class="record-head">
       <div class="record-title">
         <div class="tags">
-          @if (o.Objektstatus is not null) { <span class="tag tag-@Fmt.StatusTon(o.Objektstatus.Name) tag-dot">@o.Objektstatus.Name</span> }
-          @if (o.Objektart is not null) { <span class="tag tag-gray">@o.Objektart.Name</span> }
-          @if (o.Vermarktungsart is not null) { <span class="tag tag-gray">@o.Vermarktungsart</span> }
-          @if (o.Objektnummer is not null) { <span class="muted">Nr. @o.Objektnummer</span> }
+          @if (o.Objektstatus is not null) { <span class="tag tag-@Fmt.StatusTon(o.Objektstatus.Name) tag-dot">@T(o.Objektstatus.Name)</span> }
+          @if (o.Objektart is not null) { <span class="tag tag-gray">@T(o.Objektart.Name)</span> }
+          @if (o.Vermarktungsart is not null) { <span class="tag tag-gray">@T(o.Vermarktungsart)</span> }
+          @if (o.Objektnummer is not null) { <span class="muted">@TF("Nr. {0}", o.Objektnummer)</span> }
         </div>
         <h1 class="title">@o.Anzeigename</h1>
-        <div class="record-sub"><svg class="i i-12"><use href="#i-pin" /></svg>@Fmt.Adresse(o)</div>
+        <div class="record-sub"><svg class="i i-12"><use href="#i-pin" /></svg>@T(Fmt.Adresse(o))</div>
       </div>
       @if (bearbeiten)
       {
         <div class="head-actions">
-          <a class="btn btn-secondary" href="/objekte/@o.Id/bearbeiten"><svg class="i"><use href="#i-edit" /></svg>Bearbeiten</a>
+          <a class="btn btn-secondary" href="/objekte/@o.Id/bearbeiten"><svg class="i"><use href="#i-edit" /></svg>@T("Bearbeiten")</a>
         </div>
       }
     </header>
 
     <div class="figures">
-      <div class="fig"><span class="fig-l">Kaufpreis</span><span class="fig-v">@Fmt.Preis(o)</span></div>
-      <div class="fig"><span class="fig-l">@(o.Wohnflaeche is not null ? "Wohnfläche" : o.Nutzflaeche is not null ? "Nutzfläche" : "Grundstück")</span><span class="fig-v">@Fmt.Qm(o.Flaeche)</span></div>
-      <div class="fig"><span class="fig-l">Jahresnettokaltmiete</span><span class="fig-v">@Fmt.Euro(o.JnkmIst)</span></div>
-      <div class="fig"><span class="fig-l">Rendite</span><span class="fig-v">@Fmt.Prozent(o.RenditeIstProzent)</span></div>
-      <div class="fig"><span class="fig-l">Faktor</span><span class="fig-v">@Fmt.Zahl(o.FaktorIst, "0.0")</span></div>
-      <div class="fig"><span class="fig-l">Baujahr</span><span class="fig-v">@(o.Baujahr?.ToString() ?? "–")</span></div>
+      <div class="fig"><span class="fig-l">@T("Kaufpreis")</span><span class="fig-v">@Fmt.Preis(o)</span></div>
+      <div class="fig"><span class="fig-l">@T(o.Wohnflaeche is not null ? "Wohnfläche" : o.Nutzflaeche is not null ? "Nutzfläche" : "Grundstück")</span><span class="fig-v">@Fmt.Qm(o.Flaeche)</span></div>
+      <div class="fig"><span class="fig-l">@T("Jahresnettokaltmiete")</span><span class="fig-v">@Fmt.Euro(o.JnkmIst)</span></div>
+      <div class="fig"><span class="fig-l">@T("Rendite")</span><span class="fig-v">@Fmt.Prozent(o.RenditeIstProzent)</span></div>
+      <div class="fig"><span class="fig-l">@T("Faktor")</span><span class="fig-v">@Fmt.Zahl(o.FaktorIst, "0.0")</span></div>
+      <div class="fig"><span class="fig-l">@T("Baujahr")</span><span class="fig-v">@(o.Baujahr?.ToString() ?? "–")</span></div>
     </div>
 
     <section class="card">
       <div class="card-head">
-        <h2>Interessenten aus Matching <span class="muted">@Model.Interessenten.Count</span></h2>
-        <a class="link" href="/matching">Matching<svg class="i i-12"><use href="#i-chevron-right" /></svg></a>
+        <h2>@T("Interessenten aus Matching") <span class="muted">@Model.Interessenten.Count</span></h2>
+        <a class="link" href="/matching">@T("Matching")<svg class="i i-12"><use href="#i-chevron-right" /></svg></a>
       </div>
       @if (Model.Interessenten.Count == 0)
       {
-        <div class="empty"><svg class="i"><use href="#i-match" /></svg><p>Kein Suchprofil passt zu mindestens @MatchingService.MindestScore %. Tipp: Ort, PLZ und Kaufpreis pflegen.</p></div>
+        <div class="empty"><svg class="i"><use href="#i-match" /></svg><p>@TF("Kein Suchprofil passt zu mindestens {0} %. Tipp: Ort, PLZ und Kaufpreis pflegen.", MatchingService.MindestScore)</p></div>
       }
       else
       {
@@ -71,7 +71,7 @@
                     @foreach (var c in m.Kriterien)
                     {
                       var cls = c.Status switch { KriteriumStatus.Passt => "ok", KriteriumStatus.Teilweise => "part", _ => "no" };
-                      <span class="crit-chip crit-@cls" title="@c.Wert">@c.Name</span>
+                      <span class="crit-chip crit-@cls" title="@c.Wert">@T(c.Name)</span>
                     }
                   </span>
                 </span>
@@ -79,9 +79,9 @@
               <span class="score @(m.Score >= 85 ? "hi" : "")">@m.Score %</span>
               @if (bearbeiten && !hatDeal)
               {
-                <a class="btn btn-ghost btn-sm" href="/deals/neu?kontaktId=@k.Id&objektId=@o.Id&returnUrl=@Uri.EscapeDataString(self)" title="Deal anlegen"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">Deal</span></a>
+                <a class="btn btn-ghost btn-sm" href="/deals/neu?kontaktId=@k.Id&objektId=@o.Id&returnUrl=@Uri.EscapeDataString(self)" title="@T("Deal anlegen")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Deal")</span></a>
               }
-              else if (hatDeal) { <span class="tag tag-green">Deal</span> }
+              else if (hatDeal) { <span class="tag tag-green">@T("Deal")</span> }
             </div>
           }
         </div>
@@ -91,17 +91,17 @@
     @if (o.Objektbeschreibung is not null || o.Lagebeschreibung is not null || o.Ausstattungsbeschreibung is not null)
     {
       <section class="card prose">
-        @if (o.Objektbeschreibung is not null) { <h2>Beschreibung</h2><p class="pre">@o.Objektbeschreibung</p> }
-        @if (o.Lagebeschreibung is not null) { <h3>Lage</h3><p class="pre">@o.Lagebeschreibung</p> }
-        @if (o.Ausstattungsbeschreibung is not null) { <h3>Ausstattung</h3><p class="pre">@o.Ausstattungsbeschreibung</p> }
-        @if (o.Merkmale.Count > 0) { <div class="tags mt">@foreach (var m in o.Merkmale) { <span class="tag tag-gray">@m.Merkmal.Name</span> }</div> }
+        @if (o.Objektbeschreibung is not null) { <h2>@T("Beschreibung")</h2><p class="pre">@o.Objektbeschreibung</p> }
+        @if (o.Lagebeschreibung is not null) { <h3>@T("Lage")</h3><p class="pre">@o.Lagebeschreibung</p> }
+        @if (o.Ausstattungsbeschreibung is not null) { <h3>@T("Ausstattung")</h3><p class="pre">@o.Ausstattungsbeschreibung</p> }
+        @if (o.Merkmale.Count > 0) { <div class="tags mt">@foreach (var m in o.Merkmale) { <span class="tag tag-gray">@T(m.Merkmal.Name)</span> }</div> }
       </section>
     }
 
     @if (ea?.Effizienzklasse is not null)
     {
       <section class="card">
-        <div class="card-head"><h2>Energieausweis</h2><span class="muted">@ea.Ausweisart</span></div>
+        <div class="card-head"><h2>@T("Energieausweis")</h2><span class="muted">@T(ea.Ausweisart)</span></div>
         <div class="energy">
           @foreach (var kl in klassen)
           {
@@ -109,16 +109,16 @@
           }
         </div>
         <dl class="kv">
-          @if (ea.Energiekennwert is not null) { <dt>Kennwert</dt><dd>@ea.Energiekennwert kWh/(m²·a)</dd> }
-          @if (ea.Energietraeger is not null) { <dt>Energieträger</dt><dd>@ea.Energietraeger</dd> }
-          @if (ea.Heizungsart is not null) { <dt>Heizung</dt><dd>@ea.Heizungsart</dd> }
-          @if (ea.GueltigBis is not null) { <dt>Gültig bis</dt><dd>@Fmt.Datum(ea.GueltigBis)</dd> }
+          @if (ea.Energiekennwert is not null) { <dt>@T("Kennwert")</dt><dd>@ea.Energiekennwert kWh/(m²·a)</dd> }
+          @if (ea.Energietraeger is not null) { <dt>@T("Energieträger")</dt><dd>@T(ea.Energietraeger)</dd> }
+          @if (ea.Heizungsart is not null) { <dt>@T("Heizung")</dt><dd>@T(ea.Heizungsart)</dd> }
+          @if (ea.GueltigBis is not null) { <dt>@T("Gültig bis")</dt><dd>@Fmt.Datum(ea.GueltigBis)</dd> }
         </dl>
       </section>
     }
 
     <section>
-      <h2 class="sec-h">Aktivität</h2>
+      <h2 class="sec-h">@T("Aktivität")</h2>
       <partial name="_Erfassen" model="((int?)null, (int?)o.Id, (int?)null, Model.Kategorien)" />
       @if (Model.OffeneAufgaben.Count > 0)
       {
@@ -129,36 +129,36 @@
     </section>
   </div>
 
-  <aside class="panel" aria-label="Details">
+  <aside class="panel" aria-label="@T("Details")">
     <section class="panel-sec">
-      <h3 class="panel-h">Objektdaten</h3>
+      <h3 class="panel-h">@T("Objektdaten")</h3>
       <dl class="fields">
-        <dt>Objektart</dt><dd>@(o.Objektart?.Name ?? "–")</dd>
-        <dt>Nutzung</dt><dd>@(o.Nutzungsart?.Name ?? "–")</dd>
-        @if (o.Wohnflaeche is not null) { <dt>Wohnfläche</dt><dd>@Fmt.Qm(o.Wohnflaeche)</dd> }
-        @if (o.Nutzflaeche is not null) { <dt>Nutzfläche</dt><dd>@Fmt.Qm(o.Nutzflaeche)</dd> }
-        @if (o.Grundstuecksflaeche is not null) { <dt>Grundstück</dt><dd>@Fmt.Qm(o.Grundstuecksflaeche)</dd> }
-        @if (o.Zimmer is not null) { <dt>Zimmer</dt><dd>@Fmt.Zahl(o.Zimmer)</dd> }
-        @if (o.ModernisiertJahr is not null) { <dt>Modernisiert</dt><dd>@o.ModernisiertJahr</dd> }
-        @if (o.Objektzustand is not null) { <dt>Zustand</dt><dd>@o.Objektzustand</dd> }
-        @if (o.PreisProQm is not null) { <dt>Preis/m²</dt><dd>@Fmt.Euro(o.PreisProQm)</dd> }
-        @if (o.JnkmSoll is not null) { <dt>Miete Soll</dt><dd>@Fmt.Euro(o.JnkmSoll)</dd> }
+        <dt>@T("Objektart")</dt><dd>@(T(o.Objektart?.Name) ?? "–")</dd>
+        <dt>@T("Nutzung")</dt><dd>@(T(o.Nutzungsart?.Name) ?? "–")</dd>
+        @if (o.Wohnflaeche is not null) { <dt>@T("Wohnfläche")</dt><dd>@Fmt.Qm(o.Wohnflaeche)</dd> }
+        @if (o.Nutzflaeche is not null) { <dt>@T("Nutzfläche")</dt><dd>@Fmt.Qm(o.Nutzflaeche)</dd> }
+        @if (o.Grundstuecksflaeche is not null) { <dt>@T("Grundstück")</dt><dd>@Fmt.Qm(o.Grundstuecksflaeche)</dd> }
+        @if (o.Zimmer is not null) { <dt>@T("Zimmer")</dt><dd>@Fmt.Zahl(o.Zimmer)</dd> }
+        @if (o.ModernisiertJahr is not null) { <dt>@T("Modernisiert")</dt><dd>@o.ModernisiertJahr</dd> }
+        @if (o.Objektzustand is not null) { <dt>@T("Zustand")</dt><dd>@T(o.Objektzustand)</dd> }
+        @if (o.PreisProQm is not null) { <dt>@T("Preis/m²")</dt><dd>@Fmt.Euro(o.PreisProQm)</dd> }
+        @if (o.JnkmSoll is not null) { <dt>@T("Miete Soll")</dt><dd>@Fmt.Euro(o.JnkmSoll)</dd> }
       </dl>
     </section>
 
     <section class="panel-sec">
-      <h3 class="panel-h">Vermarktung</h3>
+      <h3 class="panel-h">@T("Vermarktung")</h3>
       <dl class="fields">
-        <dt>Zuständig</dt><dd>@(o.Zustaendig ?? "–")</dd>
-        <dt>Auftrag</dt><dd>@(o.Auftragsart ?? "–")@(o.AuftragBis is not null ? $" bis {Fmt.Datum(o.AuftragBis)}" : "")</dd>
-        <dt>Provision</dt><dd>@(o.Provision ?? "–")</dd>
-        @if (o.Zielgruppen.Count > 0) { <dt>Zielgruppe</dt><dd>@string.Join(", ", o.Zielgruppen.Select(z => z.Rolle.Name))</dd> }
-        @if (o.VerkauftAm is not null) { <dt>Verkauft</dt><dd>@Fmt.Datum(o.VerkauftAm) · @Fmt.Euro(o.RealisierterPreis)</dd> }
+        <dt>@T("Zuständig")</dt><dd>@(o.Zustaendig ?? "–")</dd>
+        <dt>@T("Auftrag")</dt><dd>@(T(o.Auftragsart) ?? "–")@(o.AuftragBis is not null ? TF(" bis {0}", Fmt.Datum(o.AuftragBis)) : "")</dd>
+        <dt>@T("Provision")</dt><dd>@(o.Provision ?? "–")</dd>
+        @if (o.Zielgruppen.Count > 0) { <dt>@T("Zielgruppe")</dt><dd>@string.Join(", ", o.Zielgruppen.Select(z => T(z.Rolle.Name)))</dd> }
+        @if (o.VerkauftAm is not null) { <dt>@T("Verkauft")</dt><dd>@Fmt.Datum(o.VerkauftAm) · @Fmt.Euro(o.RealisierterPreis)</dd> }
       </dl>
     </section>
 
     <section class="panel-sec">
-      <h3 class="panel-h">Beteiligte</h3>
+      <h3 class="panel-h">@T("Beteiligte")</h3>
       @foreach (var b in o.Kontakte.OrderBy(b => Array.IndexOf(ObjektRollen.Alle, b.Rolle)))
       {
         <div class="mini">
@@ -166,49 +166,49 @@
             <span class="av av-20 av-@Fmt.Farbe(b.Kontakt.Anzeigename)">@Fmt.Initialen(b.Kontakt.Anzeigename)</span>
             <span class="truncate">@b.Kontakt.Anzeigename</span>
           </a>
-          <span class="muted">@b.Rolle</span>
+          <span class="muted">@T(b.Rolle)</span>
           @if (bearbeiten)
           {
             <form method="post" asp-antiforgery="true" action="/objekte/@o.Id/beteiligte/entfernen">
               <input type="hidden" name="kontaktId" value="@b.KontaktId" /><input type="hidden" name="rolle" value="@b.Rolle" />
-              <button class="icon-btn icon-btn-sm" type="submit" aria-label="Entfernen"><svg class="i"><use href="#i-x" /></svg></button>
+              <button class="icon-btn icon-btn-sm" type="submit" aria-label="@T("Entfernen")"><svg class="i"><use href="#i-x" /></svg></button>
             </form>
           }
         </div>
       }
-      @if (o.Kontakte.Count == 0) { <p class="muted small">Noch niemand verknüpft.</p> }
+      @if (o.Kontakte.Count == 0) { <p class="muted small">@T("Noch niemand verknüpft.")</p> }
       @if (bearbeiten)
       {
         <details class="inline-add">
-          <summary class="link"><svg class="i i-12"><use href="#i-plus" /></svg>Kontakt verknüpfen</summary>
+          <summary class="link"><svg class="i i-12"><use href="#i-plus" /></svg>@T("Kontakt verknüpfen")</summary>
           <form method="post" asp-antiforgery="true" action="/objekte/@o.Id/beteiligte" class="stack-sm">
             <div class="picker" data-picker="/suche/kontakte">
-              <input class="input input-sm" type="text" placeholder="Kontakt suchen …" autocomplete="off" data-picker-text />
+              <input class="input input-sm" type="text" placeholder="@T("Kontakt suchen …")" autocomplete="off" data-picker-text />
               <input type="hidden" name="kontaktId" data-picker-id />
               <div class="picker-list" data-picker-list hidden></div>
             </div>
-            <select class="input input-sm" name="rolle">@foreach (var r in ObjektRollen.Alle) { <option>@r</option> }</select>
-            <button class="btn btn-secondary btn-sm" type="submit">Hinzufügen</button>
+            <select class="input input-sm" name="rolle">@foreach (var r in ObjektRollen.Alle) { <option value="@r">@T(r)</option> }</select>
+            <button class="btn btn-secondary btn-sm" type="submit">@T("Hinzufügen")</button>
           </form>
         </details>
       }
     </section>
 
     <section class="panel-sec">
-      <h3 class="panel-h">Deals</h3>
+      <h3 class="panel-h">@T("Deals")</h3>
       @foreach (var d in o.Deals.OrderByDescending(d => d.ErstelltAm))
       {
         <a class="mini" href="@(bearbeiten ? $"/deals/{d.Id}?returnUrl={Uri.EscapeDataString(self)}" : "/deals")">
-          <span class="truncate">@d.Kontakt.Anzeigename</span><span class="tag tag-@Fmt.PhaseTon(d.Phase)">@d.Phase.Name</span>
+          <span class="truncate">@d.Kontakt.Anzeigename</span><span class="tag tag-@Fmt.PhaseTon(d.Phase)">@T(d.Phase.Name)</span>
         </a>
       }
-      @if (o.Deals.Count == 0) { <p class="muted small">Noch keine Deals.</p> }
+      @if (o.Deals.Count == 0) { <p class="muted small">@T("Noch keine Deals.")</p> }
     </section>
 
     @if (o.InterneNotiz is not null)
     {
       <section class="panel-sec">
-        <h3 class="panel-h">Interne Notiz</h3>
+        <h3 class="panel-h">@T("Interne Notiz")</h3>
         <p class="pre small">@o.InterneNotiz</p>
       </section>
     }

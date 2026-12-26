@@ -39,35 +39,35 @@
     const datei = e.target.files[0]; e.target.value = "";
     if (!datei) return;
     fehler.textContent = ""; knopf.disabled = true;
-    const vorher = fotoText.textContent; fotoText.textContent = "Foto wird vorbereitet …";
+    const vorher = fotoText.textContent; fotoText.textContent = T("Foto wird vorbereitet …");
     try {
       const bild = await laden(datei);
-      if (bild.width < 1280) { fehler.textContent = `Das Foto ist nur ${bild.width} Pixel breit. Es muss mindestens 1280 Pixel breit sein.`; fotoText.textContent = vorher; return; }
-      if (bild.width < bild.height) { fehler.textContent = "Bitte ein Foto im Querformat wählen."; fotoText.textContent = vorher; return; }
+      if (bild.width < 1280) { fehler.textContent = T("Das Foto ist nur {0} Pixel breit. Es muss mindestens 1280 Pixel breit sein.", bild.width); fotoText.textContent = vorher; return; }
+      if (bild.width < bild.height) { fehler.textContent = T("Bitte ein Foto im Querformat wählen."); fotoText.textContent = vorher; return; }
       const breite = Math.min(2000, bild.width);
       foto = { breite, dateien: { bild800: await alsJpeg(bild, 800), bild1280: await alsJpeg(bild, 1280), bild2000: await alsJpeg(bild, breite) } };
       const url = URL.createObjectURL(foto.dateien.bild1280);
       vorschau.forEach((v) => { const i = v.querySelector("img"); i.src = url; i.hidden = false; });
-      geaendert = true; fotoText.textContent = "Anderes Foto wählen";
-    } catch { fehler.textContent = "Dieses Bild kann nicht gelesen werden. Bitte JPG oder PNG verwenden."; fotoText.textContent = vorher; }
+      geaendert = true; fotoText.textContent = T("Anderes Foto wählen");
+    } catch { fehler.textContent = T("Dieses Bild kann nicht gelesen werden. Bitte JPG oder PNG verwenden."); fotoText.textContent = vorher; }
     finally { knopf.disabled = false; }
   });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (knopf.disabled) return;
-    fehler.textContent = ""; knopf.disabled = true; knopf.textContent = "Wird gespeichert …";
+    fehler.textContent = ""; knopf.disabled = true; knopf.textContent = T("Wird gespeichert …");
     const daten = new FormData(form);
     if (foto) { daten.append("breite", foto.breite); Object.entries(foto.dateien).forEach(([n, b]) => daten.append(n, b, n + ".jpg")); }
-    let grund = "Keine Verbindung. Bitte noch einmal versuchen, Ihre Eingaben bleiben stehen.";
+    let grund = T("Keine Verbindung. Bitte noch einmal versuchen, Ihre Eingaben bleiben stehen.");
     try {
       const r = await fetch(form.action, { method: "POST", body: daten, headers: { "X-Requested-With": "fetch" } });
       if (r.ok && (r.headers.get("content-type") || "").includes("json")) { geaendert = false; location.href = (await r.json()).url; return; }
       const text = await r.text();
-      grund = r.status === 401 || (r.status === 400 && !text) ? "Die Anmeldung ist abgelaufen. Bitte die Seite neu laden und noch einmal anmelden."
-        : r.status === 400 && text.length < 300 && !text.includes("<") ? text : "Das Banner konnte nicht gespeichert werden. Bitte noch einmal versuchen.";
+      grund = r.status === 401 || (r.status === 400 && !text) ? T("Die Anmeldung ist abgelaufen. Bitte die Seite neu laden und noch einmal anmelden.")
+        : r.status === 400 && text.length < 300 && !text.includes("<") ? text : T("Das Banner konnte nicht gespeichert werden. Bitte noch einmal versuchen.");
     } catch { /* offline */ }
-    fehler.textContent = grund; knopf.disabled = false; knopf.textContent = "Speichern";
+    fehler.textContent = grund; knopf.disabled = false; knopf.textContent = T("Speichern");
   });
   window.addEventListener("beforeunload", (e) => { if (geaendert) e.preventDefault(); });
   document.querySelectorAll("form[data-frage]").forEach((f) => f.addEventListener("submit", (e) => { if (confirm(f.dataset.frage)) geaendert = false; else e.preventDefault(); }));

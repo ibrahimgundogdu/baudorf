@@ -12,15 +12,15 @@
   <ul class="stand-liste">
     @foreach (var x in Model.Fehlt) { <li class="stand-fehlt"><svg class="i"><use href="#i-alert" /></svg>@x</li> }
     @foreach (var x in Model.Offen) { <li class="stand-offen"><svg class="i"><use href="#i-clock" /></svg>@x</li> }
-    @if (Model.Fehlt.Count + Model.Offen.Count == 0) { <li class="stand-ok"><svg class="i"><use href="#i-check" /></svg>Vollständig</li> }
+    @if (Model.Fehlt.Count + Model.Offen.Count == 0) { <li class="stand-ok"><svg class="i"><use href="#i-check" /></svg>@T("Vollständig")</li> }
   </ul>
 }
 <article class="card blatt">
   <div class="blatt-kopf">
-    <div class="grow"><p class="muted small">Kontrollgang Nr. @b.Nummer · @Model.ObjektName</p><h3>@CareFmt.TagJahr(Model.Beginn)</h3></div>
-    @if (Model.MitHinweis) { <span class="tag tag-amber tag-dot">Mit Hinweis</span> } else { <span class="tag tag-green tag-dot">Alles in Ordnung</span> }
+    <div class="grow"><p class="muted small">@TF("Kontrollgang Nr. {0}", b.Nummer) · @Model.ObjektName</p><h3>@CareFmt.TagJahr(Model.Beginn)</h3></div>
+    @if (Model.MitHinweis) { <span class="tag tag-amber tag-dot">@T("Mit Hinweis")</span> } else { <span class="tag tag-green tag-dot">@T("Alles in Ordnung")</span> }
   </div>
-  @if (b.Zusammenfassung is not null) { <p class="pre">@b.Zusammenfassung</p> } else { <p class="muted">Hier steht die Zusammenfassung.</p> }
+  @if (b.Zusammenfassung is not null) { <p class="pre">@b.Zusammenfassung</p> } else { <p class="muted">@T("Hier steht die Zusammenfassung.")</p> }
   @if (fotos.Count > 0)
   {
     <img class="blatt-bild" src="/care/foto/@fotos[0].Id" alt="@fotos[0].Raum" />
@@ -30,25 +30,25 @@
         @foreach (var f in fotos.Skip(1).Take(alle ? 100 : 4)) { <img src="/care/foto/@f.Id" alt="@f.Raum" title="@f.Raum" loading="lazy" /> }
       </div>
     }
-    @if (!alle && fotos.Count > 5) { <p class="muted small">und @(fotos.Count - 5) weitere Fotos</p> }
+    @if (!alle && fotos.Count > 5) { <p class="muted small">@TF("und {0} weitere Fotos", fotos.Count - 5)</p> }
   }
   <dl class="blatt-daten">
-    <div><dt>Durchgeführt von</dt><dd>@b.DurchgefuehrtVon</dd></div>
-    <div><dt>Zeitraum</dt><dd>@CareFmt.Uhr(Model.Beginn)@(Model.Ende is DateTime e ? $" bis {CareFmt.Uhr(e)} ({(int)(e - Model.Beginn).TotalMinutes} Min.)" : ", Ende beim Veröffentlichen")</dd></div>
-    @if (b.InnenTemperatur is decimal t) { <div><dt>Innentemperatur</dt><dd>@t.ToString("0.0", Fmt.De) °C</dd></div> }
-    @if (b.Luftfeuchte is int l) { <div><dt>Luftfeuchte</dt><dd>@l %</dd></div> }
-    @if (b.Witterung is not null) { <div><dt>Witterung</dt><dd>@b.Witterung</dd></div> }
-    @if (!alle) { <div><dt>Prüfpunkte</dt><dd>@geprueft.Count geprüft@(auffaellig.Count > 0 ? $", {auffaellig.Count} auffällig" : "")</dd></div> }
-    @foreach (var p in alle ? geprueft : auffaellig) { <div class="@(p.Ok ? "" : "auff")"><dt>@p.Bezeichnung</dt><dd>@p.Ergebnis</dd></div> }
-    @foreach (var z in b.Zaehlerstaende.OrderBy(z => z.Id)) { <div><dt>@z.Art</dt><dd>@CareFmt.Stand(z.Wert) @z.Einheit@(z.Veraenderung is decimal v ? $" ({CareFmt.Differenz(v)})" : "")</dd></div> }
+    <div><dt>@T("Durchgeführt von")</dt><dd>@b.DurchgefuehrtVon</dd></div>
+    <div><dt>@T("Zeitraum")</dt><dd>@CareFmt.Uhr(Model.Beginn)@(Model.Ende is DateTime e ? TF(" bis {0} ({1} Min.)", CareFmt.Uhr(e), (int)(e - Model.Beginn).TotalMinutes) : T(", Ende beim Veröffentlichen"))</dd></div>
+    @if (b.InnenTemperatur is decimal t) { <div><dt>@T("Innentemperatur")</dt><dd>@t.ToString("0.0", Fmt.De) °C</dd></div> }
+    @if (b.Luftfeuchte is int l) { <div><dt>@T("Luftfeuchte")</dt><dd>@l %</dd></div> }
+    @if (b.Witterung is not null) { <div><dt>@T("Witterung")</dt><dd>@b.Witterung</dd></div> }
+    @if (!alle) { <div><dt>@T("Prüfpunkte")</dt><dd>@TF("{0} geprüft", geprueft.Count)@(auffaellig.Count > 0 ? TF(", {0} auffällig", auffaellig.Count) : "")</dd></div> }
+    @foreach (var p in alle ? geprueft : auffaellig) { <div class="@(p.Ok ? "" : "auff")"><dt>@T(p.Bezeichnung)</dt><dd>@p.Ergebnis</dd></div> }
+    @foreach (var z in b.Zaehlerstaende.OrderBy(z => z.Id)) { <div><dt>@T(z.Art)</dt><dd>@CareFmt.Stand(z.Wert) @z.Einheit@(z.Veraenderung is decimal v ? $" ({CareFmt.Differenz(v)})" : "")</dd></div> }
   </dl>
   @foreach (var h in Model.Hinweise)
   {
     <section class="blatt-hinweis">
       <h4>@h.Titel</h4>
       <p class="pre">@h.Text</p>
-      @if (h.AngebotBetrag is decimal a) { <p class="small"><b>Angebot@(h.AngebotVon is null ? "" : " von " + h.AngebotVon): @CareFmt.Betrag(a)</b></p> }
-      @if (h.Art == PC.HinweisArt.Empfehlung && h.Status == PC.HinweisStatus.Offen) { <p class="muted small">Der Kunde kann freigeben, ablehnen oder nachfragen.</p> }
+      @if (h.AngebotBetrag is decimal a) { <p class="small"><b>@(h.AngebotVon is null ? T("Angebot") : TF("Angebot von {0}", h.AngebotVon)): @CareFmt.Betrag(a)</b></p> }
+      @if (h.Art == PC.HinweisArt.Empfehlung && h.Status == PC.HinweisStatus.Offen) { <p class="muted small">@T("Der Kunde kann freigeben, ablehnen oder nachfragen.")</p> }
     </section>
   }
 </article>

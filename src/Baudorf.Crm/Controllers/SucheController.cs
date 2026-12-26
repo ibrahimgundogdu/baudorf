@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services;
 using Baudorf.Crm.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,7 @@ public class SucheController(CrmDbContext db) : CrmController
                          || EF.Functions.ILike(o.Strasse ?? "", muster))
                 .Include(o => o.Objektstatus)
                 .Take(5).ToListAsync())
-            .Select(o => new { id = o.Id, name = o.Anzeigename, sub = string.Join(" · ", new[] { o.Ort, o.Objektstatus?.Name }.Where(x => x != null)), url = $"/objekte/{o.Id}" });
+            .Select(o => new { id = o.Id, name = o.Anzeigename, sub = string.Join(" · ", new[] { o.Ort, Sprache.T(o.Objektstatus?.Name) }.Where(x => x != null)), url = $"/objekte/{o.Id}" });
         return Json(new { kontakte, objekte });
     }
 
@@ -36,6 +37,7 @@ public class SucheController(CrmDbContext db) : CrmController
 
     private IQueryable<object> KontaktSuche(string muster, string? art)
     {
+        var unternehmen = Sprache.T(Kontaktarten.Unternehmen);
         var q = db.Kontakte.AsNoTracking().Where(k => !k.Archiviert);
         if (art is Kontaktarten.Person or Kontaktarten.Unternehmen) q = q.Where(k => k.Kontaktart == art);
         return q.Where(k => EF.Functions.ILike(k.Anzeigename ?? "", muster)
@@ -46,7 +48,7 @@ public class SucheController(CrmDbContext db) : CrmController
             {
                 id = k.Id,
                 name = k.Anzeigename,
-                sub = k.Kontaktart == Kontaktarten.Unternehmen ? "Unternehmen" : (k.Firma != null ? k.Firma.Firmenname : k.Position),
+                sub = k.Kontaktart == Kontaktarten.Unternehmen ? unternehmen : (k.Firma != null ? k.Firma.Firmenname : k.Position),
                 firma = k.Kontaktart == Kontaktarten.Unternehmen,
                 url = "/kontakte/" + k.Id
             });

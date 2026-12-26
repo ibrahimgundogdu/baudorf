@@ -65,7 +65,7 @@
         else if (r.status === 0 || r.status >= 500 || r.status === 408 || r.status === 429) { zustand = "offline"; break; }
         else {
           // Dauerhaft abgelehnt: nicht endlos wiederholen, sondern sagen, was nicht stimmt
-          const grund = r.status === 400 && r.text && r.text.length < 300 && !r.text.includes("<") ? r.text : "Eine Änderung konnte nicht gespeichert werden. Bitte die Seite neu laden.";
+          const grund = r.status === 400 && r.text && r.text.length < 300 && !r.text.includes("<") ? r.text : T("Eine Änderung konnte nicht gespeichert werden. Bitte die Seite neu laden.");
           if (r.status === 400 && !r.text) { zustand = "anmelden"; break; } // Sicherheitsschlüssel der Seite abgelaufen
           await entferne(e); ereignis("abgelehnt", { e, grund }); melden(grund);
         }
@@ -103,8 +103,8 @@
     if (!i.files[0]) return;
     try {
       const r = await sende({ url: i.dataset.titelbild, felder: [["datei", await verkleinern(i.files[0]), "titelbild.jpg"]] });
-      if (r.status === 200) location.reload(); else melden(r.status === 400 && r.text ? r.text : "Das Foto konnte nicht gespeichert werden.");
-    } catch { melden("Dieses Bild kann nicht gelesen werden."); }
+      if (r.status === 200) location.reload(); else melden(r.status === 400 && r.text ? r.text : T("Das Foto konnte nicht gespeichert werden."));
+    } catch { melden(T("Dieses Bild kann nicht gelesen werden.")); }
   }));
 
   const root = $("[data-bericht]");
@@ -119,7 +119,7 @@
     catch {
       // Kein Gerätespeicher (z. B. voll oder privater Modus): direkt senden
       const r = await sende({ url: basis + weg, felder });
-      if (r.status !== 200) melden(r.status === 400 && r.text ? r.text : "Nicht gespeichert: keine Verbindung und kein Speicher auf dem Gerät.");
+      if (r.status !== 200) melden(r.status === 400 && r.text ? r.text : T("Nicht gespeichert: keine Verbindung und kein Speicher auf dem Gerät."));
       else ereignis("gesendet", { key: `${id}:${key}`, bericht: id, art, ...mehr });
       return;
     }
@@ -130,12 +130,12 @@
     let n = 0;
     try { n = (await alle()).filter((e) => e.bericht === id).length; } catch { /* kein Gerätespeicher */ }
     status.classList.toggle("wartet", n > 0 && zustand !== "ok");
-    status.innerHTML = zustand === "anmelden" ? `${icon("lock")}<a href="">Bitte neu anmelden</a>`
-      : n === 0 ? `${icon("check")}<span>Gespeichert</span>`
-      : zustand === "offline" ? `${icon("upload")}<span>Kein Empfang, ${n} auf dem Gerät</span>`
-      : `${icon("upload")}<span>Wird gespeichert</span>`;
+    status.innerHTML = zustand === "anmelden" ? `${icon("lock")}<a href="">${T("Bitte neu anmelden")}</a>`
+      : n === 0 ? `${icon("check")}<span>${T("Gespeichert")}</span>`
+      : zustand === "offline" ? `${icon("upload")}<span>${T("Kein Empfang, {0} auf dem Gerät", n)}</span>`
+      : `${icon("upload")}<span>${T("Wird gespeichert")}</span>`;
     const fehlt = +($("[data-vorschau] [data-fehlt]") || { dataset: { fehlt: 0 } }).dataset.fehlt;
-    $$("[data-veroeffentlichen]").forEach((b) => { b.disabled = n > 0 || fehlt > 0; b.title = n > 0 ? "Es wird noch gespeichert" : fehlt > 0 ? "Es fehlt noch etwas, siehe Vorschau" : ""; });
+    $$("[data-veroeffentlichen]").forEach((b) => { b.disabled = n > 0 || fehlt > 0; b.title = n > 0 ? T("Es wird noch gespeichert") : fehlt > 0 ? T("Es fehlt noch etwas, siehe Vorschau") : ""; });
     return n;
   };
   status.addEventListener("click", (e) => { if (e.target.closest("a")) { e.preventDefault(); location.reload(); } });
@@ -159,7 +159,7 @@
     root.dataset.sicht = ["fotos", "punkte", "zaehler", "hinweise", "zusammenfassung", "vorschau"].includes(s) ? s : "start";
     const start = root.dataset.sicht === "start";
     zurueck.href = start ? "/care" : "#";
-    $("span", zurueck).textContent = start ? "Heute" : "Bericht";
+    $("span", zurueck).textContent = T(start ? "Heute" : "Bericht");
     if (matchMedia("(max-width: 1100px)").matches) window.scrollTo(0, 0);
     stand();
   };
@@ -174,19 +174,19 @@
   const stand = () => {
     const fotos = $$("[data-foto]"), offeneFotos = fotos.filter((f) => !$(".foto-status", f).classList.contains("ok")).length;
     const n = fotos.length;
-    $("[data-foto-stand]").textContent = n === 0 ? "" : offeneFotos ? `${n - offeneFotos} gesichert, ${offeneFotos} auf dem Gerät` : `${n} gesichert`;
-    setzeStand("fotos", n === 0 ? "noch keine" : `${n} ${n === 1 ? "Foto" : "Fotos"}${offeneFotos ? `, ${offeneFotos} auf dem Gerät` : ""}`, n === 0 ? "" : offeneFotos ? "teil" : "ok", offeneFotos ? "clock" : "check");
+    $("[data-foto-stand]").textContent = n === 0 ? "" : offeneFotos ? T("{0} gesichert, {1} auf dem Gerät", n - offeneFotos, offeneFotos) : T("{0} gesichert", n);
+    setzeStand("fotos", n === 0 ? T("noch keine") : `${n} ${T(n === 1 ? "Foto" : "Fotos")}${offeneFotos ? T(", {0} auf dem Gerät", offeneFotos) : ""}`, n === 0 ? "" : offeneFotos ? "teil" : "ok", offeneFotos ? "clock" : "check");
     const p = $$("[data-punkt][data-zustand]"), g = p.filter((x) => x.dataset.zustand !== "offen").length, m = p.filter((x) => x.dataset.zustand === "mangel").length;
-    const pt = `${g} von ${p.length} geprüft${m ? `, ${m} auffällig` : ""}`;
+    const pt = T("{0} von {1} geprüft", g, p.length) + (m ? T(", {0} auffällig", m) : "");
     $("[data-punkt-stand]").textContent = pt;
     $("[data-punkt-balken]").style.width = (p.length ? (g / p.length) * 100 : 0) + "%";
     setzeStand("punkte", pt, g === 0 ? "" : g < p.length ? "teil" : "ok", g < p.length ? "clock" : "check");
     const z = $$("[data-zaehler]"), zg = z.filter((x) => $("input", x).value.trim()).length;
-    setzeStand("zaehler", `${zg} von ${z.length} erfasst`, zg === 0 ? "" : zg < z.length ? "teil" : "ok", zg < z.length ? "clock" : "check");
+    setzeStand("zaehler", T("{0} von {1} erfasst", zg, z.length), zg === 0 ? "" : zg < z.length ? "teil" : "ok", zg < z.length ? "clock" : "check");
     const h = hinweise.length;
-    setzeStand("hinweise", h === 0 ? "keine" : h === 1 ? "1 Hinweis" : `${h} Hinweise`, h ? "warn" : "", h ? "alert" : "check");
+    setzeStand("hinweise", h === 0 ? T("keine") : h === 1 ? T("1 Hinweis") : T("{0} Hinweise", h), h ? "warn" : "", h ? "alert" : "check");
     const s = $('[data-feld="Zusammenfassung"]').value.trim();
-    setzeStand("zusammenfassung", s || "noch leer", s ? "ok" : "", "check");
+    setzeStand("zusammenfassung", s || T("noch leer"), s ? "ok" : "", "check");
   };
 
   // ---------- Einfache Felder
@@ -214,12 +214,12 @@
       text.classList.remove("warnung"); text.textContent = "";
       const warne = (t) => { text.textContent = t; text.classList.add("warnung"); };
       if (w === null) return true;
-      if (Number.isNaN(w)) { warne("Das ist keine gültige Zahl."); return false; }
+      if (Number.isNaN(w)) { warne(T("Das ist keine gültige Zahl.")); return false; }
       if (Number.isNaN(alt)) return true;
       const d = w - alt;
-      if (d < 0) warne("Niedriger als beim letzten Besuch. Bitte prüfen.");
-      else if (ueblich > 0 && d > ueblich * 3) warne(`+${de(d)}, deutlich mehr als sonst (+${de(ueblich)}). Bitte prüfen.`);
-      else text.textContent = `+${de(d)} seit dem letzten Besuch`;
+      if (d < 0) warne(T("Niedriger als beim letzten Besuch. Bitte prüfen."));
+      else if (ueblich > 0 && d > ueblich * 3) warne(T("+{0}, deutlich mehr als sonst (+{1}). Bitte prüfen.", de(d), de(ueblich)));
+      else text.textContent = T("+{0} seit dem letzten Besuch", de(d));
       return true;
     };
     feld.addEventListener("input", pruefe);
@@ -241,9 +241,9 @@
   const kachel = (cid, blob, r, zeit, punkt) => {
     const f = document.createElement("figure"), url = URL.createObjectURL(blob);
     f.className = "foto"; f.dataset.foto = cid; f.dataset.raum = r; f.dataset.punkt = punkt || "";
-    f.innerHTML = `<a target="_blank" rel="noopener"><img alt=""></a><span class="foto-status"></span><button type="button" class="foto-weg" data-foto-weg aria-label="Foto löschen">${icon("x")}</button><figcaption><input maxlength="120" data-foto-raum aria-label="Bezeichnung" list="raeume"><time></time></figcaption>`;
+    f.innerHTML = `<a target="_blank" rel="noopener"><img alt=""></a><span class="foto-status"></span><button type="button" class="foto-weg" data-foto-weg aria-label="${T("Foto löschen")}">${icon("x")}</button><figcaption><input maxlength="120" data-foto-raum aria-label="${T("Bezeichnung")}" list="raeume"><time></time></figcaption>`;
     $("img", f).src = url; $("a", f).href = url; $("input", f).value = r; $("time", f).textContent = uhr(zeit);
-    fotoStatus(f, "", "Wartet");
+    fotoStatus(f, "", T("Wartet"));
     galerie.insertBefore(f, ablage);
     return f;
   };
@@ -257,7 +257,7 @@
         const zeit = d.lastModified && d.lastModified <= Date.now() ? d.lastModified : Date.now();
         kachel(cid, blob, r || "Foto", zeit, punkt); neu.push(blob);
         await fotoAblegen(cid, blob, r || "Foto", zeit, punkt);
-      } catch { melden(`${d.name || "Das Bild"} kann nicht gelesen werden.`); }
+      } catch { melden(T("{0} kann nicht gelesen werden.", d.name || T("Das Bild"))); }
     }
     filter(); stand();
     return neu;
@@ -280,17 +280,17 @@
   galerie.addEventListener("click", async (e) => {
     if (!e.target.closest("[data-foto-weg]")) return;
     const f = e.target.closest("[data-foto]"), cid = f.dataset.foto;
-    if (!confirm("Dieses Foto löschen?")) return;
+    if (!confirm(T("Dieses Foto löschen?"))) return;
     f.remove(); stand();
     try { await verwerfe(`${id}:foto-${cid}`); await verwerfe(`${id}:raum-${cid}`); } catch { /* kein Gerätespeicher */ }
     speichere("fotoweg-" + cid, "foto/loeschen", [["clientId", cid]]);
   });
   const fotoVon = (e) => e.art === "foto" && e.bericht === id && $(`[data-foto="${e.cid}"]`);
-  document.addEventListener("care:sendet", (x) => { const f = fotoVon(x.detail); if (f) fotoStatus(f, "laedt", "Lädt"); });
-  document.addEventListener("care:fortschritt", (x) => { const f = fotoVon(x.detail.e); if (f) fotoStatus(f, "laedt", `Lädt ${x.detail.p} %`); });
-  document.addEventListener("care:gesendet", (x) => { const f = fotoVon(x.detail); if (f) { fotoStatus(f, "ok", "Gesichert"); stand(); } });
+  document.addEventListener("care:sendet", (x) => { const f = fotoVon(x.detail); if (f) fotoStatus(f, "laedt", T("Lädt")); });
+  document.addEventListener("care:fortschritt", (x) => { const f = fotoVon(x.detail.e); if (f) fotoStatus(f, "laedt", T("Lädt {0} %", x.detail.p)); });
+  document.addEventListener("care:gesendet", (x) => { const f = fotoVon(x.detail); if (f) { fotoStatus(f, "ok", T("Gesichert")); stand(); } });
   document.addEventListener("care:abgelehnt", (x) => { const f = fotoVon(x.detail.e); if (f) { f.remove(); stand(); } });
-  document.addEventListener("care:stand", (x) => { if (x.detail.zustand !== "ok") $$(".foto-status.laedt").forEach((s) => fotoStatus(s.closest("[data-foto]"), "", "Auf dem Gerät")); });
+  document.addEventListener("care:stand", (x) => { if (x.detail.zustand !== "ok") $$(".foto-status.laedt").forEach((s) => fotoStatus(s.closest("[data-foto]"), "", T("Auf dem Gerät"))); });
 
   // ---------- Dialoge
   const dialoge = Object.fromEntries($$("[data-dialog]").map((d) => [d.dataset.dialog, d]));
@@ -303,7 +303,7 @@
     speichere("punkt-" + p.dataset.punkt, "punkt", [["punkt", p.dataset.punkt], ["zustand", p.dataset.zustand], ["ergebnis", e.value]]);
     stand();
   };
-  const name = (p) => $("[data-name]", p).textContent;
+  const name = (p) => $("[data-name]", p).dataset.name;
   $$("[data-punkt][data-zustand]").forEach((p) => {
     const erg = $("[data-ergebnis]", p);
     $('[data-setze="ok"]', p).addEventListener("click", () => {
@@ -315,7 +315,7 @@
     $('[data-setze="mangel"]', p).addEventListener("click", () => {
       punkt = p;
       const d = dialoge.mangel, f = $("form", d);
-      f.reset(); $("[data-titel]", d).textContent = name(p);
+      f.reset(); $("[data-titel]", d).textContent = $("[data-name]", p).textContent;
       f.ergebnis.value = p.dataset.zustand === "mangel" ? erg.value : "";
       f.hinweis.closest("label").hidden = hinweise.some((h) => String(h.punktId) === p.dataset.punkt);
       const box = $("[data-mangel-fotos]", d); box.innerHTML = "";
@@ -348,9 +348,9 @@
     hinweise.forEach((h) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "mrow mrow-btn";
-      b.innerHTML = `<span class="row-main"><span class="row-title"></span><span class="row-sub"></span></span><span class="tag ${h.empfehlung ? "tag-amber" : "tag-gray"}">${h.empfehlung ? "Empfehlung" : "Beobachtung"}</span>${icon("edit")}`;
+      b.innerHTML = `<span class="row-main"><span class="row-title"></span><span class="row-sub"></span></span><span class="tag ${h.empfehlung ? "tag-amber" : "tag-gray"}">${h.empfehlung ? T("Empfehlung") : T("Beobachtung")}</span>${icon("edit")}`;
       $(".row-title", b).textContent = h.titel;
-      $(".row-sub", b).textContent = [h.empfehlung && h.betrag ? `Angebot ${h.betrag} €` : "", h.empfehlung ? h.von : "", h.empfehlung && h.pdf ? "PDF" : ""].filter(Boolean).join(" · ") || h.text;
+      $(".row-sub", b).textContent = [h.empfehlung && h.betrag ? T("Angebot {0} €", h.betrag) : "", h.empfehlung ? h.von : "", h.empfehlung && h.pdf ? "PDF" : ""].filter(Boolean).join(" · ") || h.text;
       b.addEventListener("click", () => hinweisOeffnen(h));
       liste.append(b);
     });
@@ -361,7 +361,7 @@
     const d = dialoge.hinweis, f = $("form", d);
     f.reset(); f.titel.value = h.titel || ""; f.text.value = h.text || ""; f.betrag.value = h.betrag || ""; f.von.value = h.von || "";
     f.art.value = String(!!h.empfehlung); artWechsel();
-    $("[data-pdf-name]", f).textContent = h.pdf || "Angebot als PDF";
+    $("[data-pdf-name]", f).textContent = h.pdf || T("Angebot als PDF");
     $("[data-hinweis-weg]", f).hidden = !h.clientId;
     d.returnValue = ""; d.showModal();
   };
@@ -384,7 +384,7 @@
     speichere("hinweis-" + h.clientId, "hinweis", [["clientId", h.clientId], ["titel", h.titel], ["text", h.text], ["empfehlung", h.empfehlung], ["betrag", h.betrag], ["von", h.von], ["punkt", h.punktId || null], ["pdf", pdf, pdfName]], "hinweis");
   });
   $("[data-hinweis-weg]").addEventListener("click", async () => {
-    if (!confirm("Diesen Hinweis löschen?")) return;
+    if (!confirm(T("Diesen Hinweis löschen?"))) return;
     const h = aktuell; dialoge.hinweis.close("");
     hinweise = hinweise.filter((x) => x !== h); hinweiseZeigen(); stand();
     try { await verwerfe(`${id}:hinweis-${h.clientId}`); } catch { /* kein Gerätespeicher */ }

@@ -6,6 +6,7 @@ using Baudorf.Shared.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using static Baudorf.Crm.Services.Sprache;
 
 namespace Baudorf.Crm.Controllers;
 
@@ -35,7 +36,7 @@ public class CareBannerController(PcDbContext db, IDateiSpeicher speicher, ILogg
     public async Task<IActionResult> Neu()
     {
         if (await db.Banner.CountAsync() < Banner.MaxAnzahl) return View("Bearbeiten", new CareBannerForm());
-        Fehler($"Mehr als {Banner.MaxAnzahl} Banner sind nicht möglich. Bitte zuerst eines löschen.");
+        Fehler(TF("Mehr als {0} Banner sind nicht möglich. Bitte zuerst eines löschen.", Banner.MaxAnzahl));
         return LocalRedirect("/care/banner");
     }
 
@@ -57,30 +58,30 @@ public class CareBannerController(PcDbContext db, IDateiSpeicher speicher, ILogg
     {
         if (!ModelState.IsValid) return BadRequest(ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage);
         string titel = Zeilen(f.TitelDe), titelEn = Zeilen(f.TitelEn);
-        if (titel.Count(c => c == '\n') > 1 || titelEn.Count(c => c == '\n') > 1) return BadRequest("Der Titel darf höchstens zwei Zeilen haben.");
+        if (titel.Count(c => c == '\n') > 1 || titelEn.Count(c => c == '\n') > 1) return BadRequest(T("Der Titel darf höchstens zwei Zeilen haben."));
         var ziel = Leer(f.KnopfZiel);
-        if (ziel is not null && Ziele.All(z => z.Pfad != ziel)) return BadRequest("Bitte ein Ziel für den Knopf aus der Liste wählen.");
-        if (ziel is not null && Leer(f.KnopfDe) is null) return BadRequest("Bitte den zweiten Knopf beschriften oder kein Ziel wählen.");
+        if (ziel is not null && Ziele.All(z => z.Pfad != ziel)) return BadRequest(T("Bitte ein Ziel für den Knopf aus der Liste wählen."));
+        if (ziel is not null && Leer(f.KnopfDe) is null) return BadRequest(T("Bitte den zweiten Knopf beschriften oder kein Ziel wählen."));
 
         var b = f.Id == 0 ? new Banner() : await db.Banner.FirstOrDefaultAsync(x => x.Id == f.Id, ct);
         if (b is null) return NotFound();
         if (f.Id == 0)
         {
-            if (await db.Banner.CountAsync(ct) >= Banner.MaxAnzahl) return BadRequest($"Mehr als {Banner.MaxAnzahl} Banner sind nicht möglich.");
+            if (await db.Banner.CountAsync(ct) >= Banner.MaxAnzahl) return BadRequest(TF("Mehr als {0} Banner sind nicht möglich.", Banner.MaxAnzahl));
             b.Reihenfolge = (await db.Banner.MaxAsync(x => (int?)x.Reihenfolge, ct) ?? 0) + 1;
             db.Banner.Add(b);
         }
 
         IFormFile?[] dateien = [bild800, bild1280, bild2000];
         var neuesBild = dateien.Any(d => d is not null);
-        if (f.Aktiv && !neuesBild && !b.HatBild) return BadRequest("Bitte zuerst ein Foto hochladen, dann kann das Banner auf die Website.");
-        if (!f.Aktiv && b.Aktiv && !await db.Banner.AnyAsync(x => x.Aktiv && x.Id != b.Id, ct)) return BadRequest("Mindestens ein Banner muss sichtbar bleiben.");
+        if (f.Aktiv && !neuesBild && !b.HatBild) return BadRequest(T("Bitte zuerst ein Foto hochladen, dann kann das Banner auf die Website."));
+        if (!f.Aktiv && b.Aktiv && !await db.Banner.AnyAsync(x => x.Aktiv && x.Id != b.Id, ct)) return BadRequest(T("Mindestens ein Banner muss sichtbar bleiben."));
 
         var alt = b.BildId;
         if (neuesBild)
         {
-            foreach (var d in dateien) if (!await IstJpegAsync(d, ct)) return BadRequest("Das Foto konnte nicht gelesen werden. Bitte ein anderes Bild wählen.");
-            if (breite is < 1280 or > 2000) return BadRequest("Das Foto ist zu klein. Es muss mindestens 1280 Pixel breit sein.");
+            foreach (var d in dateien) if (!await IstJpegAsync(d, ct)) return BadRequest(T("Das Foto konnte nicht gelesen werden. Bitte ein anderes Bild wählen."));
+            if (breite is < 1280 or > 2000) return BadRequest(T("Das Foto ist zu klein. Es muss mindestens 1280 Pixel breit sein."));
             var id = Guid.NewGuid();
             try { for (var i = 0; i < dateien.Length; i++) { await using var s = dateien[i]!.OpenReadStream(); await speicher.SpeichernAsync(s, Banner.BildPfad(id, Banner.Groessen[i]), "image/jpeg", ct); } }
             catch { await BildLoeschenAsync(id); throw; }

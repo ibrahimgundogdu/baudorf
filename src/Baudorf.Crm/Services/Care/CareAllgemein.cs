@@ -41,10 +41,11 @@ public static class Ortszeit
 
 public static partial class CareFmt
 {
-    public static string Tag(DateTime lokal) => lokal.ToString("dddd, d. MMMM", Fmt.De);
-    public static string TagJahr(DateTime lokal) => lokal.ToString("dddd, d. MMMM yyyy", Fmt.De);
-    public static string Kurz(DateTime lokal) => lokal.ToString("d. MMM yyyy", Fmt.De);
+    public static string Tag(DateTime lokal) => lokal.ToString(Sprache.IstEn ? "dddd, d MMMM" : "dddd, d. MMMM", Sprache.Kultur);
+    public static string TagJahr(DateTime lokal) => lokal.ToString(Sprache.IstEn ? "dddd, d MMMM yyyy" : "dddd, d. MMMM yyyy", Sprache.Kultur);
+    public static string Kurz(DateTime lokal) => lokal.ToString(Sprache.IstEn ? "d MMM yyyy" : "d. MMM yyyy", Sprache.Kultur);
     public static string Uhr(DateTime lokal) => lokal.ToString("HH:mm", Fmt.De);
+    public static string UhrText(DateTime lokal) => Sprache.TF("{0} Uhr", Uhr(lokal));
     public static string Betrag(decimal b) => b.ToString("#,##0.00", Fmt.De) + " €";
     public static string Stand(decimal v) => v.ToString("#,##0.##", Fmt.De);
     public static string Differenz(decimal v) => (v < 0 ? "-" : "+") + Stand(Math.Abs(v));

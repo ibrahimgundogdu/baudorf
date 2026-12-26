@@ -1,57 +1,57 @@
 @model DealForm
 @{
     var neu = Model.Id == 0;
-    ViewData["Title"] = neu ? "Neuer Deal" : "Deal bearbeiten";
+    ViewData["Title"] = T(neu ? "Neuer Deal" : "Deal bearbeiten");
     ViewData["Nav"] = "deals";
     var action = neu ? "/deals/neu" : $"/deals/{Model.Id}";
 }
-<nav class="crumbs"><a href="/deals">Deals</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
+<nav class="crumbs"><a href="/deals">@T("Deals")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
 <header class="page-head"><h1 class="title">@ViewData["Title"]</h1></header>
 
 <form method="post" asp-antiforgery="true" action="@action" class="form form-narrow">
   <input type="hidden" asp-for="ReturnUrl" />
   @if (!ViewData.ModelState.IsValid)
   {
-    <div class="alert alert-err"><svg class="i"><use href="#i-alert" /></svg><span>Bitte die markierten Felder prüfen.</span></div>
+    <div class="alert alert-err"><svg class="i"><use href="#i-alert" /></svg><span>@T("Bitte die markierten Felder prüfen.")</span></div>
   }
   <section class="card form-sec">
     <div class="field">
-      <span>Kontakt</span>
+      <span>@T("Kontakt")</span>
       <div class="picker" data-picker="/suche/kontakte">
-        <input class="input" type="text" name="KontaktName" value="@Model.KontaktName" placeholder="Kontakt suchen …" autocomplete="off" data-picker-text />
+        <input class="input" type="text" name="KontaktName" value="@Model.KontaktName" placeholder="@T("Kontakt suchen …")" autocomplete="off" data-picker-text />
         <input type="hidden" name="KontaktId" value="@Model.KontaktId" data-picker-id />
         <div class="picker-list" data-picker-list hidden></div>
       </div>
       <span asp-validation-for="KontaktId" class="err"></span>
     </div>
-    <label class="field"><span>Objekt</span>
-      <select class="input" asp-for="ObjektId"><option value="">Ohne Objekt</option>
+    <label class="field"><span>@T("Objekt")</span>
+      <select class="input" asp-for="ObjektId"><option value="">@T("Ohne Objekt")</option>
         @foreach (var (id, name) in Model.Objekte) { <option value="@id" selected="@(id == Model.ObjektId)">@name</option> }
       </select>
     </label>
     <div class="fgrid">
-      <label class="field"><span>Phase</span>
+      <label class="field"><span>@T("Phase")</span>
         <select class="input" asp-for="DealphaseId">
-          @foreach (var p in Model.Phasen) { <option value="@p.Id" selected="@(p.Id == Model.DealphaseId)">@p.Name</option> }
+          @foreach (var p in Model.Phasen) { <option value="@p.Id" selected="@(p.Id == Model.DealphaseId)">@T(p.Name)</option> }
         </select>
       </label>
-      <label class="field"><span>Angebotspreis (€)</span><input class="input" asp-for="Angebotspreis" inputmode="decimal" /></label>
-      <label class="field"><span>Zuständig</span><input class="input" asp-for="Zustaendig" /></label>
-      <label class="field"><span>Absagegrund (bei „Verloren“)</span>
+      <label class="field"><span>@T("Angebotspreis (€)")</span><input class="input" asp-for="Angebotspreis" inputmode="decimal" /></label>
+      <label class="field"><span>@T("Zuständig")</span><input class="input" asp-for="Zustaendig" /></label>
+      <label class="field"><span>@T("Absagegrund (bei „Verloren“)")</span>
         <select class="input" asp-for="AbsagegrundId"><option value="">–</option>
-          @foreach (var a in Model.Absagegruende) { <option value="@a.Id" selected="@(a.Id == Model.AbsagegrundId)">@a.Name</option> }
+          @foreach (var a in Model.Absagegruende) { <option value="@a.Id" selected="@(a.Id == Model.AbsagegrundId)">@T(a.Name)</option> }
         </select>
       </label>
     </div>
-    <label class="field"><span>Notiz</span><textarea class="input" asp-for="Notiz" rows="3"></textarea></label>
+    <label class="field"><span>@T("Notiz")</span><textarea class="input" asp-for="Notiz" rows="3"></textarea></label>
   </section>
   <div class="form-actions">
     @if (!neu && User.IsInRole(CrmRollen.Admin))
     {
-      <button class="btn btn-ghost danger" type="submit" formaction="/deals/@Model.Id/loeschen" data-confirm="Deal endgültig löschen?"><svg class="i"><use href="#i-trash" /></svg>Löschen</button>
+      <button class="btn btn-ghost danger" type="submit" formaction="/deals/@Model.Id/loeschen" data-confirm="@T("Deal endgültig löschen?")"><svg class="i"><use href="#i-trash" /></svg>@T("Löschen")</button>
     }
     <span class="grow"></span>
-    <a class="btn btn-ghost" href="@(Model.ReturnUrl ?? "/deals")">Abbrechen</a>
-    <button class="btn btn-primary" type="submit">@(neu ? "Anlegen" : "Speichern")</button>
+    <a class="btn btn-ghost" href="@(Model.ReturnUrl ?? "/deals")">@T("Abbrechen")</a>
+    <button class="btn btn-primary" type="submit">@(T(neu ? "Anlegen" : "Speichern"))</button>
   </div>
 </form>

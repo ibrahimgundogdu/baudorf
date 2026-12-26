@@ -1,15 +1,15 @@
 @model List<CareObjektZeile>
 @{
-    ViewData["Title"] = "Objekte";
+    ViewData["Title"] = T("Objekte");
     ViewData["Nav"] = "care-objekte";
 }
 <header class="page-head">
-  <h1 class="title">Objekte</h1>
-  <a class="btn btn-primary" href="/care/objekte/neu"><svg class="i"><use href="#i-plus" /></svg>Neues Objekt</a>
+  <h1 class="title">@T("Objekte")</h1>
+  <a class="btn btn-primary" href="/care/objekte/neu"><svg class="i"><use href="#i-plus" /></svg>@T("Neues Objekt")</a>
 </header>
 @if (Model.Count == 0)
 {
-  <div class="card empty empty-lg"><svg class="i"><use href="#i-building" /></svg><p>Noch kein Objekt angelegt.</p></div>
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-building" /></svg><p>@T("Noch kein Objekt angelegt.")</p></div>
 }
 else
 {
@@ -19,10 +19,10 @@ else
       <a class="mrow" href="/care/objekte/@o.Id">
         @if (o.Bild is not null) { <img class="mini-bild" src="@o.Bild" alt="" loading="lazy" /> } else { <span class="mini-bild ph-4"></span> }
         <span class="row-main"><span class="row-title">@o.Name</span><span class="row-sub">@o.Adresse, @o.Ort</span></span>
-        <span class="row-sub hide-sm">@(o.LetzterBericht is DateTime l ? "Letzter Bericht " + CareFmt.Kurz(l) : "Noch kein Bericht")</span>
-        @if (!o.Aktiv) { <span class="tag tag-gray">Inaktiv</span> }
+        <span class="row-sub hide-sm">@(o.LetzterBericht is DateTime l ? TF("Letzter Bericht {0}", CareFmt.Kurz(l)) : T("Noch kein Bericht"))</span>
+        @if (!o.Aktiv) { <span class="tag tag-gray">@T("Inaktiv")</span> }
         else if (o.NaechsterBesuch is DateTime n) { <span class="tag tag-blue">@CareFmt.Kurz(n)</span> }
-        else { <span class="tag tag-gray">kein Besuch geplant</span> }
+        else { <span class="tag tag-gray">@T("kein Besuch geplant")</span> }
       </a>
     }
   </div>

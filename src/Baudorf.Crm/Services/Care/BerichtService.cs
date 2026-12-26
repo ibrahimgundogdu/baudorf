@@ -7,11 +7,12 @@ using Baudorf.Shared.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using static Baudorf.Crm.Services.Sprache;
 
 namespace Baudorf.Crm.Services.Care;
 
 /// <summary>Eingabe passt nicht (Text geht direkt an die Bedienung).</summary>
-public sealed class CareEingabeException(string text) : Exception(text);
+public sealed class CareEingabeException(string text) : Exception(Sprache.T(text));
 
 /// <summary>Entwurf eines Kontrollberichts: anlegen, abschnittsweise speichern, prüfen, veröffentlichen.</summary>
 public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEmailService mail,
@@ -142,16 +143,16 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
     private static CareVorschauVm Vorschau(Bericht b, List<Hinweis> hinweise)
     {
         List<string> fehlt = [], offen = [];
-        if (string.IsNullOrWhiteSpace(b.Zusammenfassung)) fehlt.Add("Zusammenfassung fehlt");
-        if (b.PruefPunkte.All(p => !p.Geprueft)) fehlt.Add("Noch kein Prüfpunkt geprüft");
-        if (b.Ende <= b.Beginn && Ortszeit.Lokal(b.Beginn).Date != Zeit.Jetzt.Date) fehlt.Add("Ende des Besuchs fehlt");
+        if (string.IsNullOrWhiteSpace(b.Zusammenfassung)) fehlt.Add(T("Zusammenfassung fehlt"));
+        if (b.PruefPunkte.All(p => !p.Geprueft)) fehlt.Add(T("Noch kein Prüfpunkt geprüft"));
+        if (b.Ende <= b.Beginn && Ortszeit.Lokal(b.Beginn).Date != Zeit.Jetzt.Date) fehlt.Add(T("Ende des Besuchs fehlt"));
         var ungeprueft = b.PruefPunkte.Count(p => !p.Geprueft);
         if (ungeprueft > 0 && ungeprueft < b.PruefPunkte.Count)
-            offen.Add(ungeprueft == 1 ? "1 Prüfpunkt ist offen und erscheint nicht im Bericht" : $"{ungeprueft} Prüfpunkte sind offen und erscheinen nicht im Bericht");
-        if (b.Fotos.Count == 0) offen.Add("Keine Fotos");
-        if (b.Zaehlerstaende.Count == 0) offen.Add("Keine Zählerstände");
+            offen.Add(ungeprueft == 1 ? T("1 Prüfpunkt ist offen und erscheint nicht im Bericht") : TF("{0} Prüfpunkte sind offen und erscheinen nicht im Bericht", ungeprueft));
+        if (b.Fotos.Count == 0) offen.Add(T("Keine Fotos"));
+        if (b.Zaehlerstaende.Count == 0) offen.Add(T("Keine Zählerstände"));
         var aufgaben = b.Aufgaben.Count(a => !a.Erledigt);
-        if (aufgaben > 0) offen.Add(aufgaben == 1 ? "1 Aufgabe ist nicht abgehakt" : $"{aufgaben} Aufgaben sind nicht abgehakt");
+        if (aufgaben > 0) offen.Add(aufgaben == 1 ? T("1 Aufgabe ist nicht abgehakt") : TF("{0} Aufgaben sind nicht abgehakt", aufgaben));
         return new CareVorschauVm
         {
             Bericht = b, ObjektName = Name(b.Objekt), Beginn = Ortszeit.Lokal(b.Beginn), Ende = EndeLokal(b),
@@ -251,7 +252,7 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
         else
         {
             var v = CareFmt.Zahl(wert) ?? -1;
-            if (v is < 0 or >= 1_000_000_000) throw new CareEingabeException($"{art}: Das ist kein gültiger Zählerstand.");
+            if (v is < 0 or >= 1_000_000_000) throw new CareEingabeException(TF("{0}: Das ist kein gültiger Zählerstand.", T(art)));
             if (stand is null) db.Zaehlerstaende.Add(stand = new Zaehlerstand { BerichtId = id, Art = art, Einheit = z.Einheit });
             stand.Wert = Math.Round(v, 2);
             stand.Veraenderung = z.Zuletzt is decimal alt ? stand.Wert - alt : null;

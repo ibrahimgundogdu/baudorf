@@ -5,6 +5,7 @@ using Baudorf.PropertyCare.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using static Baudorf.Crm.Services.Sprache;
 
 namespace Baudorf.Crm.Controllers;
 
@@ -114,7 +115,7 @@ public class CareBerichteController(PcDbContext db, BerichtService berichte) : C
         {
             var (ok, fehler) = await berichte.VeroeffentlichenAsync(id, empfaenger ?? [], ct);
             TempData["Benachrichtigt"] = string.Join(", ", ok);
-            if (fehler.Count > 0) Fehler($"Der Bericht ist veröffentlicht, aber die E-Mail an {string.Join(", ", fehler)} konnte nicht gesendet werden.");
+            if (fehler.Count > 0) Fehler(TF("Der Bericht ist veröffentlicht, aber die E-Mail an {0} konnte nicht gesendet werden.", string.Join(", ", fehler)));
             return LocalRedirect($"/care/berichte/{id}/fertig?neu=true");
         }
         catch (CareEingabeException e)

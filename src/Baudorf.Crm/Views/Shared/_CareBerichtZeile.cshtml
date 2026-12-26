@@ -2,6 +2,6 @@
 @model CareBerichtZeile
 <a class="mrow" href="/care/berichte/@Model.Id">
   @if (Model.FotoId is int f) { <img class="mini-bild" src="/care/foto/@f" alt="" loading="lazy" /> } else { <span class="mini-bild ph-4"></span> }
-  <span class="row-main"><span class="row-title">Bericht Nr. @Model.Nummer</span><span class="row-sub">@Model.Objekt, @Model.Ort · @CareFmt.Kurz(Ortszeit.Lokal(Model.Beginn))</span></span>
+  <span class="row-main"><span class="row-title">@TF("Bericht Nr. {0}", Model.Nummer)</span><span class="row-sub">@Model.Objekt, @Model.Ort · @CareFmt.Kurz(Ortszeit.Lokal(Model.Beginn))</span></span>
   <partial name="_CareBerichtStatus" model="Model.Veroeffentlicht" />
 </a>

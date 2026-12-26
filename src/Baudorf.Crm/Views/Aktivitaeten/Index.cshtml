@@ -1,20 +1,20 @@
 @model AufgabenVm
 @{
-    ViewData["Title"] = "Aufgaben";
+    ViewData["Title"] = T("Aufgaben");
     ViewData["Nav"] = "aufgaben";
 }
 <header class="page-head">
   <div class="title-row">
     <span class="rec rec-violet rec-lg"><svg class="i"><use href="#i-check-square" /></svg></span>
-    <h1 class="title">Aufgaben</h1>
+    <h1 class="title">@T("Aufgaben")</h1>
   </div>
 </header>
 
 <div class="viewbar">
   <div class="segmented">
-    <a class="seg @(Model.Filter == "meine" ? "active" : "")" href="/aufgaben">Meine <span class="seg-n">@Model.Meine</span></a>
-    <a class="seg @(Model.Filter == "alle" ? "active" : "")" href="/aufgaben?filter=alle">Alle offenen <span class="seg-n">@Model.Alle</span></a>
-    <a class="seg @(Model.Filter == "erledigt" ? "active" : "")" href="/aufgaben?filter=erledigt">Erledigt</a>
+    <a class="seg @(Model.Filter == "meine" ? "active" : "")" href="/aufgaben">@T("Meine") <span class="seg-n">@Model.Meine</span></a>
+    <a class="seg @(Model.Filter == "alle" ? "active" : "")" href="/aufgaben?filter=alle">@T("Alle offenen") <span class="seg-n">@Model.Alle</span></a>
+    <a class="seg @(Model.Filter == "erledigt" ? "active" : "")" href="/aufgaben?filter=erledigt">@T("Erledigt")</a>
   </div>
 </div>
 
@@ -22,36 +22,36 @@
   <div class="stack">
     @if (Model.Gruppen.Count == 0)
     {
-      <div class="card empty empty-lg"><svg class="i"><use href="#i-check" /></svg><p>Keine Aufgaben.</p></div>
+      <div class="card empty empty-lg"><svg class="i"><use href="#i-check" /></svg><p>@T("Keine Aufgaben.")</p></div>
     }
     @foreach (var (gruppe, aufgaben) in Model.Gruppen)
     {
       <section class="card">
-        <div class="card-head"><h2 class="@(gruppe == "Überfällig" ? "warn" : "")">@gruppe</h2><span class="muted">@aufgaben.Count</span></div>
+        <div class="card-head"><h2 class="@(gruppe == "Überfällig" ? "warn" : "")">@T(gruppe)</h2><span class="muted">@aufgaben.Count</span></div>
         <div class="tasks">@foreach (var a in aufgaben) { <partial name="_Aufgabe" model="a" /> }</div>
       </section>
     }
   </div>
   <aside class="stack">
     <section class="card">
-      <div class="card-head"><h2>Neue Aufgabe</h2></div>
+      <div class="card-head"><h2>@T("Neue Aufgabe")</h2></div>
       <form method="post" asp-antiforgery="true" action="/aktivitaeten/neu" class="stack-sm">
         <input type="hidden" name="typ" value="Aufgabe" />
         <input type="hidden" name="returnUrl" value="/aufgaben?filter=@Model.Filter" />
-        <input class="input" name="titel" placeholder="Was ist zu tun?" required maxlength="300" />
+        <input class="input" name="titel" placeholder="@T("Was ist zu tun?")" required maxlength="300" />
         <div class="picker" data-picker="/suche/kontakte">
-          <input class="input" type="text" placeholder="Kontakt (optional)" autocomplete="off" data-picker-text />
+          <input class="input" type="text" placeholder="@T("Kontakt (optional)")" autocomplete="off" data-picker-text />
           <input type="hidden" name="kontaktId" data-picker-id />
           <div class="picker-list" data-picker-list hidden></div>
         </div>
         <div class="row-2">
-          <input class="input" type="date" name="faelligAm" aria-label="Fällig am" />
-          <select class="input" name="kategorieId" aria-label="Kategorie"><option value="">Kategorie</option>
-            @foreach (var k in Model.Kategorien) { <option value="@k.Id">@k.Name</option> }
+          <input class="input" type="date" name="faelligAm" aria-label="@T("Fällig am")" />
+          <select class="input" name="kategorieId" aria-label="@T("Kategorie")"><option value="">@T("Kategorie")</option>
+            @foreach (var k in Model.Kategorien) { <option value="@k.Id">@T(k.Name)</option> }
           </select>
         </div>
-        <input class="input" name="zustaendig" placeholder="Zuständig (leer = ich)" />
-        <button class="btn btn-primary" type="submit">Aufgabe anlegen</button>
+        <input class="input" name="zustaendig" placeholder="@T("Zuständig (leer = ich)")" />
+        <button class="btn btn-primary" type="submit">@T("Aufgabe anlegen")</button>
       </form>
     </section>
   </aside>

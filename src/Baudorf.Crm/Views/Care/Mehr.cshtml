@@ -1,20 +1,21 @@
 @{
-    ViewData["Title"] = "Mehr";
+    ViewData["Title"] = T("Mehr");
     ViewData["Nav"] = "care-mehr";
     var name = User.Anzeigename();
 }
-<header class="page-head"><h1 class="title">Mehr</h1></header>
+<header class="page-head"><h1 class="title">@T("Mehr")</h1></header>
 <div class="card me-card">
   <span class="av av-40 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span>
   <div><div class="row-title">@name</div><div class="row-sub">@User.RolleText()</div></div>
 </div>
+<div class="card sprache-karte"><span>@T("Sprache")</span><partial name="_Sprache" /></div>
 <nav class="card list-nav">
-  <a href="/care/banner"><svg class="i"><use href="#i-image" /></svg>Banner der Website<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
-  <a href="/"><svg class="i"><use href="#i-grid" /></svg>Zu Baudorf CRM wechseln<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
-  <a href="@ViewData["ZugaengeUrl"]" target="_blank" rel="noopener"><svg class="i"><use href="#i-users" /></svg>Kundenzugänge<svg class="i chev"><use href="#i-external" /></svg></a>
-  <a href="/konto"><svg class="i"><use href="#i-key" /></svg>Baudorf-ID-Konto<svg class="i chev"><use href="#i-external" /></svg></a>
+  <a href="/care/banner"><svg class="i"><use href="#i-image" /></svg>@T("Banner der Website")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+  <a href="/"><svg class="i"><use href="#i-grid" /></svg>@T("Zu Baudorf CRM wechseln")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+  <a href="@ViewData["ZugaengeUrl"]" target="_blank" rel="noopener"><svg class="i"><use href="#i-users" /></svg>@T("Kundenzugänge")<svg class="i chev"><use href="#i-external" /></svg></a>
+  <a href="/konto"><svg class="i"><use href="#i-key" /></svg>@T("Baudorf-ID-Konto")<svg class="i chev"><use href="#i-external" /></svg></a>
 </nav>
 <form method="post" asp-antiforgery="true" action="/konto/abmelden">
-  <button class="btn btn-secondary btn-block" type="submit"><svg class="i"><use href="#i-logout" /></svg>Abmelden</button>
+  <button class="btn btn-secondary btn-block" type="submit"><svg class="i"><use href="#i-logout" /></svg>@T("Abmelden")</button>
 </form>
 @section Skripte { <partial name="_CareSkripte" /> }

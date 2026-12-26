@@ -1,0 +1,3 @@
+<div class="sprache" role="group" aria-label="@T("Sprache")">
+  <a class="@(IstEn ? "" : "on")" href="@Sprache.Umschalten(Context.Request, "de")" hreflang="de" lang="de" title="Deutsch" aria-current="@(IstEn ? "false" : "true")">DE</a><a class="@(IstEn ? "on" : "")" href="@Sprache.Umschalten(Context.Request, "en")" hreflang="en" lang="en" title="English" aria-current="@(IstEn ? "true" : "false")">EN</a>
+</div>

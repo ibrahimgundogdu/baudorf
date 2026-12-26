@@ -1,4 +1,3 @@
-using System.Globalization;
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.Care;
@@ -11,7 +10,6 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 
@@ -95,6 +93,7 @@ builder.Services.AddAuthentication(o =>
                 ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 ctx.HandleResponse();
             }
+            ctx.ProtocolMessage.UiLocales = Sprache.Code; // Anmeldeseite in derselben Sprache
             return Task.CompletedTask;
         };
         o.Events.OnTokenValidated = ctx =>
@@ -127,7 +126,8 @@ builder.Services.AddAuthorization(o =>
 });
 
 builder.Services.AddControllersWithViews(o => o.Filters.Add(new AuthorizeFilter(CrmRollen.PolicyZugang)))
-    .AddViewOptions(o => o.HtmlHelperOptions.ClientValidationEnabled = false);
+    .AddViewOptions(o => o.HtmlHelperOptions.ClientValidationEnabled = false)
+    .AddDataAnnotationsLocalization(o => o.DataAnnotationLocalizerProvider = (_, _) => new SpracheLocalizer());
 builder.Services.AddAntiforgery(o =>
 {
     o.Cookie.Name = "__Host-baudorf-crm-af";
@@ -161,13 +161,7 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseHttpsRedirection();
 
-var de = new CultureInfo("de-DE");
-app.UseRequestLocalization(new RequestLocalizationOptions
-{
-    DefaultRequestCulture = new RequestCulture(de),
-    SupportedCultures = [de],
-    SupportedUICultures = [de]
-});
+app.Use(Sprache.Middleware);
 
 // Sicherheits-Header. Nur der Front-Channel-Logout darf von Baudorf ID eingebettet werden.
 var authOrigin = new Uri(authority).GetLeftPart(UriPartial.Authority);

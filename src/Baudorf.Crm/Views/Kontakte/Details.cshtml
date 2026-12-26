@@ -1,7 +1,7 @@
 @model KontaktVm
 @{
     var k = Model.Kontakt;
-    var name = k.Anzeigename ?? "Ohne Namen";
+    var name = k.Anzeigename ?? T("Ohne Namen");
     ViewData["Title"] = name;
     ViewData["Nav"] = "kontakte";
     var bearbeiten = User.KannBearbeiten();
@@ -13,7 +13,7 @@
 }
 <div class="record">
   <div class="record-main">
-    <nav class="crumbs"><a href="/kontakte">Kontakte</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@name</span></nav>
+    <nav class="crumbs"><a href="/kontakte">@T("Kontakte")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@name</span></nav>
 
     <header class="record-head">
       @if (k.IstFirma) { <span class="av av-56 av-sq">@Fmt.Initialen(name)</span> }
@@ -21,18 +21,18 @@
       <div class="record-title">
         <h1 class="title">@name</h1>
         <div class="record-sub">
-          @if (k.IstFirma) { <span>Unternehmen</span> }
+          @if (k.IstFirma) { <span>@T("Unternehmen")</span> }
           else
           {
             if (k.Position is not null) { <span>@k.Position</span> }
-            if (k.Firma is not null) { <span>bei <a href="/kontakte/@k.FirmaId">@k.Firma.Firmenname</a></span> }
+            if (k.Firma is not null) { <span>@T("bei") <a href="/kontakte/@k.FirmaId">@k.Firma.Firmenname</a></span> }
           }
           @if (adresse?.Ort is not null) { <span class="sep">·</span><span><svg class="i i-12"><use href="#i-pin" /></svg>@adresse.Ort</span> }
         </div>
         <div class="tags">
-          @foreach (var r in k.Rollen.OrderBy(r => r.Rolle.Sortierung)) { <span class="tag tag-gray">@r.Rolle.Name</span> }
-          @if (k.Werbeeinwilligung) { <span class="tag tag-green tag-dot">Werbeeinwilligung</span> }
-          @if (k.Gesperrt) { <span class="tag tag-red">Gesperrt</span> }
+          @foreach (var r in k.Rollen.OrderBy(r => r.Rolle.Sortierung)) { <span class="tag tag-gray">@T(r.Rolle.Name)</span> }
+          @if (k.Werbeeinwilligung) { <span class="tag tag-green tag-dot">@T("Werbeeinwilligung")</span> }
+          @if (k.Gesperrt) { <span class="tag tag-red">@T("Gesperrt")</span> }
         </div>
       </div>
     </header>
@@ -43,24 +43,24 @@
     }
 
     <div class="quick">
-      @if (Model.Telefon is not null) { <a class="qa" href="tel:@Model.Telefon"><svg class="i"><use href="#i-phone" /></svg><span>Anrufen</span></a> }
+      @if (Model.Telefon is not null) { <a class="qa" href="tel:@Model.Telefon"><svg class="i"><use href="#i-phone" /></svg><span>@T("Anrufen")</span></a> }
       @if (Model.WhatsApp is not null) { <a class="qa" href="https://wa.me/@Model.WhatsApp" target="_blank" rel="noopener"><svg class="i"><use href="#i-whatsapp" /></svg><span>WhatsApp</span></a> }
-      @if (Model.Email is not null) { <a class="qa" href="mailto:@Model.Email"><svg class="i"><use href="#i-mail" /></svg><span>E-Mail</span></a> }
-      <a class="qa" href="#erfassen" data-focus-composer><svg class="i"><use href="#i-note" /></svg><span>Notiz</span></a>
+      @if (Model.Email is not null) { <a class="qa" href="mailto:@Model.Email"><svg class="i"><use href="#i-mail" /></svg><span>@T("E-Mail")</span></a> }
+      <a class="qa" href="#erfassen" data-focus-composer><svg class="i"><use href="#i-note" /></svg><span>@T("Notiz")</span></a>
       @if (bearbeiten)
       {
-        <a class="qa" href="/deals/neu?kontaktId=@k.Id&returnUrl=@Uri.EscapeDataString(self)"><svg class="i"><use href="#i-kanban" /></svg><span>Deal</span></a>
-        <a class="qa" href="/kontakte/@k.Id/bearbeiten"><svg class="i"><use href="#i-edit" /></svg><span>Bearbeiten</span></a>
+        <a class="qa" href="/deals/neu?kontaktId=@k.Id&returnUrl=@Uri.EscapeDataString(self)"><svg class="i"><use href="#i-kanban" /></svg><span>@T("Deal")</span></a>
+        <a class="qa" href="/kontakte/@k.Id/bearbeiten"><svg class="i"><use href="#i-edit" /></svg><span>@T("Bearbeiten")</span></a>
       }
     </div>
 
-    <nav class="tabs" aria-label="Bereiche">
-      <a class="@Tab("aktivitaet")" href="@self">Aktivität</a>
-      <a class="@Tab("aufgaben")" href="@self?tab=aufgaben">Aufgaben <span class="tab-n">@Model.OffeneAufgaben.Count</span></a>
-      <a class="@Tab("deals")" href="@self?tab=deals">Deals <span class="tab-n">@k.Deals.Count</span></a>
-      <a class="@Tab("suchprofile")" href="@self?tab=suchprofile">Suchprofile <span class="tab-n">@aktiveProfile.Count</span></a>
-      <a class="@Tab("matching")" href="@self?tab=matching">Matching <span class="tab-n">@Model.Matches.Count</span></a>
-      @if (k.IstFirma) { <a class="@Tab("mitarbeiter")" href="@self?tab=mitarbeiter">Mitarbeiter <span class="tab-n">@k.Mitarbeiter.Count</span></a> }
+    <nav class="tabs" aria-label="@T("Bereiche")">
+      <a class="@Tab("aktivitaet")" href="@self">@T("Aktivität")</a>
+      <a class="@Tab("aufgaben")" href="@self?tab=aufgaben">@T("Aufgaben") <span class="tab-n">@Model.OffeneAufgaben.Count</span></a>
+      <a class="@Tab("deals")" href="@self?tab=deals">@T("Deals") <span class="tab-n">@k.Deals.Count</span></a>
+      <a class="@Tab("suchprofile")" href="@self?tab=suchprofile">@T("Suchprofile") <span class="tab-n">@aktiveProfile.Count</span></a>
+      <a class="@Tab("matching")" href="@self?tab=matching">@T("Matching") <span class="tab-n">@Model.Matches.Count</span></a>
+      @if (k.IstFirma) { <a class="@Tab("mitarbeiter")" href="@self?tab=mitarbeiter">@T("Mitarbeiter") <span class="tab-n">@k.Mitarbeiter.Count</span></a> }
     </nav>
 
     <div class="tab-body">
@@ -70,7 +70,7 @@
           <partial name="_Erfassen" model="((int?)k.Id, (int?)null, (int?)null, Model.Kategorien)" />
           @if (Model.OffeneAufgaben.Count == 0)
           {
-            <div class="empty"><svg class="i"><use href="#i-check" /></svg><p>Keine offenen Aufgaben.</p></div>
+            <div class="empty"><svg class="i"><use href="#i-check" /></svg><p>@T("Keine offenen Aufgaben.")</p></div>
           }
           else
           {
@@ -82,8 +82,8 @@
         case "deals":
           @if (k.Deals.Count == 0)
           {
-            <div class="empty"><svg class="i"><use href="#i-kanban" /></svg><p>Noch keine Deals.</p>
-              @if (bearbeiten) { <a class="btn btn-secondary btn-sm" href="/deals/neu?kontaktId=@k.Id&returnUrl=@Uri.EscapeDataString(self + "?tab=deals")"><svg class="i"><use href="#i-plus" /></svg>Deal anlegen</a> }
+            <div class="empty"><svg class="i"><use href="#i-kanban" /></svg><p>@T("Noch keine Deals.")</p>
+              @if (bearbeiten) { <a class="btn btn-secondary btn-sm" href="/deals/neu?kontaktId=@k.Id&returnUrl=@Uri.EscapeDataString(self + "?tab=deals")"><svg class="i"><use href="#i-plus" /></svg>@T("Deal anlegen")</a> }
             </div>
           }
           else
@@ -93,8 +93,8 @@
               {
                 <a class="row-link" href="@(bearbeiten ? $"/deals/{d.Id}?returnUrl={Uri.EscapeDataString(self + "?tab=deals")}" : "/deals")">
                   <span class="rec rec-green"><svg class="i"><use href="#i-kanban" /></svg></span>
-                  <span class="row-main"><span class="row-title">@(d.Objekt?.Anzeigename ?? "Ohne Objekt")</span><span class="row-sub">@Fmt.Datum(d.ErstelltAm) · @(d.Zustaendig ?? "")</span></span>
-                  <span class="tag tag-@Fmt.PhaseTon(d.Phase) tag-dot">@d.Phase.Name</span>
+                  <span class="row-main"><span class="row-title">@(d.Objekt?.Anzeigename ?? T("Ohne Objekt"))</span><span class="row-sub">@Fmt.Datum(d.ErstelltAm) · @(d.Zustaendig ?? "")</span></span>
+                  <span class="tag tag-@Fmt.PhaseTon(d.Phase) tag-dot">@T(d.Phase.Name)</span>
                   <span class="row-num">@Fmt.EuroKurz(d.Angebotspreis ?? d.Objekt?.Kaufpreis)</span>
                 </a>
               }
@@ -105,20 +105,20 @@
         case "suchprofile":
           @if (aktiveProfile.Count == 0)
           {
-            <div class="empty"><svg class="i"><use href="#i-search" /></svg><p>Kein aktives Suchprofil.</p></div>
+            <div class="empty"><svg class="i"><use href="#i-search" /></svg><p>@T("Kein aktives Suchprofil.")</p></div>
           }
           @foreach (var s in aktiveProfile)
           {
             <div class="card profile">
-              <div class="card-head"><h3>@(s.Bezeichnung ?? "Suchprofil")</h3>@if (s.Vermarktungsart is not null) { <span class="tag tag-gray">@s.Vermarktungsart</span> }</div>
+              <div class="card-head"><h3>@(s.Bezeichnung ?? T("Suchprofil"))</h3>@if (s.Vermarktungsart is not null) { <span class="tag tag-gray">@T(s.Vermarktungsart)</span> }</div>
               <dl class="kv">
-                @if (s.Orte is not null || s.Regionen is not null) { <dt>Lage</dt><dd>@string.Join(", ", new[] { s.Orte, s.Regionen }.Where(x => x != null))@(s.RadiusKm is not null ? $" · {s.RadiusKm} km" + (s.RadiusOrt is null ? "" : $" um {s.RadiusOrt}") : "")</dd> }
-                @if (s.KaufpreisVon is not null || s.KaufpreisBis is not null) { <dt>Kaufpreis</dt><dd>@Fmt.EuroKurz(s.KaufpreisVon) – @Fmt.EuroKurz(s.KaufpreisBis)</dd> }
-                @if (s.FlaecheVon is not null || s.FlaecheBis is not null) { <dt>Fläche</dt><dd>@Fmt.Qm(s.FlaecheVon) – @Fmt.Qm(s.FlaecheBis)</dd> }
-                @if (s.FaktorVon is not null || s.FaktorBis is not null) { <dt>Faktor</dt><dd>@Fmt.Zahl(s.FaktorVon) – @Fmt.Zahl(s.FaktorBis)</dd> }
-                @if (s.Objektarten.Count > 0) { <dt>Objektart</dt><dd>@string.Join(", ", s.Objektarten.Select(o => o.Objektart.Name))</dd> }
-                @if (s.Merkmale.Count > 0) { <dt>Merkmale</dt><dd><div class="tags">@foreach (var m in s.Merkmale) { <span class="tag tag-violet">@m.Merkmal.Name</span> }</div></dd> }
-                @if (s.Notiz is not null) { <dt>Notiz</dt><dd class="pre">@s.Notiz</dd> }
+                @if (s.Orte is not null || s.Regionen is not null) { <dt>@T("Lage")</dt><dd>@string.Join(", ", new[] { s.Orte, s.Regionen }.Where(x => x != null))@(s.RadiusKm is not null ? $" · {s.RadiusKm} km" + (s.RadiusOrt is null ? "" : TF(" um {0}", s.RadiusOrt)) : "")</dd> }
+                @if (s.KaufpreisVon is not null || s.KaufpreisBis is not null) { <dt>@T("Kaufpreis")</dt><dd>@Fmt.EuroKurz(s.KaufpreisVon) – @Fmt.EuroKurz(s.KaufpreisBis)</dd> }
+                @if (s.FlaecheVon is not null || s.FlaecheBis is not null) { <dt>@T("Fläche")</dt><dd>@Fmt.Qm(s.FlaecheVon) – @Fmt.Qm(s.FlaecheBis)</dd> }
+                @if (s.FaktorVon is not null || s.FaktorBis is not null) { <dt>@T("Faktor")</dt><dd>@Fmt.Zahl(s.FaktorVon) – @Fmt.Zahl(s.FaktorBis)</dd> }
+                @if (s.Objektarten.Count > 0) { <dt>@T("Objektart")</dt><dd>@string.Join(", ", s.Objektarten.Select(o => T(o.Objektart.Name)))</dd> }
+                @if (s.Merkmale.Count > 0) { <dt>@T("Merkmale")</dt><dd><div class="tags">@foreach (var m in s.Merkmale) { <span class="tag tag-violet">@T(m.Merkmal.Name)</span> }</div></dd> }
+                @if (s.Notiz is not null) { <dt>@T("Notiz")</dt><dd class="pre">@s.Notiz</dd> }
               </dl>
             </div>
           }
@@ -127,7 +127,7 @@
         case "matching":
           @if (Model.Matches.Count == 0)
           {
-            <div class="empty"><svg class="i"><use href="#i-match" /></svg><p>Aktuell kein passendes Objekt (ab @MatchingService.MindestScore %).</p></div>
+            <div class="empty"><svg class="i"><use href="#i-match" /></svg><p>@TF("Aktuell kein passendes Objekt (ab {0} %).", MatchingService.MindestScore)</p></div>
           }
           else
           {
@@ -147,7 +147,7 @@
               </a>
             }
           </div>
-          @if (bearbeiten) { <a class="btn btn-secondary btn-sm mt" href="/kontakte/neu?firmaId=@k.Id"><svg class="i"><use href="#i-plus" /></svg>Mitarbeiter anlegen</a> }
+          @if (bearbeiten) { <a class="btn btn-secondary btn-sm mt" href="/kontakte/neu?firmaId=@k.Id"><svg class="i"><use href="#i-plus" /></svg>@T("Mitarbeiter anlegen")</a> }
           break;
 
         default:
@@ -158,52 +158,52 @@
     </div>
   </div>
 
-  <aside class="panel" aria-label="Details">
+  <aside class="panel" aria-label="@T("Details")">
     <section class="panel-sec">
-      <h3 class="panel-h">Kontaktdaten</h3>
+      <h3 class="panel-h">@T("Kontaktdaten")</h3>
       <dl class="fields">
         @foreach (var c in k.Kommunikation.OrderBy(c => Array.IndexOf(Kanaele.Alle, c.Kanal)).ThenByDescending(c => c.IstPrimaer))
         {
           var href = c.Kanal switch { Kanaele.EMail => "mailto:" + c.Wert, Kanaele.Telefon or Kanaele.Mobil => "tel:" + c.Wert, Kanaele.Webseite => (c.Wert.StartsWith("http") ? c.Wert : "https://" + c.Wert), _ => null };
           var icon = c.Kanal switch { Kanaele.EMail => "i-mail", Kanaele.Webseite => "i-globe", _ => "i-phone" };
-          <dt><svg class="i"><use href="#@icon" /></svg>@(c.Bezeichnung ?? c.Kanal)</dt>
+          <dt><svg class="i"><use href="#@icon" /></svg>@T(c.Bezeichnung ?? c.Kanal)</dt>
           <dd>@if (href is not null) { <a href="@href" target="@(c.Kanal == Kanaele.Webseite ? "_blank" : null)" rel="noopener">@c.Wert</a> } else { @c.Wert }</dd>
         }
         @foreach (var a in k.Adressen.OrderByDescending(a => a.IstPrimaer))
         {
-          <dt><svg class="i"><use href="#i-pin" /></svg>@a.Adressart</dt>
+          <dt><svg class="i"><use href="#i-pin" /></svg>@T(a.Adressart)</dt>
           <dd>@a.Strasse@if (a.Strasse is not null) {<br />}@a.Plz @a.Ort@if (a.Land is not null && a.Land != "Deutschland") {<br />@a.Land}</dd>
         }
-        @if (k.Kommunikation.Count == 0 && k.Adressen.Count == 0) { <dd class="muted">Keine Kontaktdaten hinterlegt.</dd> }
+        @if (k.Kommunikation.Count == 0 && k.Adressen.Count == 0) { <dd class="muted">@T("Keine Kontaktdaten hinterlegt.")</dd> }
       </dl>
     </section>
 
     <section class="panel-sec">
-      <h3 class="panel-h">Details</h3>
+      <h3 class="panel-h">@T("Details")</h3>
       <dl class="fields">
-        <dt>Zuständig</dt><dd>@(k.Zustaendig ?? "–")</dd>
-        <dt>Quelle</dt><dd>@(k.Quelle?.Name ?? "–")</dd>
-        <dt>Letzter Kontakt</dt><dd>@Fmt.Datum(k.LetzterKontaktAm)</dd>
-        @if (k.Geburtsdatum is not null) { <dt>Geburtstag</dt><dd>@Fmt.Datum(k.Geburtsdatum)</dd> }
-        <dt>Angelegt</dt><dd>@Fmt.Datum(k.ErstelltAm)@(k.AltNr is not null ? $" · Alt-Nr. {k.AltNr}" : "")</dd>
+        <dt>@T("Zuständig")</dt><dd>@(k.Zustaendig ?? "–")</dd>
+        <dt>@T("Quelle")</dt><dd>@(T(k.Quelle?.Name) ?? "–")</dd>
+        <dt>@T("Letzter Kontakt")</dt><dd>@Fmt.Datum(k.LetzterKontaktAm)</dd>
+        @if (k.Geburtsdatum is not null) { <dt>@T("Geburtstag")</dt><dd>@Fmt.Datum(k.Geburtsdatum)</dd> }
+        <dt>@T("Angelegt")</dt><dd>@Fmt.Datum(k.ErstelltAm)@(k.AltNr is not null ? TF(" · Alt-Nr. {0}", k.AltNr) : "")</dd>
       </dl>
     </section>
 
     @if (k.Merkmale.Count > 0)
     {
       <section class="panel-sec">
-        <h3 class="panel-h">Investiert in</h3>
-        <div class="tags">@foreach (var m in k.Merkmale.OrderBy(m => m.Merkmal.Gruppe).ThenBy(m => m.Merkmal.Sortierung)) { <span class="tag @(m.Merkmal.Gruppe == "Strategie" ? "tag-gold" : "tag-blue")">@m.Merkmal.Name</span> }</div>
+        <h3 class="panel-h">@T("Investiert in")</h3>
+        <div class="tags">@foreach (var m in k.Merkmale.OrderBy(m => m.Merkmal.Gruppe).ThenBy(m => m.Merkmal.Sortierung)) { <span class="tag @(m.Merkmal.Gruppe == "Strategie" ? "tag-gold" : "tag-blue")">@T(m.Merkmal.Name)</span> }</div>
       </section>
     }
 
     @if (offeneDeals.Count > 0)
     {
       <section class="panel-sec">
-        <h3 class="panel-h">Offene Deals</h3>
+        <h3 class="panel-h">@T("Offene Deals")</h3>
         @foreach (var d in offeneDeals)
         {
-          <div class="mini"><span class="truncate">@(d.Objekt?.Anzeigename ?? "Deal")</span><span class="tag tag-@Fmt.PhaseTon(d.Phase)">@d.Phase.Name</span></div>
+          <div class="mini"><span class="truncate">@(d.Objekt?.Anzeigename ?? "Deal")</span><span class="tag tag-@Fmt.PhaseTon(d.Phase)">@T(d.Phase.Name)</span></div>
         }
       </section>
     }
@@ -211,10 +211,10 @@
     @if (Model.Objekte.Count > 0)
     {
       <section class="panel-sec">
-        <h3 class="panel-h">Objekte</h3>
+        <h3 class="panel-h">@T("Objekte")</h3>
         @foreach (var (o, rolle) in Model.Objekte)
         {
-          <a class="mini" href="/objekte/@o.Id"><span class="truncate">@o.Anzeigename</span><span class="muted">@rolle</span></a>
+          <a class="mini" href="/objekte/@o.Id"><span class="truncate">@o.Anzeigename</span><span class="muted">@T(rolle)</span></a>
         }
       </section>
     }
@@ -222,13 +222,13 @@
     @if (Model.Beziehungen.Count > 0)
     {
       <section class="panel-sec">
-        <h3 class="panel-h">Beziehungen</h3>
+        <h3 class="panel-h">@T("Beziehungen")</h3>
         @foreach (var b in Model.Beziehungen)
         {
           var ander = b.KontaktId == k.Id ? b.ZielKontakt : b.Kontakt;
           <a class="mini" href="/kontakte/@ander.Id">
             <span class="av av-20 av-@Fmt.Farbe(ander.Anzeigename)">@Fmt.Initialen(ander.Anzeigename)</span>
-            <span class="truncate">@ander.Anzeigename</span><span class="muted">@b.Beziehungsart</span>
+            <span class="truncate">@ander.Anzeigename</span><span class="muted">@T(b.Beziehungsart)</span>
           </a>
         }
       </section>
@@ -237,8 +237,8 @@
     @if (User.IsInRole(CrmRollen.Admin))
     {
       <section class="panel-sec">
-        <form method="post" asp-antiforgery="true" action="/kontakte/@k.Id/archivieren" data-confirm="@name archivieren? Der Kontakt verschwindet aus Listen und Matching.">
-          <button class="btn btn-ghost btn-sm danger" type="submit"><svg class="i"><use href="#i-archive" /></svg>Archivieren</button>
+        <form method="post" asp-antiforgery="true" action="/kontakte/@k.Id/archivieren" data-confirm="@TF("{0} archivieren? Der Kontakt verschwindet aus Listen und Matching.", name)">
+          <button class="btn btn-ghost btn-sm danger" type="submit"><svg class="i"><use href="#i-archive" /></svg>@T("Archivieren")</button>
         </form>
       </section>
     }

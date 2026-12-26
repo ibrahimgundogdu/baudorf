@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@Sprache.Code">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -13,6 +13,7 @@
   <main class="plain-card">
     <img src="~/img/baudorf-emblem-gold.png" alt="" width="40" height="40" class="plain-logo" />
     @RenderBody()
+    <partial name="_Sprache" />
   </main>
 </body>
 </html>

@@ -4,13 +4,13 @@
     string Aria(string k) => Model.Aktiv == k ? "page" : "false";
     var name = User.Anzeigename();
 }
-<aside class="sidebar" aria-label="Hauptnavigation">
+<aside class="sidebar" aria-label="@T("Hauptnavigation")">
   @if (Model.Care)
   {
   <details class="dropdown ws-switch">
     <summary class="ws"><img src="~/img/baudorf-emblem-gold.png" alt="" width="22" height="22" /><span class="ws-name">Baudorf CRM</span><svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
     <div class="menu">
-      <div class="menu-label">Arbeitsbereich</div>
+      <div class="menu-label">@T("Arbeitsbereich")</div>
       <a class="on" href="/">Baudorf CRM</a>
       <a href="/care">Property Care</a>
     </div>
@@ -25,33 +25,34 @@
   }
 
   <button type="button" class="search-btn" data-palette-open>
-    <svg class="i"><use href="#i-search" /></svg><span>Suchen</span><kbd>Strg K</kbd>
+    <svg class="i"><use href="#i-search" /></svg><span>@T("Suchen")</span><kbd>@T("Strg K")</kbd>
   </button>
 
   <nav class="nav">
-    <a class="@Cls("home")" aria-current="@Aria("home")" href="/"><svg class="i"><use href="#i-home" /></svg><span>Übersicht</span></a>
-    <a class="@Cls("aufgaben")" aria-current="@Aria("aufgaben")" href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg><span>Aufgaben</span>
+    <a class="@Cls("home")" aria-current="@Aria("home")" href="/"><svg class="i"><use href="#i-home" /></svg><span>@T("Übersicht")</span></a>
+    <a class="@Cls("aufgaben")" aria-current="@Aria("aufgaben")" href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg><span>@T("Aufgaben")</span>
       @if (Model.Aufgaben > 0) { <span class="badge">@Model.Aufgaben</span> }</a>
 
-    <div class="nav-label">Datensätze</div>
-    <a class="@Cls("kontakte")" aria-current="@Aria("kontakte")" href="/kontakte"><span class="rec rec-blue"><svg class="i"><use href="#i-user" /></svg></span><span>Kontakte</span><span class="count">@Model.Kontakte.ToString("#,##0", Fmt.De)</span></a>
-    <a class="@Cls("objekte")" aria-current="@Aria("objekte")" href="/objekte"><span class="rec rec-amber"><svg class="i"><use href="#i-building" /></svg></span><span>Objekte</span><span class="count">@Model.Objekte</span></a>
-    <a class="@Cls("deals")" aria-current="@Aria("deals")" href="/deals"><span class="rec rec-green"><svg class="i"><use href="#i-kanban" /></svg></span><span>Deals</span><span class="count">@Model.Deals</span></a>
-    <a class="@Cls("matching")" aria-current="@Aria("matching")" href="/matching"><span class="rec rec-gold"><svg class="i"><use href="#i-match" /></svg></span><span>Matching</span></a>
+    <div class="nav-label">@T("Datensätze")</div>
+    <a class="@Cls("kontakte")" aria-current="@Aria("kontakte")" href="/kontakte"><span class="rec rec-blue"><svg class="i"><use href="#i-user" /></svg></span><span>@T("Kontakte")</span><span class="count">@Model.Kontakte.ToString("#,##0", Fmt.De)</span></a>
+    <a class="@Cls("objekte")" aria-current="@Aria("objekte")" href="/objekte"><span class="rec rec-amber"><svg class="i"><use href="#i-building" /></svg></span><span>@T("Objekte")</span><span class="count">@Model.Objekte</span></a>
+    <a class="@Cls("deals")" aria-current="@Aria("deals")" href="/deals"><span class="rec rec-green"><svg class="i"><use href="#i-kanban" /></svg></span><span>@T("Deals")</span><span class="count">@Model.Deals</span></a>
+    <a class="@Cls("matching")" aria-current="@Aria("matching")" href="/matching"><span class="rec rec-gold"><svg class="i"><use href="#i-match" /></svg></span><span>@T("Matching")</span></a>
 
-    <div class="nav-label">Listen</div>
-    <a class="nav-item" href="/kontakte?art=Unternehmen"><span class="dot dot-blue"></span><span>Unternehmen</span></a>
-    <a class="nav-item" href="/kontakte?sort=neu"><span class="dot dot-violet"></span><span>Neu angelegt</span></a>
-    <a class="nav-item" href="/aufgaben?filter=alle"><span class="dot dot-amber"></span><span>Alle offenen Aufgaben</span></a>
+    <div class="nav-label">@T("Listen")</div>
+    <a class="nav-item" href="/kontakte?art=Unternehmen"><span class="dot dot-blue"></span><span>@(IstEn ? "Companies" : "Unternehmen")</span></a>
+    <a class="nav-item" href="/kontakte?sort=neu"><span class="dot dot-violet"></span><span>@T("Neu angelegt")</span></a>
+    <a class="nav-item" href="/aufgaben?filter=alle"><span class="dot dot-amber"></span><span>@T("Alle offenen Aufgaben")</span></a>
   </nav>
 
+  <partial name="_Sprache" />
   <div class="me">
-    <a class="me-link" href="/konto" title="Baudorf-ID-Konto (Sicherheit, 2FA)">
+    <a class="me-link" href="/konto" title="@T("Baudorf-ID-Konto (Sicherheit, 2FA)")">
       <span class="av av-28 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span>
       <span class="me-text"><span class="me-name">@name</span><span class="me-role">@User.RolleText()</span></span>
     </a>
     <form method="post" asp-antiforgery="true" action="/konto/abmelden">
-      <button class="icon-btn" type="submit" title="Abmelden" aria-label="Abmelden"><svg class="i"><use href="#i-logout" /></svg></button>
+      <button class="icon-btn" type="submit" title="@T("Abmelden")" aria-label="@T("Abmelden")"><svg class="i"><use href="#i-logout" /></svg></button>
     </form>
   </div>
 </aside>

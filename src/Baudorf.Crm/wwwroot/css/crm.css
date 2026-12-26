@@ -883,3 +883,12 @@ summary.btn::-webkit-details-marker { display: none; }
 .banner-link .row-main { overflow: hidden; }
 .banner-link .row-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .banner-ordnen { flex: none; }
+
+/* ---------- Sprachumschalter DE/EN */
+.sprache { display: flex; gap: 2px; padding: 2px; margin-top: 8px; align-self: flex-start; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--r); }
+.sprache a { min-width: 40px; height: 26px; display: grid; place-items: center; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+.sprache a:hover { color: var(--text); }
+.sprache a.on { background: var(--bg-surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.sprache-karte { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; margin-bottom: 12px; font-size: 15px; }
+.sprache-karte .sprache { margin: 0; }
+.sprache-karte .sprache a { min-width: 52px; height: 38px; font-size: 14px; }

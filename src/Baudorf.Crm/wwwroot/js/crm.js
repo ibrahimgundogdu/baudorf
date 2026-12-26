@@ -47,7 +47,7 @@
         b.setAttribute("aria-selected", on);
       });
       $$("[data-only]", form).forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(t); });
-      text.placeholder = t === "Notiz" ? "Notiz schreiben … (Gesprächsinhalt, nächste Schritte)" : "Beschreibung (optional)";
+      text.placeholder = t === "Notiz" ? T("Notiz schreiben … (Gesprächsinhalt, nächste Schritte)") : T("Beschreibung (optional)");
       const titel = $(".composer-title", form);
       titel.required = t !== "Notiz";
     };
@@ -78,7 +78,7 @@
       list.innerHTML = items.length
         ? items.map((k, i) => `<button type="button" class="picker-item${i === idx ? " active" : ""}" data-i="${i}">
             <span class="truncate">${esc(k.name)}</span><span class="row-sub">${esc(k.sub || "")}</span></button>`).join("")
-        : `<div class="picker-empty">Keine Treffer</div>`;
+        : `<div class="picker-empty">${T("Keine Treffer")}</div>`;
       list.hidden = false;
     };
     const waehle = (k) => { id.value = k.id; text.value = k.name; list.hidden = true; };
@@ -126,9 +126,9 @@
       const kontakt = (k) => `<a class="palette-item" href="${esc(k.url)}"><svg class="i"><use href="#i-${k.firma ? "building" : "user"}"/></svg><span class="truncate">${esc(k.name)}</span><span class="row-sub">${esc(k.sub || "")}</span></a>`;
       const objekt = (o) => `<a class="palette-item" href="${esc(o.url)}"><svg class="i"><use href="#i-building"/></svg><span class="truncate">${esc(o.name)}</span><span class="row-sub">${esc(o.sub || "")}</span></a>`;
       let html = "";
-      if (d.kontakte.length) html += `<div class="palette-group">Kontakte</div>` + d.kontakte.map(kontakt).join("");
-      if (d.objekte.length) html += `<div class="palette-group">Objekte</div>` + d.objekte.map(objekt).join("");
-      list.innerHTML = html || `<div class="empty"><p>Nichts gefunden für „${esc(q)}“.</p></div>`;
+      if (d.kontakte.length) html += `<div class="palette-group">${T("Kontakte")}</div>` + d.kontakte.map(kontakt).join("");
+      if (d.objekte.length) html += `<div class="palette-group">${T("Objekte")}</div>` + d.objekte.map(objekt).join("");
+      list.innerHTML = html || `<div class="empty"><p>${T("Nichts gefunden für „{0}“.", esc(q))}</p></div>`;
       markiere(0);
     }, 160);
     $$("[data-palette-open]").forEach((b) => b.addEventListener("click", oeffnen));
@@ -171,7 +171,7 @@
       zone.prepend(karte);
       const body = new URLSearchParams({ phaseId: col.dataset.phase, __RequestVerificationToken: token() });
       const r = await fetch(`/deals/${karte.dataset.deal}/phase`, { method: "POST", body, headers: { Accept: "application/json" } });
-      if (!r.ok) { alt.prepend(karte); alert("Die Phase konnte nicht geändert werden."); return; }
+      if (!r.ok) { alt.prepend(karte); alert(T("Die Phase konnte nicht geändert werden.")); return; }
       location.reload(); // Summen & Zähler aktualisieren
     });
   }

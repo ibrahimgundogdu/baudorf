@@ -1,19 +1,19 @@
 @{
     Layout = "_Einfach";
-    ViewData["Title"] = "Kein Zugang · Baudorf CRM";
+    ViewData["Title"] = T("Kein Zugang · Baudorf CRM");
     var hatRolle = CrmRollen.Alle.Any(User.IsInRole);
 }
 @if (hatRolle)
 {
-  <h1>Keine Berechtigung</h1>
-  <p>Diese Aktion ist Ihrer Rolle (@User.RolleText()) nicht freigegeben. Bearbeiten dürfen Vertrieb und Admin; Löschen und Archivieren nur Admins mit Zwei-Faktor-Anmeldung.</p>
-  <a class="btn btn-primary" href="/">Zur Übersicht</a>
+  <h1>@T("Keine Berechtigung")</h1>
+  <p>@TF("Diese Aktion ist Ihrer Rolle ({0}) nicht freigegeben. Bearbeiten dürfen Vertrieb und Admin; Löschen und Archivieren nur Admins mit Zwei-Faktor-Anmeldung.", User.RolleText())</p>
+  <a class="btn btn-primary" href="/">@T("Zur Übersicht")</a>
 }
 else
 {
-  <h1>Kein Zugang zum CRM</h1>
-  <p>Ihr Baudorf-ID-Konto hat keine Berechtigung für diesen Bereich. Bitte wenden Sie sich an Andrea Krüger, damit Ihnen eine CRM-Rolle zugewiesen wird.</p>
+  <h1>@T("Kein Zugang zum CRM")</h1>
+  <p>@T("Ihr Baudorf-ID-Konto hat keine Berechtigung für diesen Bereich. Bitte wenden Sie sich an Andrea Krüger, damit Ihnen eine CRM-Rolle zugewiesen wird.")</p>
   <form method="post" asp-antiforgery="true" action="/konto/abmelden">
-    <button class="btn btn-secondary" type="submit">Mit anderem Konto anmelden</button>
+    <button class="btn btn-secondary" type="submit">@T("Mit anderem Konto anmelden")</button>
   </form>
 }

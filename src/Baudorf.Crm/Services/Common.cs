@@ -32,7 +32,7 @@ public static class BenutzerExtensions
         u.IsInRole(CrmRollen.Admin) || u.IsInRole(CrmRollen.Vertrieb);
 
     public static string RolleText(this ClaimsPrincipal u) =>
-        u.IsInRole(CrmRollen.Admin) ? "Admin" : u.IsInRole(CrmRollen.Vertrieb) ? "Vertrieb" : "Mitarbeiter";
+        u.IsInRole(CrmRollen.Admin) ? "Admin" : Sprache.T(u.IsInRole(CrmRollen.Vertrieb) ? "Vertrieb" : "Mitarbeiter");
 }
 
 /// <summary>Ortszeit Deutschland — das Schema speichert Zeitstempel ohne Zeitzone.</summary>
@@ -47,7 +47,7 @@ public static class Zeit
     public static DateOnly Heute => DateOnly.FromDateTime(Jetzt);
 }
 
-/// <summary>Anzeigeformate (de-DE).</summary>
+/// <summary>Anzeigeformate: Zahlen immer de-DE, Wörter und Monatsnamen in der gewählten Sprache.</summary>
 public static class Fmt
 {
     public static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
@@ -58,13 +58,13 @@ public static class Fmt
     {
         if (v is null) return "–";
         var x = v.Value;
-        if (x >= 1_000_000) return (x / 1_000_000m).ToString("0.#", De) + " Mio. €";
-        if (x >= 10_000) return (x / 1_000m).ToString("#,##0", De) + " Tsd. €";
+        if (x >= 1_000_000) return (x / 1_000_000m).ToString("0.#", De) + Sprache.T(" Mio. €");
+        if (x >= 10_000) return (x / 1_000m).ToString("#,##0", De) + Sprache.T(" Tsd. €");
         return Euro(x);
     }
 
     public static string Preis(Objekt o) =>
-        o.PreisAufAnfrage || o.Kaufpreis is null ? "Preis auf Anfrage" : Euro(o.Kaufpreis);
+        o.PreisAufAnfrage || o.Kaufpreis is null ? Sprache.T("Preis auf Anfrage") : Euro(o.Kaufpreis);
 
     public static string Qm(decimal? v) => v is null ? "–" : v.Value.ToString("#,##0.##", De) + " m²";
     public static string Zahl(decimal? v, string format = "0.##") => v is null ? "–" : v.Value.ToString(format, De);
@@ -80,29 +80,29 @@ public static class Fmt
         if (d is null || d.Value.Year < 1900) return "";   // Altdaten ohne Zeitstempel
         var diff = Zeit.Jetzt - d.Value;
         if (diff.TotalSeconds < -60) return Faellig(d);   // timestamp(0) rundet ggf. in die Zukunft
-        if (diff.TotalMinutes < 1) return "gerade eben";
-        if (diff.TotalMinutes < 60) return $"vor {(int)diff.TotalMinutes} Min.";
-        if (diff.TotalHours < 24 && d.Value.Date == Zeit.Jetzt.Date) return $"vor {(int)diff.TotalHours} Std.";
-        if (d.Value.Date == Zeit.Jetzt.Date.AddDays(-1)) return "gestern";
-        if (diff.TotalDays < 7) return $"vor {(int)Math.Ceiling(diff.TotalDays)} Tagen";
-        return d.Value.Year == Zeit.Jetzt.Year ? d.Value.ToString("d. MMM", De) : d.Value.ToString("d. MMM yyyy", De);
+        if (diff.TotalMinutes < 1) return Sprache.T("gerade eben");
+        if (diff.TotalMinutes < 60) return Sprache.TF("vor {0} Min.", (int)diff.TotalMinutes);
+        if (diff.TotalHours < 24 && d.Value.Date == Zeit.Jetzt.Date) return Sprache.TF("vor {0} Std.", (int)diff.TotalHours);
+        if (d.Value.Date == Zeit.Jetzt.Date.AddDays(-1)) return Sprache.T("gestern");
+        if (diff.TotalDays < 7) return Sprache.TF("vor {0} Tagen", (int)Math.Ceiling(diff.TotalDays));
+        return d.Value.Year == Zeit.Jetzt.Year ? d.Value.ToString(Sprache.IstEn ? "d MMM" : "d. MMM", Sprache.Kultur) : d.Value.ToString(Sprache.IstEn ? "d MMM yyyy" : "d. MMM yyyy", Sprache.Kultur);
     }
 
     /// <summary>Fälligkeit: "Heute", "Morgen", "Überfällig · 3 Tage", "Fr., 19. Dez."</summary>
     public static string Faellig(DateTime? d)
     {
-        if (d is null) return "Ohne Termin";
+        if (d is null) return Sprache.T("Ohne Termin");
         var tage = (d.Value.Date - Zeit.Jetzt.Date).Days;
         var zeit = d.Value.TimeOfDay == TimeSpan.Zero ? "" : ", " + d.Value.ToString("HH:mm", De);
         return tage switch
         {
-            0 => "Heute" + zeit,
-            1 => "Morgen" + zeit,
-            -1 => "Gestern",
-            >= -30 and < -1 => $"Überfällig · {-tage} Tage",
-            < -30 => "Überfällig seit " + d.Value.ToString(d.Value.Year == Zeit.Jetzt.Year ? "d. MMM" : "MMM yyyy", De),
-            < 7 => d.Value.ToString("dddd", De) + zeit,
-            _ => d.Value.ToString("ddd, d. MMM", De)
+            0 => Sprache.T("Heute") + zeit,
+            1 => Sprache.T("Morgen") + zeit,
+            -1 => Sprache.T("Gestern"),
+            >= -30 and < -1 => Sprache.TF("Überfällig · {0} Tage", -tage),
+            < -30 => Sprache.TF("Überfällig seit {0}", d.Value.ToString(d.Value.Year != Zeit.Jetzt.Year ? "MMM yyyy" : Sprache.IstEn ? "d MMM" : "d. MMM", Sprache.Kultur)),
+            < 7 => d.Value.ToString("dddd", Sprache.Kultur) + zeit,
+            _ => d.Value.ToString(Sprache.IstEn ? "ddd, d MMM" : "ddd, d. MMM", Sprache.Kultur)
         };
     }
 

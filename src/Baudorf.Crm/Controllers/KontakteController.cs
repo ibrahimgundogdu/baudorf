@@ -4,6 +4,7 @@ using Baudorf.Crm.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using static Baudorf.Crm.Services.Sprache;
 
 namespace Baudorf.Crm.Controllers;
 
@@ -179,7 +180,7 @@ public class KontakteController(CrmDbContext db, FeedService feed, MatchingServi
         var k = await db.Kontakte.Include(x => x.Firma).FirstOrDefaultAsync(x => x.Id == id);
         if (k is null) return NotFound();
         Pruefen(f);
-        if (f.FirmaId == id) ModelState.AddModelError(nameof(f.FirmaId), "Ein Kontakt kann nicht seine eigene Firma sein.");
+        if (f.FirmaId == id) ModelState.AddModelError(nameof(f.FirmaId), T("Ein Kontakt kann nicht seine eigene Firma sein."));
         if (!ModelState.IsValid) return View("Formular", await ListenAsync(f));
 
         var quellen = await db.Quellen.ToDictionaryAsync(q => q.Id, q => q.Name);
@@ -213,7 +214,7 @@ public class KontakteController(CrmDbContext db, FeedService feed, MatchingServi
         k.GeaendertAm = Zeit.Jetzt;
         verlauf.Protokoll("Kontakt", id, "Kontakt archiviert");
         await db.SaveChangesAsync();
-        Hinweis($"{k.Anzeigename} wurde archiviert.");
+        Hinweis(TF("{0} wurde archiviert.", k.Anzeigename));
         return Redirect("/kontakte");
     }
 
@@ -223,11 +224,11 @@ public class KontakteController(CrmDbContext db, FeedService feed, MatchingServi
     {
         if (f.Kontaktart == Kontaktarten.Unternehmen)
         {
-            if (Leer(f.Firmenname) is null) ModelState.AddModelError(nameof(f.Firmenname), "Bitte den Firmennamen eingeben.");
+            if (Leer(f.Firmenname) is null) ModelState.AddModelError(nameof(f.Firmenname), T("Bitte den Firmennamen eingeben."));
         }
         else if (Leer(f.Vorname) is null && Leer(f.Nachname) is null)
         {
-            ModelState.AddModelError(nameof(f.Nachname), "Bitte Vor- oder Nachnamen eingeben.");
+            ModelState.AddModelError(nameof(f.Nachname), T("Bitte Vor- oder Nachnamen eingeben."));
         }
     }
 

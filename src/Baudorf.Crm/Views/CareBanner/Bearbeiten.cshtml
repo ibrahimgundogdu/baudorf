@@ -2,63 +2,63 @@
 @model CareBannerForm
 @{
     var neu = Model.Id == 0;
-    ViewData["Title"] = neu ? "Neues Banner" : "Banner bearbeiten";
+    ViewData["Title"] = T(neu ? "Neues Banner" : "Banner bearbeiten");
     ViewData["Nav"] = "care-banner";
 }
-<nav class="crumbs"><a href="/care/banner">Banner</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@(neu ? "Neues Banner" : Model.ReiterDe)</span></nav>
+<nav class="crumbs"><a href="/care/banner">@T("Banner")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@(neu ? T("Neues Banner") : Model.ReiterDe)</span></nav>
 <header class="page-head"><h1 class="title">@ViewData["Title"]</h1></header>
 <div class="banner-seite">
   <form method="post" asp-antiforgery="true" action="/care/banner/speichern" class="form" data-banner>
     <input type="hidden" name="Id" value="@Model.Id" />
     <section class="card form-sec">
-      <h2>Foto</h2>
+      <h2>@T("Foto")</h2>
       <div class="banner-foto">
-        <label class="btn btn-secondary datei-btn"><svg class="i"><use href="#i-upload" /></svg><span data-foto-text>@(Model.BildUrl is null ? "Foto hochladen" : "Anderes Foto wählen")</span><input type="file" accept="image/*" data-foto aria-label="Foto hochladen" /></label>
-        @if (Model.EigenesBild && Model.HatStandard) { <button class="btn btn-ghost" type="submit" form="standardbild">Ursprüngliches Bild verwenden</button> }
+        <label class="btn btn-secondary datei-btn"><svg class="i"><use href="#i-upload" /></svg><span data-foto-text>@T(Model.BildUrl is null ? "Foto hochladen" : "Anderes Foto wählen")</span><input type="file" accept="image/*" data-foto aria-label="@T("Foto hochladen")" /></label>
+        @if (Model.EigenesBild && Model.HatStandard) { <button class="btn btn-ghost" type="submit" form="standardbild">@T("Ursprüngliches Bild verwenden")</button> }
       </div>
-      <p class="row-sub">Querformat, mindestens 1280 Pixel breit. Links liegt der Text, das Motiv wirkt am besten rechts. Bitte nur eigene Fotos oder Fotos mit Nutzungsrecht, ohne erkennbare Personen oder Kundenadressen.</p>
+      <p class="row-sub">@T("Querformat, mindestens 1280 Pixel breit. Links liegt der Text, das Motiv wirkt am besten rechts. Bitte nur eigene Fotos oder Fotos mit Nutzungsrecht, ohne erkennbare Personen oder Kundenadressen.")</p>
       <div class="fgrid">
-        <label class="field"><span>Ausschnitt links / rechts (wichtig fürs Handy)</span><input type="range" name="FokusX" min="0" max="100" value="@Model.FokusX" /></label>
-        <label class="field"><span>Ausschnitt oben / unten</span><input type="range" name="FokusY" min="0" max="100" value="@Model.FokusY" /></label>
-      </div>
-    </section>
-    <section class="card form-sec">
-      <h2>Texte</h2>
-      <div class="fgrid">
-        <label class="field"><span>Kurzer Name im Umschalter</span><input class="input" name="ReiterDe" maxlength="24" required value="@Model.ReiterDe" placeholder="z. B. Wohnen" /></label>
-        <label class="field"><span>Kleine Zeile über dem Titel</span><input class="input" name="OberzeileDe" maxlength="80" required value="@Model.OberzeileDe" /></label>
-        <label class="field span-2"><span>Titel (zwei kurze Zeilen, das letzte Wort wird gold)</span><textarea class="input" name="TitelDe" rows="2" maxlength="80" required>@Model.TitelDe</textarea></label>
-        <label class="field span-2"><span>Text</span><textarea class="input" name="TextDe" rows="3" maxlength="220" required>@Model.TextDe</textarea></label>
+        <label class="field"><span>@T("Ausschnitt links / rechts (wichtig fürs Handy)")</span><input type="range" name="FokusX" min="0" max="100" value="@Model.FokusX" /></label>
+        <label class="field"><span>@T("Ausschnitt oben / unten")</span><input type="range" name="FokusY" min="0" max="100" value="@Model.FokusY" /></label>
       </div>
     </section>
     <section class="card form-sec">
-      <h2>Zweiter Knopf</h2>
-      <p class="row-sub">Der goldene Knopf „Erstgespräch vereinbaren“ ist immer dabei.</p>
+      <h2>@T("Texte")</h2>
       <div class="fgrid">
-        <label class="field span-2"><span>Ziel</span><select class="input" name="KnopfZiel"><option value="">Kein zweiter Knopf</option>
-          @foreach (var (pfad, name) in CareBannerController.Ziele) { <option value="@pfad" selected="@(pfad == Model.KnopfZiel)">@name</option> }</select></label>
-        <label class="field"><span>Beschriftung</span><input class="input" name="KnopfDe" maxlength="40" value="@Model.KnopfDe" /></label>
-        <label class="field"><span>Kleine Zeile darunter</span><input class="input" name="KnopfZusatzDe" maxlength="50" value="@Model.KnopfZusatzDe" /></label>
+        <label class="field"><span>@T("Kurzer Name im Umschalter")</span><input class="input" name="ReiterDe" maxlength="24" required value="@Model.ReiterDe" placeholder="@T("z. B. Wohnen")" /></label>
+        <label class="field"><span>@T("Kleine Zeile über dem Titel")</span><input class="input" name="OberzeileDe" maxlength="80" required value="@Model.OberzeileDe" /></label>
+        <label class="field span-2"><span>@T("Titel (zwei kurze Zeilen, das letzte Wort wird gold)")</span><textarea class="input" name="TitelDe" rows="2" maxlength="80" required>@Model.TitelDe</textarea></label>
+        <label class="field span-2"><span>@T("Text")</span><textarea class="input" name="TextDe" rows="3" maxlength="220" required>@Model.TextDe</textarea></label>
+      </div>
+    </section>
+    <section class="card form-sec">
+      <h2>@T("Zweiter Knopf")</h2>
+      <p class="row-sub">@T("Der goldene Knopf „Erstgespräch vereinbaren“ ist immer dabei.")</p>
+      <div class="fgrid">
+        <label class="field span-2"><span>@T("Ziel")</span><select class="input" name="KnopfZiel"><option value="">@T("Kein zweiter Knopf")</option>
+          @foreach (var (pfad, name) in CareBannerController.Ziele) { <option value="@pfad" selected="@(pfad == Model.KnopfZiel)">@T(name)</option> }</select></label>
+        <label class="field"><span>@T("Beschriftung")</span><input class="input" name="KnopfDe" maxlength="40" value="@Model.KnopfDe" /></label>
+        <label class="field"><span>@T("Kleine Zeile darunter")</span><input class="input" name="KnopfZusatzDe" maxlength="50" value="@Model.KnopfZusatzDe" /></label>
       </div>
     </section>
     <details class="card form-sec banner-en">
-      <summary><h2>Englisch</h2><span class="row-sub">Leere Felder zeigen auf der englischen Seite den deutschen Text</span></summary>
+      <summary><h2>@T("Englisch")</h2><span class="row-sub">@T("Leere Felder zeigen auf der englischen Seite den deutschen Text")</span></summary>
       <div class="fgrid">
-        <label class="field"><span>Kurzer Name im Umschalter</span><input class="input" lang="en" name="ReiterEn" maxlength="24" value="@Model.ReiterEn" /></label>
-        <label class="field"><span>Kleine Zeile über dem Titel</span><input class="input" lang="en" name="OberzeileEn" maxlength="80" value="@Model.OberzeileEn" /></label>
-        <label class="field span-2"><span>Titel</span><textarea class="input" lang="en" name="TitelEn" rows="2" maxlength="80">@Model.TitelEn</textarea></label>
-        <label class="field span-2"><span>Text</span><textarea class="input" lang="en" name="TextEn" rows="3" maxlength="220">@Model.TextEn</textarea></label>
-        <label class="field"><span>Beschriftung zweiter Knopf</span><input class="input" lang="en" name="KnopfEn" maxlength="40" value="@Model.KnopfEn" /></label>
-        <label class="field"><span>Kleine Zeile darunter</span><input class="input" lang="en" name="KnopfZusatzEn" maxlength="50" value="@Model.KnopfZusatzEn" /></label>
+        <label class="field"><span>@T("Kurzer Name im Umschalter")</span><input class="input" lang="en" name="ReiterEn" maxlength="24" value="@Model.ReiterEn" /></label>
+        <label class="field"><span>@T("Kleine Zeile über dem Titel")</span><input class="input" lang="en" name="OberzeileEn" maxlength="80" value="@Model.OberzeileEn" /></label>
+        <label class="field span-2"><span>@T("Titel")</span><textarea class="input" lang="en" name="TitelEn" rows="2" maxlength="80">@Model.TitelEn</textarea></label>
+        <label class="field span-2"><span>@T("Text")</span><textarea class="input" lang="en" name="TextEn" rows="3" maxlength="220">@Model.TextEn</textarea></label>
+        <label class="field"><span>@T("Beschriftung zweiter Knopf")</span><input class="input" lang="en" name="KnopfEn" maxlength="40" value="@Model.KnopfEn" /></label>
+        <label class="field"><span>@T("Kleine Zeile darunter")</span><input class="input" lang="en" name="KnopfZusatzEn" maxlength="50" value="@Model.KnopfZusatzEn" /></label>
       </div>
     </details>
     <section class="card form-sec">
-      <label class="switch"><input type="checkbox" name="Aktiv" value="true" checked="@Model.Aktiv" /><span class="switch-ui"></span><span>Auf der Website zeigen</span></label>
+      <label class="switch"><input type="checkbox" name="Aktiv" value="true" checked="@Model.Aktiv" /><span class="switch-ui"></span><span>@T("Auf der Website zeigen")</span></label>
     </section>
     <p class="err" role="alert" data-fehler></p>
     <div class="form-actions">
-      @if (!neu && !Model.HatStandard) { <button class="btn btn-ghost banner-weg" type="submit" form="loeschen">Löschen</button> }
-      <a class="btn btn-ghost" href="/care/banner">Abbrechen</a><button class="btn btn-primary" type="submit" data-speichern>Speichern</button>
+      @if (!neu && !Model.HatStandard) { <button class="btn btn-ghost banner-weg" type="submit" form="loeschen">@T("Löschen")</button> }
+      <a class="btn btn-ghost" href="/care/banner">@T("Abbrechen")</a><button class="btn btn-primary" type="submit" data-speichern>@T("Speichern")</button>
     </div>
   </form>
   <aside class="banner-vorschau" aria-hidden="true">
@@ -69,9 +69,9 @@
         <div class="bv-text"><small data-v="OberzeileDe"></small><strong data-v="TitelDe"></strong><p data-v="TextDe"></p><span class="bv-knopf">Erstgespräch vereinbaren</span></div>
       </div>
     }
-    <p class="row-sub">Vorschau Computer und Handy</p>
+    <p class="row-sub">@T("Vorschau Computer und Handy")</p>
   </aside>
 </div>
 @if (Model.EigenesBild && Model.HatStandard) { <form id="standardbild" method="post" asp-antiforgery="true" action="/care/banner/@Model.Id/standardbild"></form> }
-@if (!neu && !Model.HatStandard) { <form id="loeschen" method="post" asp-antiforgery="true" action="/care/banner/@Model.Id/loeschen" data-frage="Dieses Banner mit Foto löschen?"></form> }
+@if (!neu && !Model.HatStandard) { <form id="loeschen" method="post" asp-antiforgery="true" action="/care/banner/@Model.Id/loeschen" data-frage="@T("Dieses Banner mit Foto löschen?")"></form> }
 @section Skripte { <partial name="_CareSkripte" /><script src="~/js/care-banner.js" asp-append-version="true"></script> }

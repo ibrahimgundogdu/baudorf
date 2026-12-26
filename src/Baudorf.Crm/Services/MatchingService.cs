@@ -108,7 +108,7 @@ public class MatchingService(CrmDbContext db, OrtsIndex orte)
         if (o.Objektart is not null && p.Objektarten.Count > 0)
         {
             var ok = p.Objektarten.Any(x => x.ObjektartId == o.ObjektartId);
-            kriterien.Add((new Kriterium("Objektart", o.Objektart.Name, ok ? KriteriumStatus.Passt : KriteriumStatus.PasstNicht), 2));
+            kriterien.Add((new Kriterium("Objektart", Sprache.T(o.Objektart.Name), ok ? KriteriumStatus.Passt : KriteriumStatus.PasstNicht), 2));
         }
 
         // --- Assetklasse / Strategie (Profil, ersatzweise Merkmale des Kontakts)
@@ -120,9 +120,9 @@ public class MatchingService(CrmDbContext db, OrtsIndex orte)
                 gesucht = p.Kontakt.Merkmale.Where(m => m.Merkmal.Gruppe != "Ausstattung").Select(m => m.Merkmal).ToList();
             if (gesucht.Count > 0)
             {
-                var treffer = gesucht.Where(m => objektKlassen.Contains(m.Id)).Select(m => m.Name).ToList();
+                var treffer = gesucht.Where(m => objektKlassen.Contains(m.Id)).Select(m => Sprache.T(m.Name)).ToList();
                 kriterien.Add((new Kriterium("Assetklasse",
-                    treffer.Count > 0 ? string.Join(", ", treffer) : string.Join(", ", gesucht.Take(2).Select(m => m.Name)),
+                    treffer.Count > 0 ? string.Join(", ", treffer) : string.Join(", ", gesucht.Take(2).Select(m => Sprache.T(m.Name))),
                     treffer.Count > 0 ? KriteriumStatus.Passt : KriteriumStatus.PasstNicht), 2));
             }
         }
@@ -156,7 +156,7 @@ public class MatchingService(CrmDbContext db, OrtsIndex orte)
             switch (b.Art)
             {
                 case OrtsArt.Bundesweit:
-                    return new Kriterium("Lage", $"{anzeige} · bundesweit", KriteriumStatus.Passt);
+                    return new Kriterium("Lage", $"{anzeige} · {Sprache.T("bundesweit")}", KriteriumStatus.Passt);
                 case OrtsArt.Bundesland when lage.Bundesland is not null && OrtsIndex.Norm(lage.Bundesland) == b.Schluessel:
                     return new Kriterium("Lage", $"{anzeige} · {lage.Bundesland}", KriteriumStatus.Passt);
                 case OrtsArt.Kreis when lage.Kreis is not null && OrtsIndex.Norm(lage.Kreis) == b.Schluessel:
@@ -167,13 +167,13 @@ public class MatchingService(CrmDbContext db, OrtsIndex orte)
                     if (b.Schluessel == objektOrt) return new Kriterium("Lage", anzeige, KriteriumStatus.Passt);
                     var km = OrtsIndex.DistanzKm(b.Ort, lage);
                     if (km is not null && b.RadiusKm is { } r && km <= r)
-                        return new Kriterium("Lage", $"{anzeige} · {km:0} km von {b.Ort!.Ort}", KriteriumStatus.Passt);
+                        return new Kriterium("Lage", $"{anzeige} · {km:0} {Sprache.T("km von")} {b.Ort!.Ort}", KriteriumStatus.Passt);
                     if (km is not null && km <= 25) teilweise = true;
                     break;
             }
         }
         var gesucht = string.Join(", ", begriffe.Take(2).Select(b => b.Text.Trim()));
-        return new Kriterium("Lage", teilweise ? $"{anzeige} · nahe {gesucht}" : $"{anzeige} · gesucht: {gesucht}",
+        return new Kriterium("Lage", teilweise ? $"{anzeige} · {Sprache.TF("nahe {0}", gesucht)}" : $"{anzeige} · {Sprache.TF("gesucht: {0}", gesucht)}",
             teilweise ? KriteriumStatus.Teilweise : KriteriumStatus.PasstNicht);
     }
 
@@ -184,7 +184,7 @@ public class MatchingService(CrmDbContext db, OrtsIndex orte)
             return new Kriterium(name, text, KriteriumStatus.Passt);
         // bis 10 % außerhalb → teilweise
         var nah = (von is null || wert >= von * 0.9m) && (bis is null || wert <= bis * 1.1m);
-        var spanne = von is not null && bis is not null ? $"{fmt(von)} – {fmt(bis)}" : von is not null ? $"ab {fmt(von)}" : $"bis {fmt(bis)}";
-        return new Kriterium(name, $"{text} · gesucht {spanne}", nah ? KriteriumStatus.Teilweise : KriteriumStatus.PasstNicht);
+        var spanne = von is not null && bis is not null ? $"{fmt(von)} – {fmt(bis)}" : von is not null ? Sprache.TF("ab {0}", fmt(von)) : Sprache.TF("bis {0}", fmt(bis));
+        return new Kriterium(name, $"{text} · {Sprache.TF("gesucht: {0}", spanne)}", nah ? KriteriumStatus.Teilweise : KriteriumStatus.PasstNicht);
     }
 }

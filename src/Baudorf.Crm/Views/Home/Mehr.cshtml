@@ -1,22 +1,23 @@
 @inject Baudorf.Crm.Services.Care.CareStatus Care
 @using Baudorf.Crm.Services.Care
 @{
-    ViewData["Title"] = "Mehr";
+    ViewData["Title"] = T("Mehr");
     ViewData["Nav"] = "mehr";
     var name = User.Anzeigename();
 }
-<header class="page-head"><h1 class="title">Mehr</h1></header>
+<header class="page-head"><h1 class="title">@T("Mehr")</h1></header>
 <div class="card me-card">
   <span class="av av-40 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span>
   <div><div class="row-title">@name</div><div class="row-sub">@User.RolleText()</div></div>
 </div>
+<div class="card sprache-karte"><span>@T("Sprache")</span><partial name="_Sprache" /></div>
 <nav class="card list-nav">
   @if (Care.Aktiv && User.DarfCare()) { <a href="/care"><svg class="i"><use href="#i-key" /></svg>Property Care<svg class="i chev"><use href="#i-chevron-right" /></svg></a> }
-  <a href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg>Aufgaben<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
-  <a href="/matching"><svg class="i"><use href="#i-match" /></svg>Matching<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
-  <a href="/kontakte?art=Unternehmen"><svg class="i"><use href="#i-building" /></svg>Unternehmen<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
-  <a href="/konto"><svg class="i"><use href="#i-key" /></svg>Baudorf-ID-Konto<svg class="i chev"><use href="#i-external" /></svg></a>
+  <a href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg>@T("Aufgaben")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+  <a href="/matching"><svg class="i"><use href="#i-match" /></svg>@T("Matching")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+  <a href="/kontakte?art=Unternehmen"><svg class="i"><use href="#i-building" /></svg>@(IstEn ? "Companies" : "Unternehmen")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+  <a href="/konto"><svg class="i"><use href="#i-key" /></svg>@T("Baudorf-ID-Konto")<svg class="i chev"><use href="#i-external" /></svg></a>
 </nav>
 <form method="post" asp-antiforgery="true" action="/konto/abmelden">
-  <button class="btn btn-secondary btn-block" type="submit"><svg class="i"><use href="#i-logout" /></svg>Abmelden</button>
+  <button class="btn btn-secondary btn-block" type="submit"><svg class="i"><use href="#i-logout" /></svg>@T("Abmelden")</button>
 </form>

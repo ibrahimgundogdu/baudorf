@@ -1,42 +1,42 @@
 @model DealsVm
 @{
-    ViewData["Title"] = "Deals";
+    ViewData["Title"] = T("Deals");
     ViewData["Nav"] = "deals";
     var bearbeiten = User.KannBearbeiten();
 }
 <header class="page-head">
   <div class="title-row">
     <span class="rec rec-green rec-lg"><svg class="i"><use href="#i-kanban" /></svg></span>
-    <h1 class="title">Deals</h1>
-    <span class="muted">@Model.Offen offen</span>
+    <h1 class="title">@T("Deals")</h1>
+    <span class="muted">@TF("{0} offen", Model.Offen)</span>
   </div>
   <div class="head-actions">
-    @if (bearbeiten) { <a class="btn btn-primary" href="/deals/neu"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">Neuer Deal</span></a> }
+    @if (bearbeiten) { <a class="btn btn-primary" href="/deals/neu"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neuer Deal")</span></a> }
   </div>
 </header>
 
 <div class="kpis kpis-3">
-  <div class="kpi"><div class="kpi-label">Pipeline</div><div class="kpi-value">@Fmt.EuroKurz(Model.Pipeline)</div><div class="kpi-sub">@Model.Offen offene Deals</div></div>
-  <div class="kpi"><div class="kpi-label">Abgeschlossen @Zeit.Heute.Year</div><div class="kpi-value">@Fmt.EuroKurz(Model.Gewonnen)</div><div class="kpi-sub">Volumen verkauft</div></div>
-  <div class="kpi"><div class="kpi-label">Verloren</div><div class="kpi-value">@Model.Verloren</div><div class="kpi-sub">insgesamt</div></div>
+  <div class="kpi"><div class="kpi-label">@T("Pipeline")</div><div class="kpi-value">@Fmt.EuroKurz(Model.Pipeline)</div><div class="kpi-sub">@TF("{0} offene Deals", Model.Offen)</div></div>
+  <div class="kpi"><div class="kpi-label">@T("Abgeschlossen") @Zeit.Heute.Year</div><div class="kpi-value">@Fmt.EuroKurz(Model.Gewonnen)</div><div class="kpi-sub">@T("Volumen verkauft")</div></div>
+  <div class="kpi"><div class="kpi-label">@T("Verloren")</div><div class="kpi-value">@Model.Verloren</div><div class="kpi-sub">@T("insgesamt")</div></div>
 </div>
 
 @if (Model.Spalten.All(s => s.Deals.Count == 0))
 {
   <div class="card empty empty-lg mb-16">
     <svg class="i"><use href="#i-kanban" /></svg>
-    <p><strong>Noch keine Deals.</strong><br />Am schnellsten aus einem Objekt heraus: unter „Interessenten aus Matching“ auf „Deal“ klicken.</p>
-    @if (bearbeiten) { <a class="btn btn-primary btn-sm" href="/deals/neu"><svg class="i"><use href="#i-plus" /></svg>Deal anlegen</a> }
+    <p><strong>@T("Noch keine Deals.")</strong><br />@T("Am schnellsten aus einem Objekt heraus: unter „Interessenten aus Matching“ auf „Deal“ klicken.")</p>
+    @if (bearbeiten) { <a class="btn btn-primary btn-sm" href="/deals/neu"><svg class="i"><use href="#i-plus" /></svg>@T("Deal anlegen")</a> }
   </div>
 }
 
 <div class="board" data-board="@(bearbeiten ? "edit" : "")">
   @foreach (var s in Model.Spalten)
   {
-    <section class="col" data-phase="@s.Phase.Id" aria-label="@s.Phase.Name">
+    <section class="col" data-phase="@s.Phase.Id" aria-label="@T(s.Phase.Name)">
       <header class="col-head">
         <span class="dot dot-@Fmt.PhaseTon(s.Phase)"></span>
-        <h2>@s.Phase.Name</h2>
+        <h2>@T(s.Phase.Name)</h2>
         <span class="col-n">@s.Deals.Count</span>
         <span class="grow"></span>
         <span class="col-sum">@(s.Summe > 0 ? Fmt.EuroKurz(s.Summe) : "")</span>
@@ -47,7 +47,7 @@
           var name = d.Kontakt.Anzeigename;
           <article class="deal" draggable="@(bearbeiten ? "true" : "false")" data-deal="@d.Id">
             <a class="deal-link" href="@(bearbeiten ? $"/deals/{d.Id}" : $"/kontakte/{d.KontaktId}")">
-              <div class="deal-title">@(d.Objekt?.Anzeigename ?? "Ohne Objekt")</div>
+              <div class="deal-title">@(d.Objekt?.Anzeigename ?? T("Ohne Objekt"))</div>
               <div class="deal-who"><span class="av av-20 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span><span class="truncate">@name</span></div>
               <div class="deal-foot">
                 <span class="deal-sum">@Fmt.EuroKurz(d.Angebotspreis ?? d.Objekt?.Kaufpreis)</span>
@@ -58,8 +58,8 @@
             @if (bearbeiten)
             {
               <form method="post" asp-antiforgery="true" action="/deals/@d.Id/phase" class="deal-move">
-                <select name="phaseId" class="input input-sm" aria-label="Phase ändern" data-autosubmit>
-                  @foreach (var p in Model.Spalten) { <option value="@p.Phase.Id" selected="@(p.Phase.Id == d.DealphaseId)">@p.Phase.Name</option> }
+                <select name="phaseId" class="input input-sm" aria-label="@T("Phase ändern")" data-autosubmit>
+                  @foreach (var p in Model.Spalten) { <option value="@p.Phase.Id" selected="@(p.Phase.Id == d.DealphaseId)">@T(p.Phase.Name)</option> }
                 </select>
               </form>
             }
