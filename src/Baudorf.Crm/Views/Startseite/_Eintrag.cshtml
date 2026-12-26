@@ -16,7 +16,7 @@
   </div>
   @if (a.Liste == Liste.Slides)
   {
-    <partial name="_WebBild" model="@(new WebBild(p + "BildUrl", e.BildUrl, "Bild", "Foto hochladen oder ein Foto oder Video aus der Mediathek wählen.", Video: true))" />
+    <partial name="_WebBild" model="@(new WebBild(p + "BildUrl", e.BildUrl, "Bild", "Videos höchstens 80 MB, am besten kurz und ohne Ton. Es gilt erst nach dem Speichern.", Video: true))" />
     <label class="field"><span>@T("Kleine Zeile über dem Titel")</span><input class="input" name="@(p)Overline" value="@e.Overline" maxlength="200" /><span class="err">@Err("Overline")</span></label>
     <label class="field"><span>@T("Titel")</span><textarea class="input" name="@(p)Titel" rows="2">
 @e.Titel</textarea><span class="err">@Err("Titel")</span></label>

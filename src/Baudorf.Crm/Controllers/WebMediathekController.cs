@@ -11,12 +11,13 @@ using static Baudorf.Crm.Services.Sprache;
 
 namespace Baudorf.Crm.Controllers;
 
-/// <summary>Mediathek der Website: Auswahl für Immobilien und Blog, einzelne Fotos hochladen.</summary>
+/// <summary>Mediathek der Website: Auswahl für alle Formulare, einzelne Fotos und Videos hochladen.</summary>
 [Authorize(Policy = CrmRollen.PolicyWeb)]
 [Route("web/mediathek")]
 public class WebMediathekController(ApplicationDbContext db, WebAblage ablage, WebStatus web) : CrmController
 {
     private const int Seite = 48;
+    public const long MaxAnfrage = UploadValidation.MaxVideoBytes + 1024 * 1024;
 
     [HttpGet("")]
     public async Task<IActionResult> Index(string? q, int ab = 0, bool bilder = false)
@@ -28,11 +29,13 @@ public class WebMediathekController(ApplicationDbContext db, WebAblage ablage, W
         return Json(new { mehr = liste.Count > Seite, medien = liste.Take(Seite).Select(Daten) });
     }
 
-    [HttpPost(""), RequestSizeLimit(12 * 1024 * 1024)]
-    public async Task<IActionResult> Hochladen(IFormFile? foto, CancellationToken ct) =>
-        await WebAblage.IstJpegAsync(foto, ct)
-            ? Json(Daten(await ablage.HochladenAsync(foto!, null, ct)))
-            : BadRequest(T("Das Foto konnte nicht gelesen werden. Bitte ein anderes Bild wählen."));
+    [HttpPost(""), RequestSizeLimit(MaxAnfrage)]
+    public async Task<IActionResult> Hochladen(IFormFile? foto, CancellationToken ct)
+    {
+        if (await WebAblage.ErkennenAsync(foto, ct) is not { } art) return BadRequest(T("Diese Datei kann nicht verwendet werden. Möglich sind Fotos sowie Videos als MP4, MOV oder WebM bis 80 MB."));
+        try { return Json(Daten(await ablage.HochladenAsync(foto!, art, null, ct))); }
+        catch (VideoFehler e) { return BadRequest(T(e.Message)); }
+    }
 
     private object Daten(MediaAsset x) =>
         new { id = x.Id, url = x.Url, bild = web.Bild(x.Url), name = x.FileName ?? x.Alt ?? "", video = UploadValidation.IsVideoExtension(x.Url.Split('?')[0]) };

@@ -1,0 +1,66 @@
+@model Medium
+@{
+    var d = Model.Datei;
+    var art = Dateiart.VonUrl(d.Url);
+    ViewData["Title"] = d.Alt ?? Model.Name;
+    ViewData["Nav"] = "web-medien";
+    var groesse = d.SizeBytes >= 1024 * 1024 ? (d.SizeBytes / 1048576m).ToString("0.0", Fmt.De) + " MB" : Math.Max(1, d.SizeBytes / 1024) + " KB";
+}
+<div class="record">
+  <div class="record-main">
+    <nav class="crumbs"><a href="/web/medien">@T("Mediathek")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>
+    <header class="page-head"><div><h1 class="title web-titel">@ViewData["Title"]</h1></div></header>
+
+    @if (Model.Fehlt) { <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@T("Die Datei liegt nicht mehr im Speicher. Die Website zeigt an dieser Stelle kein Bild.")</span></div> }
+    else if (Model.Video) { <video class="medium-gross" src="@Web.Bild(d.Url)" controls muted playsinline preload="metadata"></video> }
+    else { <img class="medium-gross" src="@Web.Bild(d.Url)?v=@d.SizeBytes" alt="@d.Alt" /> }
+
+    <section class="card">
+      <div class="card-head"><h2>@T("Verwendet auf der Website")</h2></div>
+      @if (Model.Orte.Count == 0) { <p class="muted">@T("Diese Datei wird nirgends verwendet.")</p> }
+      else { <dl class="kv">@foreach (var o in Model.Orte) { <dt>@T(o.Bereich)</dt><dd><a class="link" href="@o.Link">@o.Titel</a></dd> }</dl> }
+    </section>
+
+    <section class="card">
+      <form method="post" asp-antiforgery="true" action="/web/medien/@d.Id/beschreibung" class="stack">
+        <label class="field"><span>@T("Beschreibung")</span><input class="input" name="text" value="@d.Alt" maxlength="200" />
+          <small class="hint">@T("Nur hier im CRM: damit finden Sie die Datei in der Suche wieder.")</small></label>
+        <div><button class="btn btn-secondary" type="submit">@T("Speichern")</button></div>
+      </form>
+    </section>
+  </div>
+
+  <aside class="panel" aria-label="@T("Details")">
+    <div class="panel-sec">
+      <div class="panel-h">@T("Details")</div>
+      <dl class="kv">
+        <dt>@T("Datei")</dt><dd>@Model.Name</dd>
+        <dt>@T("Größe")</dt><dd>@groesse</dd>
+        <dt>@T("Hochgeladen")</dt><dd>@Fmt.Datum(Ortszeit.Lokal(d.CreatedAt.UtcDateTime))</dd>
+      </dl>
+    </div>
+    @if (art is not null)
+    {
+      <form class="panel-sec stack" method="post" asp-antiforgery="true" data-ersetzen="/web/medien/@d.Id/ersetzen" data-mime="@art.Mime" data-frage-ersetzen="@T("Diese Datei ersetzen? Die alte Datei ist danach weg und die Website zeigt überall die neue.")">
+        <div class="panel-h">@T("Ersetzen")</div>
+        <p class="hint">@T("Die neue Datei erscheint an allen Stellen, an denen die alte verwendet wird.")</p>
+        <label class="btn btn-secondary"><svg class="i"><use href="#i-upload" /></svg><span data-foto-text>@T(Model.Video ? "Neues Video wählen" : "Neues Foto wählen")</span><input type="file" accept="@(art == Dateiart.Mp4 ? "video/mp4,video/quicktime" : Model.Video ? art.Mime : "image/*")" hidden data-foto-datei /></label>
+        <p class="err" role="alert" data-foto-fehler></p>
+      </form>
+    }
+    <div class="panel-sec">
+      <div class="panel-h">@T("Löschen")</div>
+      @if (Model.Orte.Count > 0) { <p class="hint">@T("Löschen geht erst, wenn die Datei auf der Website nicht mehr verwendet wird.")</p> }
+      else
+      {
+        <form method="post" asp-antiforgery="true" action="/web/medien/@d.Id/loeschen" data-frage="@T("Diese Datei endgültig löschen? Das lässt sich nicht rückgängig machen.")">
+          <button class="btn btn-ghost danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Datei löschen")</button>
+        </form>
+      }
+    </div>
+  </aside>
+</div>
+@section Skripte {
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
+  <script src="~/js/web-medien.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,70 @@
+@model MedienVm
+@{
+    ViewData["Title"] = T("Mediathek");
+    ViewData["Nav"] = "web-medien";
+    string Url(string f, int seite = 1) => "/web/medien?filter=" + f + (Model.Q is null ? "" : "&q=" + Uri.EscapeDataString(Model.Q)) + (seite > 1 ? "&seite=" + seite : "");
+    var chips = new[] { ("alle", T("Alle"), Model.Alle), ("fotos", T("Fotos"), Model.Fotos), ("videos", "Videos", Model.Videos), ("unbenutzt", T("Nicht verwendet"), Model.Unbenutzt) }.ToList();
+    if (Model.Fehlend > 0) { chips.Add(("fehlt", T("Datei fehlt"), Model.Fehlend)); }
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Mediathek")</h1>
+    <p class="row-sub">@T("Alle Fotos und Videos von baudorf.de. Videos als MP4, höchstens 80 MB.")</p></div>
+  <form class="head-actions" method="post" asp-antiforgery="true" data-hochladen>
+    <label class="btn btn-primary"><svg class="i"><use href="#i-upload" /></svg><span data-foto-text>@T("Hochladen")</span><input type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple hidden data-foto-datei /></label>
+  </form>
+</header>
+<p class="err" role="alert" data-foto-fehler></p>
+<div data-medien>
+  @if (Model.Ohne > 0)
+  {
+    <form method="post" asp-antiforgery="true" action="/web/medien/aufnehmen" class="card medien-ohne">
+      <p>@TF("Im Speicher der Website liegen {0} Dateien, die hier noch nicht aufgeführt sind.", Model.Ohne)</p>
+      <button class="btn btn-secondary" type="submit">@T("In die Mediathek aufnehmen")</button>
+    </form>
+  }
+  <div class="viewbar">
+    <div class="chips chips-scroll">
+      @foreach (var (key, text, n) in chips) { <a class="chip @(Model.Filter == key ? "chip-on" : "")" href="@Url(key)">@text <span class="seg-n">@n</span></a> }
+    </div>
+    <form method="get" action="/web/medien" class="search-inline" role="search">
+      <input type="hidden" name="filter" value="@Model.Filter" />
+      <svg class="i"><use href="#i-search" /></svg>
+      <input type="search" name="q" value="@Model.Q" placeholder="@T("Datei, Beschreibung, Immobilie …")" aria-label="@T("Mediathek durchsuchen")" />
+    </form>
+  </div>
+  @if (Model.Zeilen.Count == 0)
+  {
+    <div class="card empty empty-lg"><svg class="i"><use href="#i-image" /></svg><p>@T(Model.Alle == 0 ? "Noch keine Fotos oder Videos." : "Nichts gefunden.")</p></div>
+  }
+  else
+  {
+    <div class="medien">
+      @foreach (var m in Model.Zeilen)
+      {
+        <a class="medium" href="/web/medien/@m.Datei.Id">
+          @if (m.Fehlt) { <span class="banner-leer"><svg class="i"><use href="#i-alert" /></svg></span> }
+          else if (m.Video) { <video src="@Web.Bild(m.Datei.Url)#t=0.5" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video><span class="medium-video">Video</span> }
+          else { <img src="@Web.Bild(m.Datei.Url)?v=@m.Datei.SizeBytes" alt="" loading="lazy" /> }
+          <span class="medium-text">
+            <span class="row-title truncate">@(m.Datei.Alt ?? m.Name)</span>
+            @if (m.Fehlt) { <span class="tag tag-amber">@T("Datei fehlt")</span> }
+            else if (m.Orte.Count == 0) { <span class="tag tag-gray">@T("Nicht verwendet")</span> }
+            else { <span class="row-sub truncate">@m.Orte[0].Titel@(m.Orte.Count > 1 ? $" +{m.Orte.Count - 1}" : "")</span> }
+          </span>
+        </a>
+      }
+    </div>
+    @if (Model.Seiten > 1)
+    {
+      <div class="pager">
+        <span class="muted">@T("Seite") @Model.Seite @T("von") @Model.Seiten</span><span class="grow"></span>
+        @if (Model.Seite > 1) { <a class="btn btn-secondary btn-sm" href="@Url(Model.Filter, Model.Seite - 1)"><svg class="i"><use href="#i-chevron-left" /></svg>@T("Zurück")</a> }
+        @if (Model.Seite < Model.Seiten) { <a class="btn btn-secondary btn-sm" href="@Url(Model.Filter, Model.Seite + 1)">@T("Weiter")<svg class="i"><use href="#i-chevron-right" /></svg></a> }
+      </div>
+    }
+  }
+</div>
+@section Skripte {
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
+  <script src="~/js/web-medien.js" asp-append-version="true"></script>
+}

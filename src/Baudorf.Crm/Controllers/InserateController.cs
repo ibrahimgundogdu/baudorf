@@ -199,7 +199,7 @@ public class InserateController(ApplicationDbContext db, WebAblage ablage, WebSt
         var medien = await MedienAsync(id);
         if (medien.Count >= MaxFotos) return BadRequest(TF("Mehr als {0} Fotos sind nicht möglich.", MaxFotos));
 
-        var medium = await ablage.HochladenAsync(foto!, p.Titel, ct);
+        var medium = await ablage.HochladenAsync(foto!, Dateiart.Jpeg, p.Titel, ct);
         Anhaengen(p, medien, medium.Url, MediaType.Image);
         await db.SaveChangesAsync(ct);
         return await GalerieAsync(id);

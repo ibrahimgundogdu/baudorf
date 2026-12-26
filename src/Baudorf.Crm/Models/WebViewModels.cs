@@ -155,6 +155,8 @@ public sealed class BeitragForm
     public string? Seite { get; set; }
 }
 
+public sealed record MedienVm(List<Medium> Zeilen, string Filter, string? Q, int Seite, int Seiten, int Alle, int Fotos, int Videos, int Unbenutzt, int Fehlend, int Ohne);
+
 public sealed record KundenzugaengeVm(List<Kundenzugang> Zeilen, string Filter, string? Q, int Alle, int Wartend, int Freigegeben);
 public sealed record KundenAufruf(int PropertyId, string Titel, int Anzahl, DateTimeOffset Zuletzt);
 public sealed record KundenzugangVm(Kundenzugang Kunde, List<KundenAufruf> Aufrufe);

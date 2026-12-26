@@ -11,7 +11,7 @@
 @if (Model.Video) { <video class="web-titelbild" src="@(video ? Web.Bild(Model.Url!) : null)" muted playsinline controls preload="metadata" hidden="@(!video)" data-video></video> }
 <p class="err" role="alert" data-foto-fehler>@(ViewData.ModelState[Model.Feld]?.Errors.FirstOrDefault()?.ErrorMessage)</p>
 <div class="banner-foto">
-  <label class="btn btn-secondary"><svg class="i"><use href="#i-upload" /></svg><span data-foto-text>@T("Foto hochladen")</span><input type="file" accept="image/*" hidden data-foto-datei /></label>
+  <label class="btn btn-secondary"><svg class="i"><use href="#i-upload" /></svg><span data-foto-text>@T(Model.Video ? "Foto oder Video hochladen" : "Foto hochladen")</span><input type="file" accept="@(Model.Video ? "image/*,video/mp4,video/quicktime,video/webm" : "image/*")" hidden data-foto-datei /></label>
   <button type="button" class="btn btn-ghost" data-mediathek><svg class="i"><use href="#i-image" /></svg>@T("Aus Mediathek wählen")</button>
   <button type="button" class="btn btn-ghost danger" hidden="@(!hat)" data-bild-weg>@T("Entfernen")</button>
 </div>

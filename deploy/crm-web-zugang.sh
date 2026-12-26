@@ -22,7 +22,7 @@ GRANT USAGE ON SCHEMA public TO $ROLE;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "Properties", "PropertyMedia", "BlogPosts", "TeamMembers", "Leistungen", "HomeSectionItems" TO $ROLE;
 GRANT SELECT, UPDATE ON "HomeSections" TO $ROLE;
 GRANT SELECT, UPDATE ("Titel", "Overline", "BodyHtml", "UpdatedAt") ON "LegalPages" TO $ROLE;
-GRANT SELECT, INSERT ON "MediaAssets" TO $ROLE;
+GRANT SELECT, INSERT, DELETE, UPDATE ("Alt", "SizeBytes", "ContentType") ON "MediaAssets" TO $ROLE;
 GRANT SELECT ON "LookupOptions" TO $ROLE;
 GRANT SELECT ("Id", "AnzeigeName", "Firma", "Beruf", "Investorentyp", "Registrierungsgrund", "AgbAkzeptiertAm", "IstFreigegeben", "CreatedAt", "FreigegebenAm", "Email", "PhoneNumber") ON "AspNetUsers" TO $ROLE;
 GRANT UPDATE ("IstFreigegeben", "FreigegebenAm") ON "AspNetUsers" TO $ROLE;

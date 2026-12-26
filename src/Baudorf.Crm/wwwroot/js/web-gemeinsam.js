@@ -27,25 +27,60 @@ window.Web = (() => {
     try { return await createImageBitmap(d, { imageOrientation: "from-image" }); }
     catch { return new Promise((ok, nein) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nein; i.src = URL.createObjectURL(d); }); }
   };
-  const alsJpeg = async (datei) => {
+  // typ leer = JPEG, bei durchsichtigen Stellen (Logos) PNG
+  const alsBild = async (datei, typ) => {
     const bild = await laden(datei);
     const f = Math.min(1, 2400 / Math.max(bild.width, bild.height)), c = document.createElement("canvas");
     c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
-    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = "high";
+    const x = c.getContext("2d"); x.imageSmoothingQuality = "high";
     x.drawImage(bild, 0, 0, c.width, c.height);
-    return new Promise((ok, nein) => c.toBlob((b) => (b ? ok(b) : nein(new Error())), "image/jpeg", 0.85));
+    if (!typ) typ = /jpe?g$/.test(datei.type) || !x.getImageData(0, 0, c.width, c.height).data.some((w, i) => i % 4 === 3 && w < 250) ? "image/jpeg" : "image/png";
+    if (typ === "image/jpeg") { x.globalCompositeOperation = "destination-over"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }
+    return new Promise((ok, nein) => c.toBlob((b) => (b ? ok(b) : nein(new Error())), typ, 0.85));
   };
+  const alsJpeg = (datei) => alsBild(datei, "image/jpeg");
+
+  // fetch kennt keinen Fortschritt beim Hochladen
+  const mitFortschritt = (url, daten, fortschritt) => new Promise((ok, nein) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", url); x.setRequestHeader("X-Requested-With", "fetch");
+    x.upload.addEventListener("progress", (e) => fortschritt(e.loaded / e.total));
+    x.addEventListener("load", () => ok({ ok: x.status >= 200 && x.status < 300, status: x.status, redirected: x.responseURL !== new URL(url, location).href, text: async () => x.responseText }));
+    x.addEventListener("error", nein); x.addEventListener("abort", nein);
+    x.send(daten);
+  });
 
   // Schickt ein Formular und liefert den Text der Antwort; Fehler kommen als verständlicher Satz
-  const senden = async (url, daten, token) => {
+  const senden = async (url, daten, token, fortschritt) => {
     daten.append("__RequestVerificationToken", token);
     let r;
-    try { r = await fetch(url, { method: "POST", body: daten, headers: { "X-Requested-With": "fetch" } }); }
+    try { r = await (fortschritt ? mitFortschritt(url, daten, fortschritt) : fetch(url, { method: "POST", body: daten, headers: { "X-Requested-With": "fetch" } })); }
     catch { throw new Error(T("Keine Verbindung. Bitte noch einmal versuchen.")); }
     const antwort = await r.text();
     if (r.ok && !r.redirected) return antwort;
     throw new Error(r.status === 401 || r.redirected || (r.status === 400 && !antwort) ? T("Die Anmeldung ist abgelaufen. Bitte die Seite neu laden und noch einmal anmelden.")
       : r.status === 400 && antwort.length < 300 && !antwort.includes("<") ? antwort : T("Das hat nicht geklappt. Bitte noch einmal versuchen."));
+  };
+
+  // Ein Foto (verkleinert) oder Video (unverändert) hochladen; melden() bekommt den Stand als Text
+  let laeuft = 0;
+  window.addEventListener("beforeunload", (e) => { if (laeuft) e.preventDefault(); });
+  const hochladen = async (d, { url = "/web/mediathek", token, typ, melden }) => {
+    const video = d.type.startsWith("video/") || /\.(mp4|m4v|mov|webm)$/i.test(d.name), f = new FormData();
+    if (typ && video !== typ.startsWith("video/")) throw new Error(T("Die neue Datei muss dasselbe Format haben wie die alte."));
+    laeuft++;
+    try {
+      if (video) {
+        if (d.size > 80 * 1024 * 1024) throw new Error(T("„{0}“ ist größer als 80 MB. Bitte das Video kürzen oder kleiner speichern.", d.name));
+        f.append("foto", d, d.name);
+      } else {
+        melden(T("Foto wird vorbereitet …"));
+        let blob;
+        try { blob = await alsBild(d, typ); } catch { throw new Error(T("„{0}“ kann nicht gelesen werden. Bitte JPG oder PNG verwenden.", d.name)); }
+        f.append("foto", blob, d.name.replace(/\.[^.]*$/, "") + (blob.type === "image/png" ? ".png" : ".jpg"));
+      }
+      return await senden(url, f, token, (n) => melden(n < 1 ? T("Lädt {0} %", Math.floor(n * 100)) : T("Wird gespeichert …")));
+    } finally { laeuft--; }
   };
 
   // Auswahl aus der Mediathek: öffnen() → fertig([{ id, url, bild }])
@@ -95,17 +130,14 @@ window.Web = (() => {
     datei.addEventListener("change", async () => {
       const d = datei.files[0]; datei.value = "";
       if (!d || knopf.disabled) return;
-      fehler.textContent = ""; knopf.disabled = true; fotoText.textContent = T("Foto wird vorbereitet …");
+      fehler.textContent = ""; knopf.disabled = true;
       try {
-        let blob;
-        try { blob = await alsJpeg(d); } catch { throw new Error(T("„{0}“ kann nicht gelesen werden. Bitte JPG oder PNG verwenden.", d.name)); }
-        const f = new FormData(); f.append("foto", blob, d.name.replace(/\.[^.]*$/, "") + ".jpg");
-        const m = JSON.parse(await senden("/web/mediathek", f, token)); setzen(m.url, m.bild, false);
+        const m = JSON.parse(await hochladen(d, { token, typ: video ? undefined : "image/jpeg", melden: (t) => { fotoText.textContent = t; } })); setzen(m.url, m.bild, m.video);
       } catch (e) { fehler.textContent = e.message; }
       fotoText.textContent = textVorher; knopf.disabled = false;
     });
     suche("mediathek").addEventListener("click", mediathek({ einzeln: true, videos: !!video, fehler: (t) => { fehler.textContent = t; }, fertig: ([m]) => setzen(m.url, m.bild, m.video) }));
   };
 
-  return { schutz, beobachten, editor, alsJpeg, senden, mediathek, bildfeld };
+  return { schutz, beobachten, editor, alsJpeg, senden, hochladen, mediathek, bildfeld };
 })();
