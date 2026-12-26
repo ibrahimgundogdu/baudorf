@@ -34,6 +34,7 @@ builder.Services.AddScoped<VerlaufService>();
 builder.Services.AddScoped<FeedService>();
 builder.Services.AddScoped<EingangService>();
 builder.Services.AddScoped<WiderrufBestaetigung>();
+builder.Services.AddHostedService<WiderrufBestaetiger>();
 
 // --- Arbeitsbereich Property Care: eigene Datenbank (Migrationen wendet nur die Website an),
 //     derselbe private R2-Bucket wie die Website. Ohne CARE_DB_CONNECTION bleibt er ausgeblendet.

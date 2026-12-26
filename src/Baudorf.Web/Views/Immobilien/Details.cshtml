@@ -1,4 +1,5 @@
 @model PropertyDetailViewModel
+@inject ISiteSettings Settings
 @inject Microsoft.Extensions.Options.IOptions<SiteOptions> SiteOpt
 @{
     var p = Model.Objekt;
@@ -234,7 +235,7 @@
                     @* Off-Market → vertrauliche Anfrage; öffentlich gelistete Objekte → Exposé. *@
                     <a class="hx-btn hx-btn--gold" asp-controller="Kontakt" asp-action="Index" asp-route-objekt="@p.Slug">@(p.IstOffMarket ? "Vertrauliche Anfrage" : "Exposé anfordern")</a>
                 }
-                <a class="hx-btn hx-btn--outline-dark" href="tel:+4901778387898">Andrea Krüger anrufen</a>
+                <a class="hx-btn hx-btn--outline-dark" href="tel:@Settings.PhoneLink">Andrea Krüger anrufen</a>
                 <a class="hx-btn hx-btn--outline-dark" asp-controller="WhatsApp" asp-action="Chat" asp-route-objekt="@p.Id" target="_blank" rel="noopener">Per WhatsApp anfragen</a>
             </div>
             <div class="hx-daside__note">

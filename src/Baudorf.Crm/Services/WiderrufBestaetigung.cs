@@ -9,10 +9,13 @@ namespace Baudorf.Crm.Services;
 
 /// <summary>
 /// Eingangsbestätigung für einen Widerruf (§ 356a Abs. 4 BGB: Inhalt der Erklärung, Datum und Uhrzeit des Eingangs).
-/// Sie geht nur auf Knopfdruck hinaus und sagt nichts darüber, ob der Widerruf wirksam ist.
+/// Sie geht von selbst hinaus (WiderrufBestaetiger) oder auf Knopfdruck und sagt nichts darüber, ob der Widerruf wirksam ist.
 /// </summary>
 public class WiderrufBestaetigung(CrmDbContext db, IEmailService mail, IOptions<EmailOptions> optionen, IWebHostEnvironment env, ILogger<WiderrufBestaetigung> logger)
 {
+    /// <summary>Steht in BestaetigtVon, wenn niemand auf den Knopf gedrückt hat.</summary>
+    public const string Automatisch = "Automatisch";
+
     public enum Ergebnis { Gesendet, SchonGesendet, Fehlgeschlagen }
 
     public async Task<Ergebnis> SendenAsync(Eingang e, string person)
@@ -34,7 +37,8 @@ public class WiderrufBestaetigung(CrmDbContext db, IEmailService mail, IOptions<
                 .SetProperty(x => x.BestaetigtAm, (DateTime?)null).SetProperty(x => x.BestaetigtVon, (string?)null));
             return Ergebnis.Fehlgeschlagen;
         }
-        await db.Eingaenge.Where(x => x.Id == e.Id && x.Status == EingangStatus.Neu).ExecuteUpdateAsync(s => s
+        // Automatisch bestätigt heißt nicht bearbeitet: der Eingang bleibt "Neu", bis ihn jemand ansieht.
+        if (person != Automatisch) await db.Eingaenge.Where(x => x.Id == e.Id && x.Status == EingangStatus.Neu).ExecuteUpdateAsync(s => s
             .SetProperty(x => x.Status, EingangStatus.InBearbeitung).SetProperty(x => x.Zustaendig, x => x.Zustaendig ?? person));
         logger.LogInformation("Eingangsbestätigung für Widerruf {Id} gesendet von {Person}.", e.Id, person);
         return Ergebnis.Gesendet;

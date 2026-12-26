@@ -1,4 +1,5 @@
 @model HomeViewModel
+@inject ISiteSettings Settings
 @{
     ViewData["Title"] = null;
     string Url(string? u) => string.IsNullOrWhiteSpace(u) ? "#" : u;
@@ -474,7 +475,7 @@
                 <p>@kontakt.Text</p>
                 <div class="hx-kontakt__cta">
                     @if (!string.IsNullOrWhiteSpace(kontakt.CtaText)) { <a class="hx-btn hx-btn--gold hx-btn--gold-lt" href="@Url(kontakt.CtaUrl)">@kontakt.CtaText</a> }
-                    <a class="hx-btn hx-btn--outline-light" href="tel:+4901778387898">Anrufen</a>
+                    <a class="hx-btn hx-btn--outline-light" href="tel:@Settings.PhoneLink">Anrufen</a>
                 </div>
             </div>
         </div>

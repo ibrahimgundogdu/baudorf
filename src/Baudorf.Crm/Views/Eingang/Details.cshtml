@@ -26,15 +26,20 @@
     {
       <div class="alert"><svg class="i"><use href="#i-alert" /></svg><span>@T("Vertragswiderruf: bitte zeitnah prüfen und den Eingang bestätigen.")</span></div>
     }
+    else if (e.Art == "Widerruf" && e.Status == EingangStatus.Neu)
+    {
+      <div class="alert"><svg class="i"><use href="#i-alert" /></svg><span>@T("Vertragswiderruf: bitte zeitnah prüfen. Der Eingang ist schon bestätigt.")</span></div>
+    }
     @if (e.Art == "Widerruf")
     {
       <section class="card">
         <div class="card-head"><h2>@T("Eingangsbestätigung")</h2></div>
-        @if (e.BestaetigtAm is not null) { <p><span class="tag tag-green">@T("Gesendet")</span> @Fmt.DatumZeit(e.BestaetigtAm.Value), @e.BestaetigtVon</p> }
+        @if (e.BestaetigtAm is not null) { <p><span class="tag tag-green">@T("Gesendet")</span> @Fmt.DatumZeit(e.BestaetigtAm.Value), @(e.BestaetigtVon == WiderrufBestaetigung.Automatisch ? T("Automatisch") : e.BestaetigtVon)</p> }
         else if (e.Email is null) { <p class="muted">@T("Ohne E-Mail-Adresse. Bitte den Eingang schriftlich bestätigen.")</p> }
         else
         {
           <p>@TF("Die Person bekommt an {0} eine E-Mail mit dem Inhalt ihrer Erklärung sowie Datum und Uhrzeit des Eingangs. Die E-Mail sagt nichts darüber, ob der Widerruf wirksam ist.", e.Email)</p>
+          @if (e.Status != EingangStatus.Erledigt) { <p class="muted">@T("Sie geht in der Regel innerhalb einer Minute von selbst hinaus. Falls nicht, bitte hier senden.")</p> }
           @if (bearbeiten)
           {
             <form method="post" asp-antiforgery="true" action="@basis/@e.Id/bestaetigen" data-confirm="@TF("Eingangsbestätigung jetzt an {0} senden?", e.Email)">

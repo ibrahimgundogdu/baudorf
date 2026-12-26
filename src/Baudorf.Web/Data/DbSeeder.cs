@@ -182,7 +182,7 @@ public static class DbSeeder
         Set("footer.intro", "Off-Market-Immobilien aus Velbert. Diskrete Vermarktung anspruchsvoller Wohn-, Gewerbe- und Kapitalanlageobjekte — seit 1994.");
         Set("cookie.title", "Wir schätzen Ihre Privatsphäre");
         Set("cookie.text", "Wir verwenden Cookies, um Ihr Surferlebnis zu verbessern, personalisierte Anzeigen oder Inhalte einzusetzen und unseren Datenverkehr zu analysieren. Wenn Sie auf „Alle akzeptieren\" klicken, stimmen Sie der Anwendung von Cookies zu.");
-        Set("whatsapp.number", "4901778387898", "WhatsApp-Nummer im internationalen Format ohne + und Leerzeichen.");
+        Set("whatsapp.number", "491778387898", "WhatsApp-Nummer im internationalen Format ohne + und Leerzeichen.");
         Set("whatsapp.enabled", "true", "Schwebenden WhatsApp-Button anzeigen (true/false).");
         Set("whatsapp.message", "Hallo Baudorf, ich interessiere mich für Ihre Immobilien.", "Vorausgefüllte WhatsApp-Nachricht.");
     }
@@ -209,7 +209,7 @@ public static class DbSeeder
         <p>Andrea Krüger (Geschäftsführerin)</p>
         <h2>Kontakt</h2>
         <p>
-            Telefon: <a href="tel:+4901778387898">0177 – 838 78 98</a><br />
+            Telefon: <a href="tel:+491778387898">0177 – 838 78 98</a><br />
             E-Mail: <a href="mailto:andrea.krueger@baudorf.de">andrea.krueger@baudorf.de</a>
         </p>
         <h2>Registereintrag</h2>

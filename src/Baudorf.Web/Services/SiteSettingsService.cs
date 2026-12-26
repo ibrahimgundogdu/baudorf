@@ -13,7 +13,7 @@ public interface ISiteSettings
     string Get(string key, string fallback = "");
     bool GetBool(string key, bool fallback = false);
 
-    /// <summary>tel:-tauglicher Link aus der Anzeige-Telefonnummer (Ziffern → +49…).</summary>
+    /// <summary>tel:-tauglicher Link aus der Anzeige-Telefonnummer ("0177 …" → "+49177…").</summary>
     string PhoneLink { get; }
 }
 
@@ -43,11 +43,8 @@ public class SiteSettingsService(ApplicationDbContext db) : ISiteSettings
     {
         get
         {
-            var phone = Get("contact.phone");
-            var digits = new string(phone.Where(char.IsDigit).ToArray());
-            if (string.IsNullOrEmpty(digits)) return string.Empty;
-            // Führende 0 zur internationalen +49-Form (bewusst wie bisher: +49 + lokale Ziffern).
-            return "+49" + digits;
+            var nummer = Telefonnummer.International(Get("contact.phone", "0177 – 838 78 98"));
+            return nummer.Length == 0 ? string.Empty : "+" + nummer;
         }
     }
 }
