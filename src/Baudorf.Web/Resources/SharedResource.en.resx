@@ -79,4 +79,7 @@
   <data name="Leistungen können jetzt auch im CRM bearbeitet werden:" xml:space="preserve">
     <value>Services can now also be edited in the CRM:</value>
   </data>
+  <data name="Der Status ist Off-Market. Deshalb ist diese Sperre immer eingeschaltet. Zum Ausschalten zuerst den Status ändern." xml:space="preserve">
+    <value>The status is Off-Market, so this lock is always on. To turn it off, change the status first.</value>
+  </data>
 </root>

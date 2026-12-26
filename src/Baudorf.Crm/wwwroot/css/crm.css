@@ -512,6 +512,7 @@ a.mini:hover, .mini-link:hover { background: var(--bg-subtle); }
 .switch-ui::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); transition: transform .15s; }
 .switch input:checked + .switch-ui { background: var(--ink); }
 .switch input:checked + .switch-ui::after { transform: translateX(14px); }
+.switch input[aria-disabled=true] + .switch-ui { opacity: .5; cursor: not-allowed; }
 .switch input:focus-visible + .switch-ui { outline: 2px solid var(--gold); outline-offset: 2px; }
 .field-switch { align-self: end; height: 34px; }
 .form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; position: sticky; bottom: 0; padding: 12px 0; background: linear-gradient(transparent, var(--bg-app) 30%); }

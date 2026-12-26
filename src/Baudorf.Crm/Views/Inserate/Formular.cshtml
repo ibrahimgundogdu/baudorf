@@ -38,7 +38,7 @@
     <label class="switch"><input type="checkbox" asp-for="IstVeroeffentlicht" /><span class="switch-ui"></span><span>@T("Auf der Website zeigen")</span></label>
     <label class="switch"><input type="checkbox" asp-for="IstOffMarket" /><span class="switch-ui"></span><span>@T("Details nur für freigegebene Kunden")</span></label>
     <p class="hint">@T("Eingeschaltet: Besucher sehen nur, dass es das Objekt gibt. Details sehen Kunden, die angemeldet und freigegeben sind.")</p>
-    <div class="alert" data-offmarket-hinweis hidden><svg class="i"><use href="#i-alert" /></svg><span>@T("Der Status ist Off-Market, aber alle Besucher sehen die Details. Wenn das nicht gewollt ist, den Schalter „Details nur für freigegebene Kunden“ einschalten.")</span></div>
+    <div class="alert" role="status" data-offmarket-hinweis hidden><svg class="i"><use href="#i-lock" /></svg><span>@T("Der Status ist Off-Market. Deshalb ist dieser Schalter immer eingeschaltet. Zum Ausschalten zuerst den Status ändern.")</span></div>
     <label class="switch"><input type="checkbox" asp-for="IstFeatured" /><span class="switch-ui"></span><span>@T("Auf der Startseite hervorheben")</span></label>
   </section>
 

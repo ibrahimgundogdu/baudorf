@@ -41,6 +41,7 @@ public class PropertiesController(ApplicationDbContext db, IStorageService stora
         if (!ModelState.IsValid) return View("Form", model);
         await AssignUniqueSlugAsync(model);
 
+        model.SperreAnwenden();
         model.CreatedAt = DateTimeOffset.UtcNow;
         db.Properties.Add(model);
         await db.SaveChangesAsync();
@@ -83,6 +84,7 @@ public class PropertiesController(ApplicationDbContext db, IStorageService stora
         p.Einheiten = model.Einheiten; p.Faktor = model.Faktor; p.RenditeProzent = model.RenditeProzent;
         p.Kaufpreis = model.Kaufpreis; p.Beschreibung = model.Beschreibung; p.VideoUrl = model.VideoUrl;
         p.IstOffMarket = model.IstOffMarket; p.IstFeatured = model.IstFeatured; p.IstVeroeffentlicht = model.IstVeroeffentlicht;
+        p.SperreAnwenden();
         p.MetaTitle = model.MetaTitle; p.MetaDescription = model.MetaDescription;
         p.UpdatedAt = DateTimeOffset.UtcNow;
 

@@ -159,6 +159,7 @@
         <legend>Sichtbarkeit</legend>
         <div class="bd-checkline"><input asp-for="IstVeroeffentlicht" /> <label asp-for="IstVeroeffentlicht">Veröffentlicht (auf der Website sichtbar)</label></div>
         <div class="bd-checkline"><input asp-for="IstOffMarket" /> <label asp-for="IstOffMarket">Off-Market (Details nur für freigegebene Investoren)</label></div>
+        <p class="bd-muted" id="offMarketHinweis" hidden>@L["Der Status ist Off-Market. Deshalb ist diese Sperre immer eingeschaltet. Zum Ausschalten zuerst den Status ändern."]</p>
         <div class="bd-checkline"><input asp-for="IstFeatured" /> <label asp-for="IstFeatured">Featured (auf der Startseite hervorheben)</label></div>
     </fieldset>
 
@@ -256,4 +257,15 @@
 @section Scripts {
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Status Off-Market: Details sind immer gesperrt (der Server erzwingt es ebenfalls).
+        (function () {
+            var status = document.getElementById("Status"), sperre = document.getElementById("IstOffMarket"), hinweis = document.getElementById("offMarketHinweis");
+            var gewaehlt = sperre.checked;
+            function fest() { return status.value === "@((int)PropertyStatus.OffMarket)"; }
+            function pruefe() { sperre.checked = fest() || gewaehlt; sperre.setAttribute("aria-disabled", fest()); hinweis.hidden = !fest(); }
+            sperre.addEventListener("change", function () { if (!fest()) gewaehlt = sperre.checked; pruefe(); });
+            status.addEventListener("change", pruefe); pruefe();
+        })();
+    </script>
 }

@@ -900,7 +900,7 @@ public static partial class Sprache
         ["Änderungen an Fotos gelten sofort. Reihenfolge mit den Pfeilen oder durch Ziehen ändern. Entfernte Fotos bleiben in der Mediathek."] = "Photo changes apply immediately. Change the order with the arrows or by dragging. Removed photos stay in the media library.",
         ["Details nur für freigegebene Kunden"] = "Details for approved clients only",
         ["Eingeschaltet: Besucher sehen nur, dass es das Objekt gibt. Details sehen Kunden, die angemeldet und freigegeben sind."] = "When on: visitors only see that the listing exists. Clients who are signed in and approved see the details.",
-        ["Der Status ist Off-Market, aber alle Besucher sehen die Details. Wenn das nicht gewollt ist, den Schalter „Details nur für freigegebene Kunden“ einschalten."] = "The status is Off-Market, but every visitor can see the details. If that is not intended, turn on “Details for approved clients only”.",
+        ["Der Status ist Off-Market. Deshalb ist dieser Schalter immer eingeschaltet. Zum Ausschalten zuerst den Status ändern."] = "The status is Off-Market, so this switch is always on. To turn it off, change the status first.",
         ["Auf der Startseite hervorheben"] = "Feature on the home page",
         ["z. B. Velbert, NRW"] = "e.g. Velbert, NRW",
         ["Genaue Adresse"] = "Exact address",

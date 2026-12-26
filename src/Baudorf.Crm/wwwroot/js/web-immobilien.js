@@ -8,11 +8,18 @@
   let laeuft = false;
   window.addEventListener("beforeunload", (e) => { if (laeuft) e.preventDefault(); });
 
-  // ---------- Hinweis: Status Off-Market, aber Details offen
+  // ---------- Status Off-Market: Details sind immer gesperrt (der Server erzwingt es ebenfalls)
   const el = form.elements, hinweis = form.querySelector("[data-offmarket-hinweis]");
-  const schalter = (n) => form.querySelector(`input[type=checkbox][name="${n}"]`).checked;
-  const pruefe = () => { hinweis.hidden = !(el.Status.value === "OffMarket" && schalter("IstVeroeffentlicht") && !schalter("IstOffMarket")); };
-  form.addEventListener("change", pruefe); pruefe();
+  const sperre = form.querySelector('input[type=checkbox][name="IstOffMarket"]');
+  let gewaehlt = sperre.checked;
+  const pruefe = () => {
+    const fest = el.Status.value === "OffMarket";
+    sperre.checked = fest || gewaehlt;
+    sperre.setAttribute("aria-disabled", fest);
+    hinweis.hidden = !fest;
+  };
+  sperre.addEventListener("change", () => { if (el.Status.value !== "OffMarket") gewaehlt = sperre.checked; pruefe(); });
+  el.Status.addEventListener("change", pruefe); pruefe();
 
   Web.editor(el.Beschreibung, form.querySelector("[data-editor]"));
 

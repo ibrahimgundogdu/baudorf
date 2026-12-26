@@ -60,6 +60,9 @@ public class Property
     public bool IstFeatured { get; set; }
     public bool IstVeroeffentlicht { get; set; }
 
+    /// <summary>Status Off-Market sperrt die Details immer. Vor jedem Speichern aus einem Formular aufrufen.</summary>
+    public void SperreAnwenden() => IstOffMarket |= Status == PropertyStatus.OffMarket;
+
     // SEO
     [MaxLength(200)] public string? MetaTitle { get; set; }
     [MaxLength(320)] public string? MetaDescription { get; set; }

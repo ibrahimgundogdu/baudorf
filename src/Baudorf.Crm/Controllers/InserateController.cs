@@ -142,6 +142,7 @@ public class InserateController(ApplicationDbContext db, WebAblage ablage, WebSt
         if (Zeilen(f.Beschreibung) != Zeilen(p.Beschreibung)) p.Beschreibung = WebHtml.Saeubern(f.Beschreibung);
         p.MetaTitle = Leer(f.MetaTitle); p.MetaDescription = Leer(f.MetaDescription);
         p.IstVeroeffentlicht = f.IstVeroeffentlicht; p.IstOffMarket = f.IstOffMarket; p.IstFeatured = f.IstFeatured;
+        p.SperreAnwenden();
         if (id == 0) { p.CreatedAt = DateTimeOffset.UtcNow; db.Properties.Add(p); }
         else p.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync();
