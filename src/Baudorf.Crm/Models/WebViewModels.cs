@@ -158,3 +158,17 @@ public sealed class BeitragForm
 public sealed record KundenzugaengeVm(List<Kundenzugang> Zeilen, string Filter, string? Q, int Alle, int Wartend, int Freigegeben);
 public sealed record KundenAufruf(int PropertyId, string Titel, int Anzahl, DateTimeOffset Zuletzt);
 public sealed record KundenzugangVm(Kundenzugang Kunde, List<KundenAufruf> Aufrufe);
+
+public sealed class RechtstextForm
+{
+    public string? Stand { get; set; }
+
+    [Required(ErrorMessage = "Bitte einen Titel eingeben."), StringLength(120)] public string? Titel { get; set; }
+    [StringLength(80)] public string? Overline { get; set; }
+    public string? Text { get; set; }
+
+    // nur Anzeige
+    [BindNever, ValidateNever] public int Id { get; set; }
+    [BindNever, ValidateNever] public DateTimeOffset GeaendertAm { get; set; }
+    [BindNever, ValidateNever] public string? Seite { get; set; }
+}

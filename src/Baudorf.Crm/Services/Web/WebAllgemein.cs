@@ -24,6 +24,9 @@ public sealed record WebStatus(bool Aktiv, string BaseUrl, string? MedienUrl)
 
     public string Seite(BlogPost b) => $"{BaseUrl}/Aktuelles/{Uri.EscapeDataString(b.Slug)}";
 
+    /// <summary>Feste Adressen der Rechtstexte (Views/Legal der Website).</summary>
+    public string Seite(LegalPage l) => $"{BaseUrl}/Legal/{Uri.EscapeDataString(l.Slug.Length == 0 ? "" : char.ToUpperInvariant(l.Slug[0]) + l.Slug[1..])}";
+
     /// <summary>Herkunft der Bilder für die Content-Security-Policy.</summary>
     public IEnumerable<string> BildQuellen =>
         !Aktiv ? [] : new[] { BaseUrl, MedienUrl }.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct();

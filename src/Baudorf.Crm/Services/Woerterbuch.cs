@@ -1053,5 +1053,11 @@ public static partial class Sprache
         ["Privatinvestor"] = "Private investor",
         ["Wohnungsgesellschaft"] = "Housing company",
         ["Bauträger / Projektentwickler"] = "Property developer",
+        ["Rechtstexte"] = "Legal texts",
+        ["Diese Seiten sind unten auf jeder Seite von baudorf.de verlinkt. Änderungen gelten sofort."] = "These pages are linked at the bottom of every page of baudorf.de. Changes apply immediately.",
+        ["Zuletzt geändert am {0}"] = "Last changed on {0}",
+        ["Dieser Text ist rechtlich verbindlich. Inhaltliche Änderungen bitte vorher fachlich prüfen lassen."] = "This text is legally binding. Please have changes to the content checked by a professional first.",
+        ["Der Text darf nicht leer sein. Die Website verlinkt diese Seite überall."] = "The text must not be empty. The website links to this page everywhere.",
+        ["Dieser Rechtstext wurde inzwischen an anderer Stelle geändert. Bitte die Seite neu laden und die Änderung noch einmal eingeben."] = "This legal text has been changed somewhere else in the meantime. Please reload the page and enter the change again.",
     };
 }

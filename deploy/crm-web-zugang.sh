@@ -4,7 +4,7 @@
 #   sudo ./crm-web-zugang.sh
 #
 # - baudorf veritabanında kısıtlı rol baudorf_crm_web: yalnızca ilanlar, fotoğraf bağlantıları,
-#   medya listesi, seçenek listesi, blog, ekip, hizmetler ve ana sayfa. Taleplere ve ayarlara erişemez.
+#   medya listesi, seçenek listesi, blog, ekip, hizmetler, ana sayfa ve hukuki metinler. Taleplere ve ayarlara erişemez.
 #   Müşteri hesaplarında yalnızca profil alanlarını okur ve gizli ilan onayını değiştirir (sütun bazında);
 #   güvenlik alanlarını ve IP adreslerini göremez, hesap ekleyemez ve silemez.
 # - Bağlantıyı ve R2 değerlerini /etc/baudorf/baudorf-crm.env'e ekler (değerler ekrana yazılmaz).
@@ -21,6 +21,7 @@ GRANT CONNECT ON DATABASE "$DB" TO $ROLE;
 GRANT USAGE ON SCHEMA public TO $ROLE;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "Properties", "PropertyMedia", "BlogPosts", "TeamMembers", "Leistungen", "HomeSectionItems" TO $ROLE;
 GRANT SELECT, UPDATE ON "HomeSections" TO $ROLE;
+GRANT SELECT, UPDATE ("Titel", "Overline", "BodyHtml", "UpdatedAt") ON "LegalPages" TO $ROLE;
 GRANT SELECT, INSERT ON "MediaAssets" TO $ROLE;
 GRANT SELECT ON "LookupOptions" TO $ROLE;
 GRANT SELECT ("Id", "AnzeigeName", "Firma", "Beruf", "Investorentyp", "Registrierungsgrund", "AgbAkzeptiertAm", "IstFreigegeben", "CreatedAt", "FreigegebenAm", "Email", "PhoneNumber") ON "AspNetUsers" TO $ROLE;

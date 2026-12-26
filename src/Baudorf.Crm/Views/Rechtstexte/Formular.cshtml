@@ -1,0 +1,37 @@
+@model RechtstextForm
+@{
+    ViewData["Title"] = Model.Titel ?? T("Rechtstexte");
+    ViewData["Nav"] = "web-rechtstexte";
+}
+<link rel="stylesheet" href="~/lib/quill/quill.snow.css" asp-append-version="true" />
+<nav class="crumbs"><a href="/web/rechtstexte">@T("Rechtstexte")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>
+<header class="page-head">
+  <div><h1 class="title web-titel">@ViewData["Title"]</h1>
+    <p class="row-sub">@TF("Zuletzt geändert am {0}", Fmt.DatumZeit(Ortszeit.Lokal(Model.GeaendertAm.UtcDateTime)))</p></div>
+  <div class="head-actions"><a class="btn btn-secondary" href="@Model.Seite" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg>@T("Auf der Website ansehen")</a></div>
+</header>
+<form method="post" asp-antiforgery="true" action="/web/rechtstexte/@Model.Id" class="form web-form" data-web-formular>
+  <input type="hidden" asp-for="Stand" />
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@(ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage ?? T("Bitte die markierten Felder prüfen."))</span></div>
+  }
+  <section class="card form-sec">
+    <h2 id="text">@T("Text")</h2>
+    <p class="hint">@T("Dieser Text ist rechtlich verbindlich. Inhaltliche Änderungen bitte vorher fachlich prüfen lassen.")</p>
+    <label class="field"><span>@T("Titel")</span><input class="input" asp-for="Titel" maxlength="120" /><span asp-validation-for="Titel" class="err"></span></label>
+    <label class="field"><span>@T("Kleine Zeile über dem Titel")</span><input class="input" asp-for="Overline" maxlength="80" /><span asp-validation-for="Overline" class="err"></span></label>
+    <div data-editor></div>
+    <textarea class="input" asp-for="Text" rows="22" data-text aria-labelledby="text"></textarea>
+    <span asp-validation-for="Text" class="err"></span>
+  </section>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="/web/rechtstexte">@T("Abbrechen")</a>
+    <button class="btn btn-primary" type="submit" data-speichern>@T("Speichern")</button>
+  </div>
+</form>
+@section Skripte {
+  <script src="~/lib/quill/quill.js" asp-append-version="true"></script>
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
+  <script src="~/js/web-formular.js" asp-append-version="true"></script>
+}

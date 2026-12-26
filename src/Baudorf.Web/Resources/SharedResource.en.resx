@@ -82,6 +82,9 @@
   <data name="Der Status ist Off-Market. Deshalb ist diese Sperre immer eingeschaltet. Zum Ausschalten zuerst den Status ändern." xml:space="preserve">
     <value>The status is Off-Market, so this lock is always on. To turn it off, change the status first.</value>
   </data>
+  <data name="Rechtstexte können jetzt auch im CRM bearbeitet werden:" xml:space="preserve">
+    <value>Legal texts can now also be edited in the CRM:</value>
+  </data>
   <data name="Kundenzugänge können jetzt auch im CRM freigegeben werden:" xml:space="preserve">
     <value>Customer access can now also be approved in the CRM:</value>
   </data>

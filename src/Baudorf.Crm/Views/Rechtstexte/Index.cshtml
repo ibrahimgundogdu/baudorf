@@ -1,0 +1,22 @@
+@model List<LegalPage>
+@{
+    ViewData["Title"] = T("Rechtstexte");
+    ViewData["Nav"] = "web-rechtstexte";
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Rechtstexte")</h1>
+    <p class="row-sub">@T("Diese Seiten sind unten auf jeder Seite von baudorf.de verlinkt. Änderungen gelten sofort.")</p></div>
+</header>
+<div class="care-liste web-liste">
+  @foreach (var l in Model)
+  {
+    <div class="mrow">
+      <a class="banner-link" href="/web/rechtstexte/@l.Id">
+        <span class="row-main">
+          <span class="row-title">@l.Titel</span>
+          <span class="row-sub">@TF("Zuletzt geändert am {0}", Fmt.DatumZeit(Ortszeit.Lokal(l.UpdatedAt.UtcDateTime)))</span>
+        </span>
+      </a>
+    </div>
+  }
+</div>
