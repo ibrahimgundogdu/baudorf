@@ -3,6 +3,7 @@ using System;
 using Baudorf.PropertyCare.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -11,9 +12,11 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Baudorf.PropertyCare.Data.Migrations
 {
     [DbContext(typeof(PcDbContext))]
-    partial class PcDbContextModelSnapshot : ModelSnapshot
+    [Migration("20261226022239_BerichtEntwurf")]
+    partial class BerichtEntwurf
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
+        /// <inheritdoc />
+        protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -142,6 +145,9 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.Property<DateTime>("Beginn")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("BesuchId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("DurchgefuehrtVon")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -182,10 +188,42 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BesuchId")
+                        .IsUnique();
+
                     b.HasIndex("ObjektId", "Nummer")
                         .IsUnique();
 
                     b.ToTable("Berichte");
+                });
+
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.BerichtAufgabe", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BerichtId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Erledigt")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Reihenfolge")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BerichtId");
+
+                    b.ToTable("BerichtAufgaben");
                 });
 
             modelBuilder.Entity("Baudorf.PropertyCare.Data.BerichtFoto", b =>
@@ -202,10 +240,16 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.Property<int>("BerichtId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Pfad")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<int?>("PruefPunktId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Raum")
                         .IsRequired()
@@ -217,7 +261,8 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BerichtId");
+                    b.HasIndex("BerichtId", "ClientId")
+                        .IsUnique();
 
                     b.ToTable("Fotos");
                 });
@@ -293,6 +338,11 @@ namespace Baudorf.PropertyCare.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)");
+
+                    b.Property<bool>("Veroeffentlicht")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.HasKey("Id");
 
@@ -392,6 +442,9 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.Property<int?>("BerichtId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("EntschiedenAm")
                         .HasColumnType("timestamp with time zone");
 
@@ -407,6 +460,9 @@ namespace Baudorf.PropertyCare.Data.Migrations
                         .HasColumnType("character varying(120)");
 
                     b.Property<int>("ObjektId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PruefPunktId")
                         .HasColumnType("integer");
 
                     b.Property<string>("Rueckfrage")
@@ -426,7 +482,15 @@ namespace Baudorf.PropertyCare.Data.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)");
 
+                    b.Property<bool>("Veroeffentlicht")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ObjektId", "ClientId")
+                        .IsUnique();
 
                     b.HasIndex("ObjektId", "Status");
 
@@ -545,6 +609,11 @@ namespace Baudorf.PropertyCare.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<bool>("Geprueft")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("Gruppe")
                         .IsRequired()
@@ -706,7 +775,8 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BerichtId");
+                    b.HasIndex("BerichtId", "Art")
+                        .IsUnique();
 
                     b.ToTable("Zaehlerstaende");
                 });
@@ -831,13 +901,31 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
             modelBuilder.Entity("Baudorf.PropertyCare.Data.Bericht", b =>
                 {
+                    b.HasOne("Baudorf.PropertyCare.Data.Besuch", "Besuch")
+                        .WithMany()
+                        .HasForeignKey("BesuchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Baudorf.PropertyCare.Data.Objekt", "Objekt")
                         .WithMany("Berichte")
                         .HasForeignKey("ObjektId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Besuch");
+
                     b.Navigation("Objekt");
+                });
+
+            modelBuilder.Entity("Baudorf.PropertyCare.Data.BerichtAufgabe", b =>
+                {
+                    b.HasOne("Baudorf.PropertyCare.Data.Bericht", "Bericht")
+                        .WithMany("Aufgaben")
+                        .HasForeignKey("BerichtId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bericht");
                 });
 
             modelBuilder.Entity("Baudorf.PropertyCare.Data.BerichtFoto", b =>
@@ -963,6 +1051,8 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
             modelBuilder.Entity("Baudorf.PropertyCare.Data.Bericht", b =>
                 {
+                    b.Navigation("Aufgaben");
+
                     b.Navigation("Fotos");
 
                     b.Navigation("PruefPunkte");

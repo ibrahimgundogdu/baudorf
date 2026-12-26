@@ -16,6 +16,8 @@ public static class CrmRollen
     public const string PolicyZugang = "CrmZugang";
     public const string PolicyBearbeiten = "CrmBearbeiten";
     public const string PolicyAdmin = "CrmAdmin";
+    /// <summary>Arbeitsbereich Property Care (Berichte und Fotos aus Kundenhäusern).</summary>
+    public const string PolicyCare = "CrmCare";
 }
 
 public static class BenutzerExtensions

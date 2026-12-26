@@ -16,7 +16,7 @@ public class Anfrage
     [MaxLength(200)] public string Email { get; set; } = "";
     [MaxLength(60)] public string Telefon { get; set; } = "";
     [MaxLength(120)] public string? Ort { get; set; }
-    /// <summary>Schlüssel aus <see cref="Baudorf.PropertyCare.Services.Inhalte.Anliegen"/>.</summary>
+    /// <summary>Schlüssel aus Inhalte.Anliegen der Website.</summary>
     [MaxLength(40)] public string Anliegen { get; set; } = "";
     [MaxLength(4000)] public string Nachricht { get; set; } = "";
     [MaxLength(5)] public string Sprache { get; set; } = "de";
@@ -38,7 +38,7 @@ public class Objekt
     [MaxLength(120)] public string Bezeichnung { get; set; } = "";   // z. B. "Einfamilienhaus"
     [MaxLength(200)] public string Adresse { get; set; } = "";
     [MaxLength(120)] public string Ort { get; set; } = "";           // z. B. "Essen-Bredeney"
-    /// <summary>Leistungs-Slug aus <see cref="Baudorf.PropertyCare.Services.Inhalte.Leistungen"/>.</summary>
+    /// <summary>Leistungs-Slug aus Inhalte.Leistungen der Website.</summary>
     [MaxLength(40)] public string Leistung { get; set; } = "";
     public Mandat Mandat { get; set; }
     [MaxLength(300)] public string? TitelbildPfad { get; set; }
@@ -91,10 +91,25 @@ public class Bericht
     [MaxLength(2000)] public string? Zusammenfassung { get; set; }
     public bool Veroeffentlicht { get; set; }
     public DateTime? VeroeffentlichtAm { get; set; }
+    /// <summary>Geplanter Besuch, aus dem der Bericht entstanden ist (höchstens ein Bericht pro Besuch).</summary>
+    public int? BesuchId { get; set; }
+    public Besuch? Besuch { get; set; }
 
+    public List<BerichtAufgabe> Aufgaben { get; set; } = [];
     public List<BerichtFoto> Fotos { get; set; } = [];
     public List<PruefPunkt> PruefPunkte { get; set; } = [];
     public List<Zaehlerstand> Zaehlerstaende { get; set; } = [];
+}
+
+/// <summary>Abhakbare Aufgabe des Besuchs (intern, erscheint nicht im Kundenbereich).</summary>
+public class BerichtAufgabe
+{
+    public int Id { get; set; }
+    public int BerichtId { get; set; }
+    public Bericht Bericht { get; set; } = null!;
+    [MaxLength(300)] public string Text { get; set; } = "";
+    public bool Erledigt { get; set; }
+    public int Reihenfolge { get; set; }
 }
 
 public class BerichtFoto
@@ -107,6 +122,10 @@ public class BerichtFoto
     [MaxLength(120)] public string Raum { get; set; } = "";
     public DateTime AufgenommenAm { get; set; }
     public int Reihenfolge { get; set; }
+    /// <summary>Vom Gerät vergeben: ein wiederholter Upload (Funkloch) legt kein zweites Foto an.</summary>
+    public Guid? ClientId { get; set; }
+    /// <summary>Foto zu einem auffälligen Prüfpunkt.</summary>
+    public int? PruefPunktId { get; set; }
 }
 
 public class PruefPunkt
@@ -118,6 +137,8 @@ public class PruefPunkt
     [MaxLength(120)] public string Bezeichnung { get; set; } = "";
     [MaxLength(120)] public string Ergebnis { get; set; } = "";
     public bool Ok { get; set; } = true;
+    /// <summary>false: noch offen. Offene Punkte sieht der Kunde nie.</summary>
+    public bool Geprueft { get; set; } = true;
     public int Reihenfolge { get; set; }
 }
 
@@ -155,6 +176,11 @@ public class Hinweis
     public DateTime? EntschiedenAm { get; set; }
     [MaxLength(120)] public string? EntschiedenVon { get; set; }
     [MaxLength(2000)] public string? Rueckfrage { get; set; }
+    /// <summary>false: gehört zu einem Berichtsentwurf und ist im Kundenbereich noch nicht sichtbar.</summary>
+    public bool Veroeffentlicht { get; set; } = true;
+    public int? PruefPunktId { get; set; }
+    /// <summary>Vom Gerät vergeben, siehe <see cref="BerichtFoto.ClientId"/>.</summary>
+    public Guid? ClientId { get; set; }
 }
 
 public class Dokument
@@ -167,6 +193,8 @@ public class Dokument
     [MaxLength(300)] public string Pfad { get; set; } = "";
     [MaxLength(100)] public string ContentType { get; set; } = "application/pdf";
     public long Groesse { get; set; }
+    /// <summary>false: Angebot zu einem Hinweis im Entwurf, im Kundenbereich noch nicht sichtbar.</summary>
+    public bool Veroeffentlicht { get; set; } = true;
     public DateTime ErstelltAm { get; set; } = DateTime.UtcNow;
 }
 

@@ -84,6 +84,10 @@ public class KundenbereichController(
     PcDbContext db, Kundenzugang zugang, IEmailService mail, IOptions<EmailOptions> emailOptions,
     ILogger<KundenbereichController> logger) : Controller
 {
+    // Entwürfe (noch nicht veröffentlichte Berichte) gehen den Kunden nichts an
+    private IQueryable<Hinweis> Hinweisliste => db.Hinweise.Where(h => h.Veroeffentlicht);
+    private IQueryable<Dokument> Dokumentliste => db.Dokumente.Where(d => d.Veroeffentlicht);
+
     private string Name => User.FindFirst("name")?.Value ?? User.FindFirst("email")?.Value ?? "";
 
     public override async Task OnActionExecutionAsync(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context,
@@ -92,7 +96,7 @@ public class KundenbereichController(
         ViewData["Kunde"] = Name;
         // Badge in der Navigation: Hinweise, die auf eine Entscheidung warten
         var sichtbar = zugang.Objekte(User).Select(o => o.Id);
-        ViewData["OffeneFreigaben"] = await db.Hinweise.CountAsync(h => sichtbar.Contains(h.ObjektId)
+        ViewData["OffeneFreigaben"] = await Hinweisliste.CountAsync(h => sichtbar.Contains(h.ObjektId)
             && h.Status == HinweisStatus.Offen && h.Art == HinweisArt.Empfehlung);
         await next();
     }
@@ -119,18 +123,19 @@ public class KundenbereichController(
             var b = berichte.FirstOrDefault(x => x.ObjektId == o.Id);
             vm.LetzterBericht[o.Id] = b is null ? null : new Bericht { Id = b.Id, Nummer = b.Nummer, Beginn = b.Beginn, Status = b.Status };
         }
-        vm.OffeneHinweise = await db.Hinweise.AsNoTracking().Include(h => h.Objekt)
+        vm.OffeneHinweise = await Hinweisliste.AsNoTracking().Include(h => h.Objekt)
             .Where(h => ids.Contains(h.ObjektId) && h.Status == HinweisStatus.Offen).OrderByDescending(h => h.ErstelltAm).ToListAsync();
         vm.NaechsterBesuch = await db.Besuche.AsNoTracking().Include(b => b.Objekt)
-            .Where(b => ids.Contains(b.ObjektId) && b.GeplantAm >= DateTime.UtcNow.Date).OrderBy(b => b.GeplantAm).FirstOrDefaultAsync();
+            .Where(b => ids.Contains(b.ObjektId) && b.GeplantAm >= DateTime.UtcNow.Date
+                && !db.Berichte.Any(r => r.BesuchId == b.Id && r.Veroeffentlicht)).OrderBy(b => b.GeplantAm).FirstOrDefaultAsync();
 
         var name = objekte.ToDictionary(o => o.Id, o => $"{o.Bezeichnung} {o.Ort}");
         foreach (var b in berichte.Take(6))
             vm.Aktivitaeten.Add(new(b.VeroeffentlichtAm ?? b.Beginn, "file", Sprache.T("Kontrollbericht veröffentlicht", "Inspection report published"),
                 $"{name[b.ObjektId]} · {b.Fotos} {(b.Fotos == 1 ? Sprache.T("Foto", "photo") : Sprache.T("Fotos", "photos"))}", $"/kundenbereich/bericht/{b.Id}"));
-        foreach (var h in await db.Hinweise.AsNoTracking().Where(h => ids.Contains(h.ObjektId)).OrderByDescending(h => h.ErstelltAm).Take(4).ToListAsync())
+        foreach (var h in await Hinweisliste.AsNoTracking().Where(h => ids.Contains(h.ObjektId)).OrderByDescending(h => h.ErstelltAm).Take(4).ToListAsync())
             vm.Aktivitaeten.Add(new(h.ErstelltAm, "alert", Sprache.T("Neuer Hinweis: ", "New note: ") + h.Titel, name[h.ObjektId], "/kundenbereich/hinweise"));
-        foreach (var d in await db.Dokumente.AsNoTracking().Where(d => ids.Contains(d.ObjektId)).OrderByDescending(d => d.ErstelltAm).Take(4).ToListAsync())
+        foreach (var d in await Dokumentliste.AsNoTracking().Where(d => ids.Contains(d.ObjektId)).OrderByDescending(d => d.ErstelltAm).Take(4).ToListAsync())
             vm.Aktivitaeten.Add(new(d.ErstelltAm, "doc", Sprache.T("Dokument hinzugefügt: ", "Document added: ") + d.Titel, name[d.ObjektId], "/kundenbereich/dokumente"));
         foreach (var s in await db.Schluessel.AsNoTracking().Where(s => ids.Contains(s.ObjektId)).OrderByDescending(s => s.Zeitpunkt).Take(4).ToListAsync())
             vm.Aktivitaeten.Add(new(s.Zeitpunkt, "key", s.Text, name[s.ObjektId], "/kundenbereich/schluessel"));
@@ -151,7 +156,7 @@ public class KundenbereichController(
         vm.Berichte = await basis.OrderByDescending(b => b.Beginn).Take(200)
             .Select(b => new BerichtZeile(b.Id, b.Nummer, b.Beginn, b.Ende, b.ObjektId, b.Objekt.Bezeichnung, b.Objekt.Ort, b.Status,
                 b.Fotos.Count, b.Fotos.OrderBy(x => x.Reihenfolge).Select(x => (int?)x.Id).FirstOrDefault(),
-                b.PruefPunkte.Count(x => x.Ok), b.PruefPunkte.Count, db.Hinweise.Count(h => h.BerichtId == b.Id)))
+                b.PruefPunkte.Count(x => x.Geprueft && x.Ok), b.PruefPunkte.Count(x => x.Geprueft), db.Hinweise.Count(h => h.BerichtId == b.Id && h.Veroeffentlicht)))
             .ToListAsync();
         vm.Berechtigte = (await db.Zugaenge.AsNoTracking().Where(z => ids.Contains(z.ObjektId))
                 .Select(z => new { z.Name, z.Email, z.Rolle, z.Objekt.Bezeichnung }).ToListAsync())
@@ -171,10 +176,10 @@ public class KundenbereichController(
     {
         ViewData["Nav"] = "berichte";
         var b = await db.Berichte.AsNoTracking()
-            .Include(x => x.Objekt).Include(x => x.Fotos).Include(x => x.PruefPunkte).Include(x => x.Zaehlerstaende)
+            .Include(x => x.Objekt).Include(x => x.Fotos).Include(x => x.PruefPunkte.Where(p => p.Geprueft)).Include(x => x.Zaehlerstaende)
             .FirstOrDefaultAsync(x => x.Id == id && x.Veroeffentlicht);
         if (b is null || !await zugang.DarfAsync(User, b.ObjektId)) return NotFound();
-        ViewData["Hinweise"] = await db.Hinweise.AsNoTracking().Where(h => h.BerichtId == id || (h.ObjektId == b.ObjektId && h.Status == HinweisStatus.Offen)).ToListAsync();
+        ViewData["Hinweise"] = await Hinweisliste.AsNoTracking().Where(h => h.BerichtId == id || (h.ObjektId == b.ObjektId && h.Status == HinweisStatus.Offen)).ToListAsync();
         return View(b);
     }
 
@@ -183,7 +188,7 @@ public class KundenbereichController(
     {
         ViewData["Nav"] = "hinweise";
         var ids = await zugang.Objekte(User).Select(o => o.Id).ToListAsync();
-        var alle = await db.Hinweise.AsNoTracking().Include(h => h.Objekt).Where(h => ids.Contains(h.ObjektId))
+        var alle = await Hinweisliste.AsNoTracking().Include(h => h.Objekt).Where(h => ids.Contains(h.ObjektId))
             .OrderByDescending(h => h.ErstelltAm).Take(300).ToListAsync();
         var vm = new HinweiseVm
         {
@@ -203,7 +208,7 @@ public class KundenbereichController(
             if (a.BerichtId is int bid)
                 vm.FotoIds = await db.Fotos.AsNoTracking().Where(f => f.BerichtId == bid).OrderBy(f => f.Reihenfolge).Select(f => f.Id).Take(3).ToListAsync();
             if (a.AngebotDokumentId is int did)
-                vm.Angebot = await db.Dokumente.AsNoTracking().FirstOrDefaultAsync(d => d.Id == did && d.ObjektId == a.ObjektId);
+                vm.Angebot = await Dokumentliste.AsNoTracking().FirstOrDefaultAsync(d => d.Id == did && d.ObjektId == a.ObjektId);
             vm.Verlauf.Add(new(Sprache.T("Hinweis beim Kontrollgang aufgenommen", "Note recorded during inspection"),
                 Anzeige.DatumZeit(a.ErstelltAm) + (a.ErstelltVon is null ? "" : " · " + a.ErstelltVon), true));
             if (a.AngebotBetrag is not null)
@@ -227,7 +232,7 @@ public class KundenbereichController(
     [EnableRateLimiting("kunde")]
     public async Task<IActionResult> HinweisEntscheiden(int id, string aktion, string? text)
     {
-        var h = await db.Hinweise.Include(x => x.Objekt).FirstOrDefaultAsync(x => x.Id == id);
+        var h = await Hinweisliste.Include(x => x.Objekt).FirstOrDefaultAsync(x => x.Id == id);
         if (h is null || !await zugang.DarfAsync(User, h.ObjektId)) return NotFound();
         if (h.Status != HinweisStatus.Offen) return RedirectToAction(nameof(Hinweise), new { id });
 
@@ -271,7 +276,7 @@ public class KundenbereichController(
         var vm = new DokumenteVm { Objekte = await ObjekteAsync() };
         var ids = vm.Objekte.Select(o => o.Id).ToList();
         if (objekt is int f && ids.Contains(f)) { ids = [f]; vm.Filter = f; }
-        var basis = db.Dokumente.AsNoTracking().Include(d => d.Objekt).Where(d => ids.Contains(d.ObjektId));
+        var basis = Dokumentliste.AsNoTracking().Include(d => d.Objekt).Where(d => ids.Contains(d.ObjektId));
         var zaehler = await basis.GroupBy(d => d.Kategorie).Select(g => new { g.Key, N = g.Count() }).ToListAsync();
         vm.Gesamt = zaehler.Sum(z => z.N);
         vm.Kategorien = DokumentKategorien.Select(k => (k, zaehler.FirstOrDefault(z => z.Key == k)?.N ?? 0))
@@ -360,10 +365,10 @@ public class KundenbereichController(
         var vm = new WartungVm { Objekte = objekte, Objekt = o };
         var heute = DateTime.UtcNow.Date;
 
-        foreach (var b in await db.Besuche.AsNoTracking().Where(b => b.ObjektId == o.Id && b.GeplantAm >= heute).OrderBy(b => b.GeplantAm).Take(3).ToListAsync())
+        foreach (var b in await db.Besuche.AsNoTracking().Where(b => b.ObjektId == o.Id && b.GeplantAm >= heute && !db.Berichte.Any(r => r.BesuchId == b.Id && r.Veroeffentlicht)).OrderBy(b => b.GeplantAm).Take(3).ToListAsync())
             vm.Anstehend.Add(new(b.GeplantAm, false, Sprache.T("Kontrollgang nach Plan", "Scheduled inspection"),
                 $"{Anzeige.Uhrzeit(b.GeplantAm)} {Sprache.T("Uhr", "")} · {b.Durch}".Replace("  ", " "), Sprache.T("Besuch", "Visit"), "visit", null, b));
-        foreach (var h in await db.Hinweise.AsNoTracking().Where(h => h.ObjektId == o.Id && h.Status == HinweisStatus.Offen && h.Art == HinweisArt.Empfehlung).ToListAsync())
+        foreach (var h in await Hinweisliste.AsNoTracking().Where(h => h.ObjektId == o.Id && h.Status == HinweisStatus.Offen && h.Art == HinweisArt.Empfehlung).ToListAsync())
             vm.Anstehend.Add(new(h.AngebotAm ?? h.ErstelltAm, false, h.Titel,
                 (h.AngebotVon is null ? "" : h.AngebotVon + " · ") + Sprache.T("nach Ihrer Freigabe", "after your approval"),
                 Sprache.T("Freigabe erbeten", "Approval requested"), "warn", $"/kundenbereich/hinweise?id={h.Id}", null));

@@ -5,10 +5,24 @@
     var name = User.Anzeigename();
 }
 <aside class="sidebar" aria-label="Hauptnavigation">
+  @if (Model.Care)
+  {
+  <details class="dropdown ws-switch">
+    <summary class="ws"><img src="~/img/baudorf-emblem-gold.png" alt="" width="22" height="22" /><span class="ws-name">Baudorf CRM</span><svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+    <div class="menu">
+      <div class="menu-label">Arbeitsbereich</div>
+      <a class="on" href="/">Baudorf CRM</a>
+      <a href="/care">Property Care</a>
+    </div>
+  </details>
+  }
+  else
+  {
   <div class="ws">
     <img src="~/img/baudorf-emblem-gold.png" alt="" width="22" height="22" />
     <div class="ws-name">Baudorf CRM</div>
   </div>
+  }
 
   <button type="button" class="search-btn" data-palette-open>
     <svg class="i"><use href="#i-search" /></svg><span>Suchen</span><kbd>Strg K</kbd>

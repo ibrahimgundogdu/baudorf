@@ -30,7 +30,7 @@ public class DateienController(PcDbContext db, Kundenzugang zugang, IDateiSpeich
     [HttpGet("dokument/{id:int}")]
     public async Task<IActionResult> Dokument(int id)
     {
-        var d = await db.Dokumente.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        var d = await db.Dokumente.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Veroeffentlicht);
         if (d is null || !await zugang.DarfAsync(User, d.ObjektId)) return NotFound();
         return await SendenAsync(d.Pfad, d.Titel + Path.GetExtension(d.Pfad));
     }

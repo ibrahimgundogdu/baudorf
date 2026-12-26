@@ -1,0 +1,75 @@
+@model CareObjektVm
+@{
+    var o = Model.Objekt;
+    ViewData["Title"] = o.Bezeichnung;
+    ViewData["Nav"] = "care-objekte";
+}
+<nav class="crumbs"><a href="/care/objekte">Objekte</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@o.Bezeichnung</span></nav>
+<header class="page-head">
+  <div><h1 class="title">@o.Bezeichnung @if (!o.Aktiv) { <span class="tag tag-gray">Inaktiv</span> }</h1><p class="row-sub">@o.Adresse, @o.Ort@(o.Kontrollrhythmus is null ? "" : " · " + o.Kontrollrhythmus)</p></div>
+  <div class="head-actions">
+    <a class="btn btn-secondary" href="/care/objekte/@o.Id/bearbeiten"><svg class="i"><use href="#i-edit" /></svg>Bearbeiten</a>
+    @if (o.Aktiv)
+    {
+      <form method="post" asp-antiforgery="true" action="/care/berichte/neu" data-confirm="Einen Bericht ohne geplanten Besuch beginnen?"><input type="hidden" name="objektId" value="@o.Id" />
+        <button class="btn btn-primary" type="submit"><svg class="i"><use href="#i-plus" /></svg>Neuer Bericht</button></form>
+    }
+  </div>
+</header>
+
+<div class="grid-2 grid-2-wide">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Geplante Besuche</h2></div>
+      @if (Model.Besuche.Count == 0) { <p class="muted">Kein Besuch geplant.</p> }
+      <div class="tasks">
+        @foreach (var b in Model.Besuche)
+        {
+          var am = Ortszeit.Lokal(b.GeplantAm);
+          <div class="task">
+            <div class="task-body">
+              <div class="task-title">@CareFmt.Tag(am), @CareFmt.Uhr(am) Uhr</div>
+              <div class="muted">@string.Join(" · ", BerichtService.Zeilen(b.Aufgaben).Prepend(b.Durch))</div>
+              @if (b.KundenWunsch is not null) { <div class="wunsch"><b>Wunsch des Kunden</b><p class="pre">@b.KundenWunsch</p></div> }
+            </div>
+            @if (am.Date == Zeit.Jetzt.Date) { <form method="post" asp-antiforgery="true" action="/care/besuche/@b.Id/starten"><button class="btn btn-primary btn-sm" type="submit">Starten</button></form> }
+            <form method="post" asp-antiforgery="true" action="/care/besuche/@b.Id/loeschen" data-confirm="Diesen Besuch löschen? Der Kunde sieht ihn dann nicht mehr."><button class="icon-btn" type="submit" aria-label="Besuch löschen"><svg class="i"><use href="#i-trash" /></svg></button></form>
+          </div>
+        }
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Berichte</h2></div>
+      @if (Model.Berichte.Count == 0) { <p class="muted">Noch kein Bericht.</p> }
+      <div class="rows">@foreach (var z in Model.Berichte) { <partial name="_CareBerichtZeile" model="z" /> }</div>
+    </section>
+  </div>
+  <aside class="stack">
+    @if (o.Aktiv)
+    {
+      <section class="card">
+        <div class="card-head"><h2>Besuch planen</h2></div>
+        <form method="post" asp-antiforgery="true" action="/care/objekte/@o.Id/besuche" class="stack-sm">
+          <div class="row-2">
+            <label class="field"><span>Datum</span><input class="input" type="date" name="datum" required min="@Zeit.Jetzt.ToString("yyyy-MM-dd")" /></label>
+            <label class="field"><span>Uhrzeit</span><input class="input" type="time" name="uhrzeit" required value="09:00" /></label>
+          </div>
+          <label class="field"><span>Aufgaben, eine pro Zeile (sieht der Kunde)</span><textarea class="input" name="aufgaben" rows="4" maxlength="2000">Kontrollgang nach Plan</textarea></label>
+          <label class="field"><span>Durch</span><input class="input" name="durch" maxlength="120" value="@User.Anzeigename()" /></label>
+          <button class="btn btn-primary" type="submit">Besuch planen</button>
+        </form>
+      </section>
+    }
+    <section class="card">
+      <div class="card-head"><h2>Titelbild</h2></div>
+      @if (o.TitelbildPfad is not null) { <img class="titelbild" src="/care/titelbild/@o.Id?v=@o.TitelbildPfad.GetHashCode()" alt="" /> }
+      <label class="btn btn-secondary btn-block datei-btn"><svg class="i"><use href="#i-image" /></svg><span>@(o.TitelbildPfad is null ? "Foto wählen" : "Foto ändern")</span><input type="file" accept="image/*" data-titelbild="/care/objekte/@o.Id/titelbild" /></label>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Kundenzugang</h2><a class="link" href="@Model.ZugaengeUrl" target="_blank" rel="noopener">Verwalten<svg class="i i-12"><use href="#i-external" /></svg></a></div>
+      @if (o.Zugaenge.Count == 0) { <p class="muted">Noch niemand. Ohne Zugang kann kein Kunde die Berichte sehen.</p> }
+      @foreach (var z in o.Zugaenge) { <div class="mini"><span class="av av-28 av-@Fmt.Farbe(z.Name)">@Fmt.Initialen(z.Name ?? z.Email)</span><span class="row-main"><span class="row-title">@(z.Name ?? z.Email)</span><span class="row-sub">@z.Email</span></span></div> }
+    </section>
+  </aside>
+</div>
+@section Skripte { <partial name="_CareSkripte" /> }

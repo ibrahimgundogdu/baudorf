@@ -11,7 +11,7 @@ RestartSec=5
 KillSignal=SIGINT
 SyslogIdentifier=baudorf-crm
 User=baudorf-crm
-# DB_CONNECTION, BaudorfId__ClientSecret (root 600)
+# DB_CONNECTION, BaudorfId__ClientSecret (root 600); für Property Care zusätzlich CARE_DB_CONNECTION, CareR2__*, Email__*
 EnvironmentFile=/etc/baudorf/baudorf-crm.env
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=ASPNETCORE_URLS=http://127.0.0.1:5020

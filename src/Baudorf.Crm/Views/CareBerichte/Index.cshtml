@@ -1,0 +1,56 @@
+@model CareBerichteVm
+@{
+    ViewData["Title"] = "Berichte";
+    ViewData["Nav"] = "care-berichte";
+    string Url(int? objekt, string? status) => "/care/berichte" + QueryString.Create(new Dictionary<string, string?> { ["objekt"] = objekt?.ToString(), ["status"] = status }.Where(x => x.Value is not null));
+}
+<header class="page-head">
+  <div class="title-row"><h1 class="title">Berichte</h1><span class="muted">@Model.Zeilen.Count</span></div>
+  <details class="dropdown">
+    <summary class="btn btn-primary"><svg class="i"><use href="#i-plus" /></svg>Neuer Bericht</summary>
+    <div class="menu menu-rechts">
+      <div class="menu-label">Für welches Objekt?</div>
+      @if (Model.Objekte.Count == 0) { <a href="/care/objekte/neu">Zuerst ein Objekt anlegen</a> }
+      <form method="post" asp-antiforgery="true" action="/care/berichte/neu">
+        @foreach (var (id, name) in Model.Objekte) { <button class="menu-btn" type="submit" name="objektId" value="@id">@name</button> }
+      </form>
+    </div>
+  </details>
+</header>
+<div class="chips">
+  <details class="dropdown">
+    <summary class="chip @(Model.Objekt is not null ? "chip-on" : "")"><svg class="i"><use href="#i-building" /></svg>@(Model.Objekte.FirstOrDefault(o => o.Id == Model.Objekt).Name ?? "Alle Objekte")<svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+    <div class="menu"><a href="@Url(null, Model.Status)">Alle Objekte</a>@foreach (var (id, name) in Model.Objekte) { <a class="@(id == Model.Objekt ? "on" : "")" href="@Url(id, Model.Status)">@name</a> }</div>
+  </details>
+  <a class="chip @(Model.Status is null ? "chip-on" : "")" href="@Url(Model.Objekt, null)">Alle</a>
+  <a class="chip @(Model.Status == "entwurf" ? "chip-on" : "")" href="@Url(Model.Objekt, "entwurf")">Entwürfe</a>
+  <a class="chip @(Model.Status == "veroeffentlicht" ? "chip-on" : "")" href="@Url(Model.Objekt, "veroeffentlicht")">Veröffentlicht</a>
+</div>
+@if (Model.Zeilen.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-note" /></svg><p>Keine Berichte.</p></div>
+}
+else
+{
+  <div class="table-wrap">
+    <table class="grid">
+      <thead><tr><th>Bericht</th><th>Objekt</th><th>Besuch</th><th>Status</th><th>Prüfpunkte</th><th>Fotos</th><th>Hinweise</th></tr></thead>
+      <tbody>
+        @foreach (var z in Model.Zeilen)
+        {
+          <tr data-href="/care/berichte/@z.Id">
+            <td><a class="cell-name" href="/care/berichte/@z.Id">@if (z.FotoId is int f) { <img class="mini-bild mini-bild-s" src="/care/foto/@f" alt="" loading="lazy" /> } else { <span class="mini-bild mini-bild-s ph-4"></span> }Bericht Nr. @z.Nummer</a></td>
+            <td>@z.Objekt <span class="muted">@z.Ort</span></td>
+            <td>@CareFmt.Kurz(Ortszeit.Lokal(z.Beginn))</td>
+            <td><partial name="_CareBerichtStatus" model="z.Veroeffentlicht" /></td>
+            <td>@z.Geprueft von @z.Punkte</td>
+            <td>@z.Fotos</td>
+            <td>@if (z.Hinweise == 0) { <span class="muted">keine</span> } else { <span class="tag tag-amber">@z.Hinweise</span> } @if (z.Freigegeben > 0) { <span class="tag tag-green">@z.Freigegeben freigegeben</span> }</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="mlist">@foreach (var z in Model.Zeilen) { <partial name="_CareBerichtZeile" model="z" /> }</div>
+}
+@section Skripte { <partial name="_CareSkripte" /> }

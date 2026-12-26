@@ -16,4 +16,10 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Arbeitsbereich Property Care: Datenmodell, Dateispeicher (R2) und E-Mail -->
+    <ProjectReference Include="..\Baudorf.PropertyCare.Data\Baudorf.PropertyCare.Data.csproj" />
+    <ProjectReference Include="..\Baudorf.Shared\Baudorf.Shared.csproj" />
+  </ItemGroup>
+
 </Project>

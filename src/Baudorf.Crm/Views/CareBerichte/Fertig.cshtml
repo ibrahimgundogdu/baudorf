@@ -1,0 +1,40 @@
+@model CareFertigVm
+@{
+    var b = Model.Bericht;
+    ViewData["Title"] = "Bericht Nr. " + b.Nummer;
+    ViewData["Nav"] = "care-berichte";
+    var an = TempData["Benachrichtigt"] as string;
+}
+@if (Model.Neu)
+{
+  <div class="fertig">
+    <span class="fertig-haken"><svg class="i"><use href="#i-check" /></svg></span>
+    <h1 class="title">Bericht Nr. @b.Nummer ist veröffentlicht</h1>
+    @if (!string.IsNullOrEmpty(an)) { <p class="muted">@an wurde per E-Mail benachrichtigt.</p> } else { <p class="muted">Es wurde niemand per E-Mail benachrichtigt.</p> }
+    <a class="btn btn-secondary" href="@Model.KundenUrl" target="_blank" rel="noopener"><svg class="i"><use href="#i-arrow-up-right" /></svg>Im Kundenbereich ansehen</a>
+    @if (Model.Naechster is { } n)
+    {
+      <h2 class="sec-h">Nächster Besuch</h2>
+      <div class="care-liste"><a class="mrow" href="/care">
+        @if (n.Bild is not null) { <img class="mini-bild" src="@n.Bild" alt="" /> } else { <span class="mini-bild ph-4"></span> }
+        <span class="row-main"><span class="row-title">@n.Objekt</span><span class="row-sub">@n.Adresse</span></span>
+        <span class="tag tag-blue">@(n.Am.Date == Zeit.Jetzt.Date ? CareFmt.Uhr(n.Am) + " Uhr" : CareFmt.Kurz(n.Am))</span></a></div>
+    }
+    <a class="btn btn-primary btn-block" href="/care">Zurück zu Heute</a>
+  </div>
+}
+else
+{
+  <nav class="crumbs"><a href="/care/berichte">Berichte</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>Nr. @b.Nummer</span></nav>
+  <header class="page-head">
+    <div><h1 class="title">Bericht Nr. @b.Nummer <partial name="_CareBerichtStatus" model="true" /></h1><p class="row-sub">@Model.Vorschau.ObjektName</p></div>
+    <div class="head-actions">
+      <form method="post" asp-antiforgery="true" action="/care/berichte/@b.Id/zurueckziehen" data-confirm="Bericht zurückziehen? Der Kunde sieht ihn erst wieder, wenn er neu veröffentlicht wird.">
+        <button class="btn btn-ghost" type="submit"><svg class="i"><use href="#i-edit" /></svg>Zurückziehen und ändern</button></form>
+      <a class="btn btn-secondary" href="@Model.KundenUrl" target="_blank" rel="noopener"><svg class="i"><use href="#i-arrow-up-right" /></svg>Im Kundenbereich</a>
+    </div>
+  </header>
+  ViewData["Alles"] = true;
+  <div class="care-schmal"><partial name="_Vorschau" model="Model.Vorschau" view-data="ViewData" /></div>
+}
+@section Skripte { <partial name="_CareSkripte" /> }

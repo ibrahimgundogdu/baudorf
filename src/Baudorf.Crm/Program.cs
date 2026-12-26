@@ -1,6 +1,10 @@
 using System.Globalization;
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Services;
+using Baudorf.Crm.Services.Care;
+using Baudorf.PropertyCare.Data;
+using Baudorf.Shared.Email;
+using Baudorf.Shared.Storage;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -25,6 +29,26 @@ builder.Services.AddSingleton<OrtsIndex>();
 builder.Services.AddScoped<MatchingService>();
 builder.Services.AddScoped<VerlaufService>();
 builder.Services.AddScoped<FeedService>();
+
+// --- Arbeitsbereich Property Care: eigene Datenbank (Migrationen wendet nur die Website an),
+//     derselbe private R2-Bucket wie die Website. Ohne CARE_DB_CONNECTION bleibt er ausgeblendet.
+var careConnection = config.GetConnectionString("Care") ?? config["CARE_DB_CONNECTION"];
+var careAktiv = !string.IsNullOrWhiteSpace(careConnection);
+builder.Services.AddSingleton(new CareStatus(careAktiv));
+if (careAktiv)
+{
+    builder.Services.AddDbContext<PcDbContext>(o => o.UseNpgsql(careConnection));
+    builder.Services.Configure<CareOptions>(config.GetSection(CareOptions.SectionName));
+    builder.Services.Configure<EmailOptions>(config.GetSection(EmailOptions.SectionName));
+    if (string.IsNullOrWhiteSpace(config["Email:Host"]) && builder.Environment.IsDevelopment())
+        builder.Services.AddSingleton<IEmailService, LoggingEmailService>();
+    else
+        builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
+    var careOrdner = config["Care:StoragePath"];
+    if (string.IsNullOrWhiteSpace(careOrdner)) careOrdner = Path.Combine(builder.Environment.ContentRootPath, "..", "Baudorf.PropertyCare", "storage");
+    builder.Services.AddDateiSpeicher(config, careOrdner, r2Pflicht: !builder.Environment.IsDevelopment(), abschnitt: "CareR2");
+    builder.Services.AddScoped<BerichtService>();
+}
 
 // --- Anmeldung ausschließlich über Baudorf ID (auth.baudorf.de)
 var id = config.GetSection("BaudorfId");
@@ -63,6 +87,16 @@ builder.Services.AddAuthentication(o =>
         o.CallbackPath = "/signin-oidc";
         o.SignedOutCallbackPath = "/signout-callback-oidc";
         o.RemoteSignOutPath = "/signout-oidc"; // Front-Channel-Logout von Baudorf ID
+        o.Events.OnRedirectToIdentityProvider = ctx =>
+        {
+            // Hintergrund-Speichern (care.js) bei abgelaufener Sitzung: 401 statt Umleitung zur Anmeldung
+            if (ctx.Request.Headers.XRequestedWith == "fetch")
+            {
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                ctx.HandleResponse();
+            }
+            return Task.CompletedTask;
+        };
         o.Events.OnTokenValidated = ctx =>
         {
             // id_token für die Abmeldung (id_token_hint) im Cookie behalten — sonst nichts.
@@ -88,6 +122,7 @@ builder.Services.AddAuthorization(o =>
     o.AddPolicy(CrmRollen.PolicyBearbeiten, p => p.RequireRole(CrmRollen.Admin, CrmRollen.Vertrieb));
     // Admin zusätzlich nur mit zweitem Faktor (Baudorf ID erzwingt 2FA für Admins).
     o.AddPolicy(CrmRollen.PolicyAdmin, p => p.RequireRole(CrmRollen.Admin).RequireClaim("amr", "mfa"));
+    o.AddPolicy(CrmRollen.PolicyCare, p => p.RequireAuthenticatedUser().RequireAssertion(c => careAktiv && c.User.DarfCare()));
     o.FallbackPolicy = o.GetPolicy(CrmRollen.PolicyZugang);
 });
 
@@ -147,7 +182,7 @@ app.Use(async (ctx, next) =>
     if (!logout) h["X-Frame-Options"] = "DENY";
     h["Content-Security-Policy"] = string.Join("; ",
         "default-src 'self'",
-        "img-src 'self' data:",
+        "img-src 'self' data: blob:",
         "style-src 'self'",
         "style-src-attr 'unsafe-inline'", // nur style="" (Balkenbreiten), keine <style>-Blöcke
         "script-src 'self'",

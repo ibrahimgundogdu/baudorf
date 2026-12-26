@@ -1,3 +1,5 @@
+@inject Baudorf.Crm.Services.Care.CareStatus Care
+@using Baudorf.Crm.Services.Care
 @{
     ViewData["Title"] = "Mehr";
     ViewData["Nav"] = "mehr";
@@ -9,6 +11,7 @@
   <div><div class="row-title">@name</div><div class="row-sub">@User.RolleText()</div></div>
 </div>
 <nav class="card list-nav">
+  @if (Care.Aktiv && User.DarfCare()) { <a href="/care"><svg class="i"><use href="#i-key" /></svg>Property Care<svg class="i chev"><use href="#i-chevron-right" /></svg></a> }
   <a href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg>Aufgaben<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/matching"><svg class="i"><use href="#i-match" /></svg>Matching<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/kontakte?art=Unternehmen"><svg class="i"><use href="#i-building" /></svg>Unternehmen<svg class="i chev"><use href="#i-chevron-right" /></svg></a>

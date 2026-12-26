@@ -1,0 +1,202 @@
+@using System.Text.Json
+@model CareEditorVm
+@{
+    var b = Model.Bericht;
+    ViewData["Title"] = "Bericht Nr. " + b.Nummer;
+    ViewData["Nav"] = "care-berichte";
+    ViewData["OhneTabs"] = true;
+    var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    var laeuft = (int)(DateTime.UtcNow - b.Beginn).TotalMinutes;
+    (string Id, string Icon, string Name)[] teile = [("fotos", "camera", "Fotos"), ("punkte", "check-square", "Prüfpunkte"), ("zaehler", "gauge", "Zählerstände"),
+        ("hinweise", "message", "Hinweise an den Kunden"), ("zusammenfassung", "note", "Zusammenfassung")];
+}
+<div class="ed" data-bericht="@b.Id" data-sicht="start">
+  <header class="ed-kopf">
+    <a class="ed-zurueck" href="/care" data-zurueck><svg class="i"><use href="#i-chevron-left" /></svg><span>Heute</span></a>
+    <span class="ed-titel hide-sm"><a href="/care/berichte">Berichte</a> <svg class="i i-12"><use href="#i-chevron-right" /></svg> <b>Nr. @b.Nummer · @Model.ObjektName</b> <partial name="_CareBerichtStatus" model="false" /></span>
+    <span class="grow"></span>
+    <span class="ed-status" data-status role="status"><svg class="i"><use href="#i-check" /></svg><span>Gespeichert</span></span>
+    <button class="btn btn-primary nur-breit" type="submit" form="veroeffentlichen" data-veroeffentlichen><svg class="i"><use href="#i-send" /></svg>Veröffentlichen</button>
+  </header>
+
+  <div class="ed-form">
+    @* ---------- Start (Telefon): Abschnitte *@
+    <section class="ed-teil nur-schmal" data-teil="start">
+      <h1 class="title">Bericht Nr. @b.Nummer <partial name="_CareBerichtStatus" model="false" /></h1>
+      <p class="muted">@Model.ObjektName</p>
+      @if (laeuft is >= 0 and < 720) { <p class="laeuft"><svg class="i"><use href="#i-clock" /></svg><span>Beginn @CareFmt.Uhr(Model.Beginn) Uhr, läuft seit <span data-laeuft="@(new DateTimeOffset(DateTime.SpecifyKind(b.Beginn, DateTimeKind.Utc)).ToUnixTimeMilliseconds())">@laeuft</span> Min.</span></p> }
+      <nav class="care-liste">
+        @foreach (var t in teile)
+        {
+          <a class="mrow" href="#@t.Id" data-stand="@t.Id"><svg class="i i-20"><use href="#i-@t.Icon" /></svg>
+            <span class="row-main"><span class="row-title">@t.Name</span><span class="row-sub" data-stand-text></span></span>
+            <span class="punkt-stand" data-stand-icon><svg class="i"><use href="#i-check" /></svg></span><svg class="i muted"><use href="#i-chevron-right" /></svg></a>
+        }
+      </nav>
+    </section>
+
+    @if (b.Aufgaben.Count > 0 || Model.Wunsch is not null)
+    {
+      <section class="ed-teil" data-teil="start">
+        <h2 class="sec-h">Aufgaben für diesen Besuch</h2>
+        @if (Model.Wunsch is not null) { <div class="wunsch"><b>Wunsch @(Model.WunschVon is null ? "aus dem Kundenbereich" : "von " + Model.WunschVon)</b><p class="pre">@Model.Wunsch</p></div> }
+        <div class="care-liste">
+          @foreach (var a in b.Aufgaben.OrderBy(a => a.Reihenfolge))
+          {
+            <label class="mrow aufgabe"><input type="checkbox" data-aufgabe="@a.Id" checked="@a.Erledigt" /><span class="check"><svg class="i"><use href="#i-check" /></svg></span><span class="row-main">@a.Text</span></label>
+          }
+        </div>
+      </section>
+    }
+
+    @* ---------- Zusammenfassung und Besuchsdaten *@
+    <section class="ed-teil ed-zuerst" id="zusammenfassung" data-teil="zusammenfassung">
+      <div class="ed-h"><h2>Zusammenfassung</h2></div>
+      <label class="field"><span>Das liest der Kunde zuerst. In zwei, drei Sätzen.</span>
+        <textarea class="input" rows="4" maxlength="2000" data-feld="Zusammenfassung">@b.Zusammenfassung</textarea></label>
+      <h3 class="ed-h3">Besuchsdaten</h3>
+      <div class="ed-daten">
+        <label class="field"><span>Datum</span><input class="input" type="date" data-feld="Datum" value="@Model.Beginn.ToString("yyyy-MM-dd")" max="@Zeit.Jetzt.ToString("yyyy-MM-dd")" /></label>
+        <label class="field"><span>Beginn</span><input class="input" type="time" data-feld="Beginn" value="@CareFmt.Uhr(Model.Beginn)" /></label>
+        <label class="field"><span>Ende</span><input class="input" type="time" data-feld="Ende" value="@(Model.Ende is DateTime e ? CareFmt.Uhr(e) : "")" /></label>
+        <label class="field"><span>Innentemperatur (°C)</span><input class="input" inputmode="decimal" data-feld="InnenTemperatur" value="@b.InnenTemperatur?.ToString("0.0", Fmt.De)" /></label>
+        <label class="field"><span>Luftfeuchte (%)</span><input class="input" inputmode="numeric" data-feld="Luftfeuchte" value="@b.Luftfeuchte" /></label>
+        <label class="field"><span>Witterung</span><input class="input" maxlength="120" placeholder="z. B. 2 °C, Regen" data-feld="Witterung" value="@b.Witterung" /></label>
+        <label class="field ed-breit"><span>Durchgeführt von</span><input class="input" maxlength="120" data-feld="DurchgefuehrtVon" value="@b.DurchgefuehrtVon" /></label>
+      </div>
+      <p class="hint">Ohne Endzeit gilt der Zeitpunkt der Veröffentlichung.</p>
+    </section>
+
+    @* ---------- Fotos *@
+    <section class="ed-teil" id="fotos" data-teil="fotos">
+      <div class="ed-h"><h2>Fotos</h2><span class="muted" data-foto-stand></span></div>
+      <div class="chips chips-scroll" data-raeume>
+        <button type="button" class="chip chip-on" data-raum="">Alle</button>
+        @foreach (var r in Model.Raeume) { <button type="button" class="chip" data-raum="@r">@r</button> }
+      </div>
+      <p class="hint">Erst den Raum antippen, dann fotografieren. Die Bezeichnung unter dem Foto lässt sich ändern.</p>
+      <div class="fotos" data-fotos>
+        @foreach (var f in b.Fotos.OrderBy(f => f.Reihenfolge))
+        {
+          <figure class="foto" data-foto="@f.ClientId" data-raum="@f.Raum" data-punkt="@f.PruefPunktId">
+            <a href="/care/foto/@f.Id" target="_blank" rel="noopener"><img src="/care/foto/@f.Id" alt="" loading="lazy" /></a>
+            <span class="foto-status ok"><svg class="i"><use href="#i-check" /></svg><span>Gesichert</span></span>
+            <button type="button" class="foto-weg" data-foto-weg aria-label="Foto löschen"><svg class="i"><use href="#i-x" /></svg></button>
+            <figcaption><input value="@f.Raum" maxlength="120" data-foto-raum aria-label="Bezeichnung" list="raeume" /><time>@CareFmt.Uhr(Ortszeit.Lokal(f.AufgenommenAm))</time></figcaption>
+          </figure>
+        }
+        <label class="foto-neu" data-ablage><svg class="i"><use href="#i-image" /></svg><span>Fotos wählen</span><input type="file" accept="image/*" multiple data-foto-wahl /></label>
+      </div>
+      <datalist id="raeume">@foreach (var r in Model.Raeume) { <option value="@r"></option> }</datalist>
+      <p class="info-blau"><svg class="i"><use href="#i-upload" /></svg>Fotos bleiben auf dem Gerät, bis sie gesichert sind. Auch ohne Empfang im Keller.</p>
+    </section>
+
+    @* ---------- Prüfpunkte *@
+    <section class="ed-teil" id="punkte" data-teil="punkte">
+      <div class="ed-h"><h2>Prüfpunkte</h2><span class="muted" data-punkt-stand></span></div>
+      <div class="fortschritt"><span data-punkt-balken></span></div>
+      @foreach (var g in b.PruefPunkte.OrderBy(p => p.Reihenfolge).GroupBy(p => p.Gruppe))
+      {
+        <div class="pp-gruppe"><h3>@g.Key</h3>
+          <div class="care-liste">
+            @foreach (var p in g)
+            {
+              <div class="pp" data-punkt="@p.Id" data-zustand="@(!p.Geprueft ? "offen" : p.Ok ? "ok" : "mangel")" data-ok-text="@BerichtService.InOrdnung(p.Bezeichnung)">
+                <div class="row-main"><span class="row-title" data-name>@p.Bezeichnung</span><input value="@p.Ergebnis" maxlength="120" placeholder="noch offen" data-ergebnis aria-label="Ergebnis @p.Bezeichnung" /></div>
+                <button type="button" class="pp-btn pp-ok" data-setze="ok" aria-label="@p.Bezeichnung: in Ordnung"><svg class="i"><use href="#i-check" /></svg></button>
+                <button type="button" class="pp-btn pp-mangel" data-setze="mangel" aria-label="@p.Bezeichnung: auffällig"><svg class="i"><use href="#i-alert" /></svg></button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </section>
+
+    @* ---------- Zählerstände *@
+    <section class="ed-teil" id="zaehler" data-teil="zaehler">
+      <div class="ed-h"><h2>Zählerstände</h2><span class="muted">Die Veränderung wird berechnet.</span></div>
+      <div class="zaehler">
+        @foreach (var z in Model.Zaehler)
+        {
+          <label class="card zl" data-zaehler="@z.Art" data-zuletzt="@z.Zuletzt?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-ueblich="@z.Ueblich?.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+            <span class="zl-kopf"><b>@z.Art</b><span class="muted small">@(z.Zuletzt is decimal l ? "zuletzt " + CareFmt.Stand(l) : "erster Stand")</span></span>
+            <span class="zl-feld"><input class="input" inputmode="decimal" value="@(z.Wert is decimal w ? CareFmt.Stand(w) : "")" /><span class="muted">@z.Einheit</span></span>
+            <span class="zl-text small" data-zl-text></span>
+          </label>
+        }
+      </div>
+    </section>
+
+    @* ---------- Hinweise *@
+    <section class="ed-teil" id="hinweise" data-teil="hinweise">
+      <div class="ed-h"><h2>Hinweise an den Kunden</h2><button type="button" class="btn btn-secondary btn-sm" data-hinweis-neu><svg class="i"><use href="#i-plus" /></svg>Hinweis</button></div>
+      <div class="care-liste" data-hinweise="@JsonSerializer.Serialize(Model.Hinweise, json)"></div>
+    </section>
+
+    <section class="ed-teil ed-loeschen" data-teil="start">
+      <form method="post" asp-antiforgery="true" action="/care/berichte/@b.Id/loeschen" data-confirm="Entwurf mit allen Fotos und Hinweisen löschen?"><button class="btn btn-ghost btn-sm danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>Entwurf löschen</button></form>
+    </section>
+  </div>
+
+  @* ---------- Vorschau: am Rechner rechts, am Telefon eigener Schritt *@
+  <aside class="ed-vorschau ed-teil" id="vorschau" data-teil="vorschau">
+    <div class="ed-h"><h2>So sieht es der Kunde</h2></div>
+    <div data-vorschau><partial name="_Vorschau" model="Model.Vorschau" /></div>
+    <form method="post" asp-antiforgery="true" action="/care/berichte/@b.Id/veroeffentlichen" id="veroeffentlichen" data-confirm="Bericht jetzt veröffentlichen? Der Kunde kann ihn dann sofort sehen.">
+      <h3 class="ed-h3">Benachrichtigen</h3>
+      @if (Model.Empfaenger.Count == 0) { <p class="muted">Für dieses Objekt hat noch kein Kunde einen Zugang.</p> }
+      <div class="care-liste">
+        @foreach (var p in Model.Empfaenger)
+        {
+          <label class="mrow switch"><span class="av av-28 av-@Fmt.Farbe(p.Name)">@Fmt.Initialen(p.Name)</span><span class="row-main"><span class="row-title">@p.Name</span><span class="row-sub">E-Mail mit Link an @p.Email</span></span>
+            <input type="checkbox" name="empfaenger" value="@p.Id" checked /><span class="switch-ui"></span></label>
+        }
+      </div>
+    </form>
+  </aside>
+
+  @* ---------- Fußleiste am Telefon *@
+  <footer class="ed-fuss nur-schmal">
+    <div data-teil="start"><label class="btn btn-primary datei-btn"><svg class="i"><use href="#i-camera" /></svg>Foto<input type="file" accept="image/*" capture="environment" data-foto-wahl /></label><a class="btn btn-secondary" href="#vorschau"><svg class="i"><use href="#i-eye" /></svg>Vorschau</a></div>
+    <div data-teil="fotos"><label class="btn btn-primary datei-btn"><svg class="i"><use href="#i-camera" /></svg>Foto aufnehmen<input type="file" accept="image/*" capture="environment" data-foto-wahl /></label></div>
+    @foreach (var t in new[] { "punkte", "zaehler", "hinweise", "zusammenfassung" }) { <div data-teil="@t"><a class="btn btn-primary" href="#" data-start>Fertig</a></div> }
+    <div data-teil="vorschau"><button class="btn btn-primary" type="submit" form="veroeffentlichen" data-veroeffentlichen><svg class="i"><use href="#i-send" /></svg>Bericht veröffentlichen</button></div>
+  </footer>
+</div>
+
+@* ---------- Auffälligkeit erfassen *@
+<dialog class="blattdialog" data-dialog="mangel" aria-labelledby="d-mangel">
+  <form method="dialog">
+    <header><h2 id="d-mangel" data-titel></h2><button class="icon-btn" type="button" data-zu aria-label="Schließen"><svg class="i"><use href="#i-x" /></svg></button></header>
+    <div class="dialog-inhalt">
+      <h3 class="ed-h3">Was ist aufgefallen?</h3>
+      <div class="chips">@foreach (var w in new[] { "Laub", "Feuchtigkeit", "Beschädigt", "Undicht" }) { <button type="button" class="chip" data-wort="@w">@w</button> }</div>
+      <label class="field"><span>Ergebnis im Bericht</span><textarea class="input" rows="3" maxlength="120" name="ergebnis" required></textarea></label>
+      <div class="mangel-fotos" data-mangel-fotos></div>
+      <label class="btn btn-secondary btn-block datei-btn"><svg class="i"><use href="#i-camera" /></svg>Foto dazu<input type="file" accept="image/*" capture="environment" data-mangel-foto /></label>
+      <label class="switch"><input type="checkbox" name="hinweis" /><span class="switch-ui"></span><span class="row-main"><b>Als Hinweis an den Kunden</b><span class="muted small">Mit Empfehlung und Angebot</span></span></label>
+    </div>
+    <footer><button class="btn btn-primary btn-block" type="submit" value="ok">Übernehmen</button></footer>
+  </form>
+</dialog>
+
+@* ---------- Hinweis an den Kunden *@
+<dialog class="blattdialog" data-dialog="hinweis" aria-labelledby="d-hinweis">
+  <form method="dialog">
+    <header><h2 id="d-hinweis">Hinweis an den Kunden</h2><button class="icon-btn" type="button" data-zu aria-label="Schließen"><svg class="i"><use href="#i-x" /></svg></button></header>
+    <div class="dialog-inhalt">
+      <div class="segmented seg-voll"><label class="seg"><input type="radio" name="art" value="false" />Beobachtung</label><label class="seg"><input type="radio" name="art" value="true" />Empfehlung</label></div>
+      <label class="field"><span>Titel</span><input class="input" name="titel" maxlength="160" required /></label>
+      <label class="field"><span>Text für den Kunden</span><textarea class="input" name="text" rows="5" maxlength="2000" required></textarea></label>
+      <fieldset class="angebot" data-angebot>
+        <h3 class="ed-h3">Angebot (falls vorhanden)</h3>
+        <div class="row-2"><label class="field"><span>Betrag (€)</span><input class="input" name="betrag" inputmode="decimal" /></label><label class="field"><span>Fachbetrieb</span><input class="input" name="von" maxlength="160" /></label></div>
+        <label class="btn btn-secondary btn-block datei-btn"><svg class="i"><use href="#i-upload" /></svg><span data-pdf-name>Angebot als PDF</span><input type="file" accept="application/pdf,.pdf" name="pdf" /></label>
+        <p class="hint">Im Kundenbereich kann der Kunde freigeben, ablehnen oder nachfragen.</p>
+      </fieldset>
+      <button type="button" class="btn btn-ghost btn-sm danger" data-hinweis-weg><svg class="i"><use href="#i-trash" /></svg>Hinweis löschen</button>
+    </div>
+    <footer><button class="btn btn-primary btn-block" type="submit" value="ok">Hinweis speichern</button></footer>
+  </form>
+</dialog>
+@section Skripte { <partial name="_CareSkripte" /> }

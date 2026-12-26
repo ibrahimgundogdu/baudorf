@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Datenmodell und Migrationen von Baudorf Property Care. Genutzt von der Website
+       (wendet die Migrationen beim Start an) und vom CRM (Arbeitsbereich Property Care, nur Lesen/Schreiben).
+       Neue Migration: dotnet ef migrations add <Name> (project) src/Baudorf.PropertyCare.Data (startup-project) src/Baudorf.PropertyCare -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+  </ItemGroup>
+
+</Project>

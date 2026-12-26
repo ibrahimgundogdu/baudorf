@@ -1,0 +1,76 @@
+@model CareHeuteVm
+@{
+    ViewData["Title"] = "Heute";
+    ViewData["Nav"] = "care-heute";
+}
+<header class="page-head">
+  <div>
+    <h1 class="title">Heute</h1>
+    <p class="row-sub">@CareFmt.Tag(Model.Heute) · @(Model.Besuche.Count switch { 0 => "kein Besuch", 1 => "1 Besuch", var n => n + " Besuche" })</p>
+  </div>
+</header>
+
+<div class="care-schmal">
+  @if (Model.Objekte == 0)
+  {
+    <div class="card empty empty-lg"><svg class="i"><use href="#i-building" /></svg><p>Noch kein Objekt angelegt. Danach können Besuche geplant und Berichte geschrieben werden.</p>
+      <a class="btn btn-primary" href="/care/objekte/neu"><svg class="i"><use href="#i-plus" /></svg>Neues Objekt</a></div>
+  }
+  else if (Model.Besuche.Count == 0)
+  {
+    <div class="card empty empty-lg"><svg class="i"><use href="#i-calendar" /></svg><p>Heute ist kein Besuch geplant.</p><a class="btn btn-secondary" href="/care/objekte">Besuch planen</a></div>
+  }
+  @foreach (var b in Model.Besuche.Take(1))
+  {
+    <article class="card besuch">
+      @if (b.Bild is not null) { <img class="besuch-bild" src="@b.Bild" alt="" /> }
+      <div class="besuch-text">
+        <div class="besuch-kopf">
+          <div class="grow"><h2><a href="/care/objekte/@b.ObjektId">@b.Objekt</a></h2><p class="muted">@b.Adresse</p></div>
+          <span class="tag tag-blue">@CareFmt.Uhr(b.Am) Uhr</span>
+        </div>
+        @if (b.Aufgaben.Length > 0) { <ul class="besuch-liste">@foreach (var a in b.Aufgaben) { <li>@a</li> }</ul> }
+        @if (b.Wunsch is not null) { <div class="wunsch"><b>Wunsch @(b.Kunde is null ? "aus dem Kundenbereich" : "von " + b.Kunde)</b><p class="pre">@b.Wunsch</p></div> }
+        <form method="post" asp-antiforgery="true" action="/care/besuche/@b.Id/starten">
+          <button class="btn btn-primary btn-block" type="submit"><svg class="i"><use href="#i-arrow-right" /></svg>@(b.BerichtId is null ? "Besuch starten" : "Bericht fortsetzen")</button>
+        </form>
+      </div>
+    </article>
+  }
+  @if (Model.Besuche.Count > 1)
+  {
+    <h2 class="sec-h">Später</h2>
+    <div class="care-liste">
+      @foreach (var b in Model.Besuche.Skip(1))
+      {
+        <form method="post" asp-antiforgery="true" action="/care/besuche/@b.Id/starten">
+          <button class="mrow mrow-btn" type="submit">
+            @if (b.Bild is not null) { <img class="mini-bild" src="@b.Bild" alt="" loading="lazy" /> } else { <span class="mini-bild ph-4"></span> }
+            <span class="row-main"><span class="row-title">@b.Objekt</span><span class="row-sub">@b.Adresse</span></span>
+            <span class="tag @(b.BerichtId is null ? "tag-gray" : "tag-amber")">@(b.BerichtId is null ? CareFmt.Uhr(b.Am) + " Uhr" : "Begonnen")</span>
+          </button>
+        </form>
+      }
+    </div>
+  }
+  @if (Model.Entwuerfe.Count > 0)
+  {
+    <h2 class="sec-h">Entwürfe</h2>
+    <div class="care-liste">@foreach (var z in Model.Entwuerfe) { <partial name="_CareBerichtZeile" model="z" /> }</div>
+  }
+  @if (Model.Demnaechst.Count > 0)
+  {
+    <h2 class="sec-h">Demnächst</h2>
+    <div class="care-liste">
+      @foreach (var b in Model.Demnaechst)
+      {
+        <a class="mrow" href="/care/objekte/@b.ObjektId">
+          @if (b.Bild is not null) { <img class="mini-bild" src="@b.Bild" alt="" loading="lazy" /> } else { <span class="mini-bild ph-4"></span> }
+          <span class="row-main"><span class="row-title">@b.Objekt</span><span class="row-sub">@CareFmt.Tag(b.Am), @CareFmt.Uhr(b.Am) Uhr@(b.Wunsch is null ? "" : " · mit Kundenwunsch")</span></span>
+          <svg class="i muted"><use href="#i-chevron-right" /></svg>
+        </a>
+      }
+    </div>
+  }
+</div>
+@section Skripte { <partial name="_CareSkripte" /> }

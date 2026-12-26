@@ -8,6 +8,7 @@ public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(opti
     public DbSet<Objekt> Objekte => Set<Objekt>();
     public DbSet<ObjektZugang> Zugaenge => Set<ObjektZugang>();
     public DbSet<Bericht> Berichte => Set<Bericht>();
+    public DbSet<BerichtAufgabe> BerichtAufgaben => Set<BerichtAufgabe>();
     public DbSet<BerichtFoto> Fotos => Set<BerichtFoto>();
     public DbSet<PruefPunkt> PruefPunkte => Set<PruefPunkt>();
     public DbSet<Zaehlerstand> Zaehlerstaende => Set<Zaehlerstand>();
@@ -32,6 +33,15 @@ public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(opti
 
         b.Entity<Bericht>().HasIndex(x => new { x.ObjektId, x.Nummer }).IsUnique();
         b.Entity<Bericht>().Property(x => x.InnenTemperatur).HasPrecision(4, 1);
+        b.Entity<Bericht>().HasIndex(x => x.BesuchId).IsUnique();
+        b.Entity<Bericht>().HasOne(x => x.Besuch).WithMany().HasForeignKey(x => x.BesuchId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<BerichtFoto>().HasIndex(x => new { x.BerichtId, x.ClientId }).IsUnique();
+        b.Entity<Zaehlerstand>().HasIndex(x => new { x.BerichtId, x.Art }).IsUnique();
+        // Bestehende Zeilen gelten als geprüft bzw. veröffentlicht
+        b.Entity<PruefPunkt>().Property(x => x.Geprueft).HasDefaultValue(true).HasSentinel(true);
+        b.Entity<Hinweis>().Property(x => x.Veroeffentlicht).HasDefaultValue(true).HasSentinel(true);
+        b.Entity<Hinweis>().HasIndex(x => new { x.ObjektId, x.ClientId }).IsUnique();
+        b.Entity<Dokument>().Property(x => x.Veroeffentlicht).HasDefaultValue(true).HasSentinel(true);
         b.Entity<Zaehlerstand>().Property(x => x.Wert).HasPrecision(14, 2);
         b.Entity<Zaehlerstand>().Property(x => x.Veraenderung).HasPrecision(14, 2);
         b.Entity<Hinweis>().Property(x => x.AngebotBetrag).HasPrecision(10, 2);

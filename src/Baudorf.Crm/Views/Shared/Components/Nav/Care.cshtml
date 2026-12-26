@@ -1,0 +1,37 @@
+@model CareNavZahlen
+@{
+    string Cls(string k) => Model.Aktiv == k ? "nav-item active" : "nav-item";
+    string Aria(string k) => Model.Aktiv == k ? "page" : "false";
+    var name = User.Anzeigename();
+}
+<aside class="sidebar" aria-label="Hauptnavigation">
+  <details class="dropdown ws-switch">
+    <summary class="ws"><img src="~/img/baudorf-emblem-gold.png" alt="" width="22" height="22" /><span class="ws-name">Property Care</span><svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+    <div class="menu">
+      <div class="menu-label">Arbeitsbereich</div>
+      <a href="/">Baudorf CRM</a>
+      <a class="on" href="/care">Property Care</a>
+    </div>
+  </details>
+
+  <nav class="nav">
+    <a class="@Cls("care-heute")" aria-current="@Aria("care-heute")" href="/care"><svg class="i"><use href="#i-calendar" /></svg><span>Heute</span>
+      @if (Model.Heute > 0) { <span class="badge">@Model.Heute</span> }</a>
+    <div class="nav-label">Betreuung</div>
+    <a class="@Cls("care-objekte")" aria-current="@Aria("care-objekte")" href="/care/objekte"><svg class="i"><use href="#i-building" /></svg><span>Objekte</span></a>
+    <a class="@Cls("care-berichte")" aria-current="@Aria("care-berichte")" href="/care/berichte"><svg class="i"><use href="#i-note" /></svg><span>Berichte</span>
+      @if (Model.Entwuerfe > 0) { <span class="count" title="Entwürfe">@Model.Entwuerfe</span> }</a>
+    <a class="@Cls("care-hinweise")" aria-current="@Aria("care-hinweise")" href="/care/hinweise"><svg class="i"><use href="#i-message" /></svg><span>Hinweise</span>
+      @if (Model.Antworten > 0) { <span class="badge" title="Antworten von Kunden">@Model.Antworten</span> }</a>
+  </nav>
+
+  <div class="me">
+    <a class="me-link" href="/konto" title="Baudorf-ID-Konto (Sicherheit, 2FA)">
+      <span class="av av-28 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span>
+      <span class="me-text"><span class="me-name">@name</span><span class="me-role">@User.RolleText()</span></span>
+    </a>
+    <form method="post" asp-antiforgery="true" action="/konto/abmelden">
+      <button class="icon-btn" type="submit" title="Abmelden" aria-label="Abmelden"><svg class="i"><use href="#i-logout" /></svg></button>
+    </form>
+  </div>
+</aside>

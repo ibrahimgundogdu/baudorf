@@ -29,7 +29,7 @@
       }
       @RenderBody()
     </main>
-    @await Component.InvokeAsync("Nav", new { aktiv = nav, mobil = true })
+    @if (ViewData["OhneTabs"] is null) { @await Component.InvokeAsync("Nav", new { aktiv = nav, mobil = true }) }
   </div>
 
   @* Befehlspalette (Strg/⌘ + K) *@
@@ -52,5 +52,6 @@
   </div>
 
   <script src="~/js/crm.js" asp-append-version="true"></script>
+  @await RenderSectionAsync("Skripte", required: false)
 </body>
 </html>

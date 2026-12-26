@@ -1,0 +1,39 @@
+@model CareHinweiseVm
+@{
+    ViewData["Title"] = "Hinweise";
+    ViewData["Nav"] = "care-hinweise";
+}
+<header class="page-head"><h1 class="title">Hinweise</h1></header>
+<div class="viewbar"><div class="segmented">
+  <a class="seg @(Model.Filter == "offen" ? "active" : "")" href="/care/hinweise">Offen <span class="seg-n">@Model.Offen</span></a>
+  <a class="seg @(Model.Filter == "beantwortet" ? "active" : "")" href="/care/hinweise?filter=beantwortet">Beantwortet <span class="seg-n">@Model.Beantwortet</span></a>
+  <a class="seg @(Model.Filter == "erledigt" ? "active" : "")" href="/care/hinweise?filter=erledigt">Erledigt</a>
+</div></div>
+<div class="care-schmal stack">
+  @if (Model.Zeilen.Count == 0) { <div class="card empty empty-lg"><svg class="i"><use href="#i-message" /></svg><p>Keine Hinweise.</p></div> }
+  @foreach (var h in Model.Zeilen)
+  {
+    var (ton, status) = h.Status switch
+    {
+        PC.HinweisStatus.Freigegeben => ("green", "Freigegeben"), PC.HinweisStatus.Rueckfrage => ("blue", "Rückfrage"), PC.HinweisStatus.Abgelehnt => ("red", "Abgelehnt"),
+        PC.HinweisStatus.Erledigt => ("gray", "Erledigt"), _ => h.Empfehlung ? ("amber", "Wartet auf Antwort") : ("gray", "Beobachtung")
+    };
+    <section class="card">
+      <div class="card-head"><h2>@h.Titel</h2><span class="tag tag-@ton">@status</span></div>
+      <p class="muted small">@h.Objekt · @CareFmt.Kurz(Ortszeit.Lokal(h.ErstelltAm))@(h.Betrag is decimal b ? " · Angebot " + CareFmt.Betrag(b) : "")</p>
+      <p class="pre mt">@h.Text</p>
+      @if (h.Antwort is not null) { <div class="wunsch"><b>@h.AntwortVon</b><p class="pre">@h.Antwort</p></div> }
+      <div class="hinweis-fuss">
+        @if (h.AntwortVon is not null && h.AntwortAm is DateTime am) { <span class="muted small">@h.AntwortVon, @CareFmt.Kurz(Ortszeit.Lokal(am))</span> }
+        <span class="grow"></span>
+        @if (h.BerichtId is int bid) { <a class="btn btn-ghost btn-sm" href="/care/berichte/@bid">Bericht</a> }
+        @if (h.Status is not (PC.HinweisStatus.Erledigt or PC.HinweisStatus.Abgelehnt))
+        {
+          <form method="post" asp-antiforgery="true" action="/care/hinweise/@h.Id/erledigt" data-confirm="Als erledigt markieren? Der Kunde sieht das ebenfalls."><input type="hidden" name="returnUrl" value="/care/hinweise?filter=@Model.Filter" />
+            <button class="btn btn-secondary btn-sm" type="submit"><svg class="i"><use href="#i-check" /></svg>Erledigt</button></form>
+        }
+      </div>
+    </section>
+  }
+</div>
+@section Skripte { <partial name="_CareSkripte" /> }
