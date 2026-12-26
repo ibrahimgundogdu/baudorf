@@ -20,7 +20,7 @@ Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
 # EnvironmentFile=/etc/baudorf/baudorf.env (root 600) içine yaz:
 #   R2__AccountId, R2__AccessKeyId, R2__SecretAccessKey, R2__Bucket, (opsiyonel R2__Praefix)
 #   Site__MedienUrl=https://medien.baudorf.de
-#EnvironmentFile=/etc/baudorf/baudorf.env
+EnvironmentFile=/etc/baudorf/baudorf.env
 
 # Sıkılaştırma: uygulama ele geçirilse bile sistem dosyalarına yazamaz,
 # ayrıcalık yükseltemez. Yazma yalnızca kendi klasörüne (uploads, keys).
