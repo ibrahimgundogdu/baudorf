@@ -296,20 +296,15 @@
                             }
                         }
                     </div>
-                    <div class="hx-ueber__stats">
-                        @if (ueber.Items.Any())
-                        {
+                    @if (ueber.Items.Any())
+                    {
+                        <div class="hx-ueber__stats">
                             @foreach (var st in ueber.Items.OrderBy(i => i.Reihenfolge))
                             {
                                 <div><b>@st.Titel</b><small>@st.Text</small></div>
                             }
-                        }
-                        else
-                        {
-                            <div><b>1994</b><small>Gegründet</small></div>
-                            <div><b>Velbert</b><small>Sitz · NRW</small></div>
-                        }
-                    </div>
+                        </div>
+                    }
                 </div>
                 <div class="hx-ueber__photo" data-reveal>
                     @if (!string.IsNullOrWhiteSpace(erste.FotoUrl)) { <img src="@erste.FotoUrl" alt="@erste.Name" /> }
@@ -432,14 +427,14 @@
 
 <!-- INSIGHTS -->
 @{ var insSec = Model.Sec("insights"); }
-@if (Model.Insights.Count > 0)
+@if (insSec is not null && Model.Insights.Count > 0)
 {
     <section id="insights" class="hx-sec hx-sec--surface">
         <div class="hx-wrap">
             <div class="hx-head-row" data-reveal>
                 <div>
-                    <div class="hx-eyebrow"><span>@(insSec?.Overline ?? "Markt & Insights")</span></div>
-                    <h2 class="hx-h2">@Html.Raw(insSec?.Titel ?? "Expertenwissen für <em class=\"hx-em\">kluge Investoren</em>")</h2>
+                    <div class="hx-eyebrow"><span>@insSec.Overline</span></div>
+                    <h2 class="hx-h2">@Html.Raw(insSec.Titel)</h2>
                 </div>
                 <a class="hx-link" asp-controller="Blog" asp-action="Index">Alle Beiträge</a>
             </div>

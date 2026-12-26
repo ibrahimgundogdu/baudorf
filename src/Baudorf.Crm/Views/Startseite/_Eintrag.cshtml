@@ -1,0 +1,46 @@
+@model (Abschnitt A, EintragForm E)
+@{
+    var (a, e) = Model;
+    var p = $"Eintraege[{e.Nr}].";
+    string? Err(string n) => ViewData.ModelState[p + n]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+<fieldset class="eintrag">
+  <input type="hidden" name="Eintraege.Index" value="@e.Nr" /><input type="hidden" name="@(p)Nr" value="@e.Nr" /><input type="hidden" name="@(p)Id" value="@e.Id" />
+  <div class="eintrag-kopf">
+    <span class="muted" data-eintrag-nr></span>
+    <span class="banner-ordnen">
+      <button type="button" class="icon-btn" data-hoch aria-label="@T("Nach oben")" title="@T("Nach oben")"><svg class="i hoch"><use href="#i-chevron-down" /></svg></button>
+      <button type="button" class="icon-btn" data-runter aria-label="@T("Nach unten")" title="@T("Nach unten")"><svg class="i"><use href="#i-chevron-down" /></svg></button>
+      <button type="button" class="icon-btn" data-eintrag-weg aria-label="@T("Entfernen")" title="@T("Entfernen")"><svg class="i"><use href="#i-trash" /></svg></button>
+    </span>
+  </div>
+  @if (a.Liste == Liste.Slides)
+  {
+    <partial name="_WebBild" model="@(new WebBild(p + "BildUrl", e.BildUrl, "Bild", "Foto hochladen oder ein Foto oder Video aus der Mediathek wählen.", Video: true))" />
+    <label class="field"><span>@T("Kleine Zeile über dem Titel")</span><input class="input" name="@(p)Overline" value="@e.Overline" maxlength="200" /><span class="err">@Err("Overline")</span></label>
+    <label class="field"><span>@T("Titel")</span><textarea class="input" name="@(p)Titel" rows="2">
+@e.Titel</textarea><span class="err">@Err("Titel")</span></label>
+    <label class="field"><span>@T("Text")</span><textarea class="input" name="@(p)Text" rows="3" maxlength="2000">
+@e.Text</textarea><span class="err">@Err("Text")</span></label>
+  }
+  else if (a.Liste == Liste.Stimmen)
+  {
+    <label class="field"><span>@T("Stimme")</span><textarea class="input" name="@(p)Text" rows="4" maxlength="2000">
+@e.Text</textarea><span class="err">@Err("Text")</span></label>
+    <label class="field"><span>@T("Name und Rolle, zum Beispiel Verkäuferin")</span><input class="input" name="@(p)Titel" value="@e.Titel" maxlength="160" /><span class="err">@Err("Titel")</span></label>
+  }
+  else if (a.Liste == Liste.Zahlen)
+  {
+    <div class="fgrid">
+      <label class="field"><span>@T("Zahl oder Wort")</span><input class="input" name="@(p)Titel" value="@e.Titel" maxlength="60" /><span class="err">@Err("Titel")</span></label>
+      @if (a.Key == "zahlen") { <label class="field"><span>@T("Zeichen dahinter, klein in Gold (optional)")</span><input class="input" name="@(p)Einheit" value="@e.Einheit" maxlength="40" placeholder="+" /><span class="err">@Err("Einheit")</span></label> }
+      <label class="field span-2"><span>@T("Beschriftung")</span><input class="input" name="@(p)Text" value="@e.Text" maxlength="300" /><span class="err">@Err("Text")</span></label>
+    </div>
+  }
+  else
+  {
+    <label class="field"><span>@T("Titel")</span><input class="input" name="@(p)Titel" value="@e.Titel" maxlength="160" /><span class="err">@Err("Titel")</span></label>
+    @if (a.Liste == Liste.Schritte) { <label class="field"><span>@T("Text")</span><textarea class="input" name="@(p)Text" rows="2" maxlength="2000">
+@e.Text</textarea><span class="err">@Err("Text")</span></label> }
+  }
+</fieldset>

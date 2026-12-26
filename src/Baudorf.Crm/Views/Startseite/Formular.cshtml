@@ -1,0 +1,90 @@
+@model AbschnittForm
+@{
+    var a = Model.Abschnitt;
+    ViewData["Title"] = T(a.Name);
+    ViewData["Nav"] = "web-startseite";
+}
+<nav class="crumbs"><a href="/web/startseite">@T("Startseite")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>
+<header class="page-head">
+  <h1 class="title web-titel">@ViewData["Title"]</h1>
+  @if (Model.Seite is not null) { <div class="head-actions"><a class="btn btn-secondary" href="@Model.Seite" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg>@T("Auf der Website ansehen")</a></div> }
+</header>
+<form method="post" asp-antiforgery="true" action="/web/startseite/@a.Key" class="form web-form" data-abschnitt>
+  <input type="hidden" asp-for="Stand" />
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@(ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage ?? T("Bitte die markierten Felder prüfen."))</span></div>
+  }
+  <section class="card form-sec">
+    <h2>@T("Sichtbarkeit")</h2>
+    <label class="switch"><input type="checkbox" asp-for="IstSichtbar" /><span class="switch-ui"></span><span>@T("Auf der Website zeigen")</span></label>
+    @if (a.Hinweis is not null) { <p class="hint">@T(a.Hinweis)</p> }
+  </section>
+
+  @if (a.Kopf || a.Titel || a.Text)
+  {
+    <section class="card form-sec">
+      <h2>@T("Text")</h2>
+      @if (a.Kopf) { <label class="field"><span>@T("Kleine Zeile über dem Titel")</span><input class="input" asp-for="Overline" /><span asp-validation-for="Overline" class="err"></span></label> }
+      @if (a.Titel)
+      {
+        <label class="field"><span>@T("Titel")</span><textarea class="input" asp-for="Titel" rows="2"></textarea><span asp-validation-for="Titel" class="err"></span></label>
+        <p class="hint">@T("Wörter zwischen Sternchen erscheinen in Gold, zum Beispiel: Sprechen wir *diskret.*")</p>
+      }
+      @if (a.Text)
+      {
+        <label class="field"><span>@T("Text")</span><textarea class="input" asp-for="Text" rows="@(a.Key == "philosophie" ? 9 : 4)"></textarea><span asp-validation-for="Text" class="err"></span></label>
+        @if (a.Key == "philosophie") { <p class="hint">@T("Eine Leerzeile beginnt einen neuen Absatz. Wörter zwischen zwei Sternchen erscheinen fett, zum Beispiel: **mit Stil**")</p> }
+        @if (a.Key == "leistungen") { <p class="hint">@TF("Zurzeit sichtbare Leistungen: {0}. Eine Zahl im Text ändert sich nicht von selbst.", Model.Leistungen)</p> }
+      }
+    </section>
+  }
+
+  @if (a.Liste != Liste.Keine)
+  {
+    <section class="card form-sec">
+      <h2>@T(a.Liste switch { Liste.Slides => "Bilder und Texte", Liste.Schritte => "Schritte", Liste.Namen => "Einträge", Liste.Zahlen => "Zahlen", _ => "Stimmen" })</h2>
+      @if (a.Liste == Liste.Slides) { <p class="hint">@T("Die Bilder wechseln sich ab. Wörter zwischen Sternchen erscheinen im Titel in Gold.")</p> }
+      <div class="eintraege" data-eintraege="@a.Hoechstens">
+        @foreach (var e in Model.Eintraege) { <partial name="_Eintrag" model="@((a, e))" /> }
+      </div>
+      <template data-eintrag-vorlage><partial name="_Eintrag" model="@((a, new EintragForm { Nr = "__nr__" }))" /></template>
+      <div><button type="button" class="btn btn-secondary" data-eintrag-neu><svg class="i"><use href="#i-plus" /></svg>@T("Hinzufügen")</button></div>
+    </section>
+  }
+
+  @if (a.Bild)
+  {
+    <section class="card form-sec" data-kopfbild>
+      <h2>@T("Bild")</h2>
+      <partial name="_WebBild" model="@(new WebBild("BildUrl", Model.BildUrl, "Bild", "Es gilt erst nach dem Speichern."))" />
+    </section>
+  }
+
+  @if (a.Knopf)
+  {
+    <section class="card form-sec">
+      <h2>@T(a.Knopf2 ? "Knöpfe" : "Knopf")</h2>
+      <div class="fgrid">
+        <label class="field"><span>@T("Beschriftung (leer = kein Knopf)")</span><input class="input" asp-for="CtaText" /><span asp-validation-for="CtaText" class="err"></span></label>
+        <label class="field"><span>@T("Führt zu")</span><input class="input" asp-for="CtaUrl" list="ziele" autocapitalize="none" autocomplete="off" /><span asp-validation-for="CtaUrl" class="err"></span></label>
+        @if (a.Knopf2)
+        {
+          <label class="field"><span>@T("Zweiter Knopf (leer = kein Knopf)")</span><input class="input" asp-for="Cta2Text" /><span asp-validation-for="Cta2Text" class="err"></span></label>
+          <label class="field"><span>@T("Führt zu")</span><input class="input" asp-for="Cta2Url" list="ziele" autocapitalize="none" autocomplete="off" /><span asp-validation-for="Cta2Url" class="err"></span></label>
+        }
+      </div>
+      <datalist id="ziele">@foreach (var (url, name) in WebStartseite.Ziele) { <option value="@url">@T(name)</option> }</datalist>
+    </section>
+  }
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="/web/startseite">@T("Abbrechen")</a>
+    <button class="btn btn-primary" type="submit" data-speichern>@T("Speichern")</button>
+  </div>
+</form>
+<partial name="_WebMediathek" />
+@section Skripte {
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
+  <script src="~/js/web-startseite.js" asp-append-version="true"></script>
+}

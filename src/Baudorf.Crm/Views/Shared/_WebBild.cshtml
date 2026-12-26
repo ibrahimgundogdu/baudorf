@@ -2,9 +2,13 @@
 @using Baudorf.Crm.Services.Web
 @inject WebStatus Web
 @model WebBild
-@{ var hat = !string.IsNullOrEmpty(Model.Url); }
+@{
+    var hat = !string.IsNullOrEmpty(Model.Url);
+    var video = hat && WebStartseite.IstVideo(Model.Url);
+}
 <input type="hidden" name="@Model.Feld" value="@Model.Url" data-bild-url />
-<img class="web-titelbild @(Model.Quadrat ? "quadrat" : null)" src="@(hat ? Web.Bild(Model.Url!) : null)" alt="@T(Model.Titel)" hidden="@(!hat)" data-bild />
+<img class="web-titelbild @(Model.Quadrat ? "quadrat" : null)" src="@(hat && !video ? Web.Bild(Model.Url!) : null)" alt="@T(Model.Titel)" hidden="@(!hat || video)" data-bild />
+@if (Model.Video) { <video class="web-titelbild" src="@(video ? Web.Bild(Model.Url!) : null)" muted playsinline controls preload="metadata" hidden="@(!video)" data-video></video> }
 <p class="err" role="alert" data-foto-fehler>@(ViewData.ModelState[Model.Feld]?.Errors.FirstOrDefault()?.ErrorMessage)</p>
 <div class="banner-foto">
   <label class="btn btn-secondary"><svg class="i"><use href="#i-upload" /></svg><span data-foto-text>@T("Foto hochladen")</span><input type="file" accept="image/*" hidden data-foto-datei /></label>

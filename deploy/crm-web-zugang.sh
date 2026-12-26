@@ -17,7 +17,8 @@ rechte() {
   psql_pg -d "$DB" --single-transaction <<SQL
 GRANT CONNECT ON DATABASE "$DB" TO $ROLE;
 GRANT USAGE ON SCHEMA public TO $ROLE;
-GRANT SELECT, INSERT, UPDATE, DELETE ON "Properties", "PropertyMedia", "BlogPosts", "TeamMembers", "Leistungen" TO $ROLE;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "Properties", "PropertyMedia", "BlogPosts", "TeamMembers", "Leistungen", "HomeSectionItems" TO $ROLE;
+GRANT SELECT, UPDATE ON "HomeSections" TO $ROLE;
 GRANT SELECT, INSERT ON "MediaAssets" TO $ROLE;
 GRANT SELECT ON "LookupOptions" TO $ROLE;
 SQL

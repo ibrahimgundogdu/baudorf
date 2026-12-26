@@ -1,6 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using Baudorf.Crm.Services.Web;
 using Baudorf.Web.Models;
 using Baudorf.Web.Models.Entities;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace Baudorf.Crm.Models;
 
@@ -65,7 +68,39 @@ public sealed class InseratForm
 }
 
 /// <summary>Bildauswahl in einem Formular (_WebBild).</summary>
-public sealed record WebBild(string Feld, string? Url, string Titel, string Hinweis, bool Quadrat = false);
+public sealed record WebBild(string Feld, string? Url, string Titel, string Hinweis, bool Quadrat = false, bool Video = false);
+
+public sealed class AbschnittForm
+{
+    public string? Stand { get; set; }
+    public bool IstSichtbar { get; set; }
+    [StringLength(120)] public string? Overline { get; set; }
+    public string? Titel { get; set; }
+    [StringLength(4000)] public string? Text { get; set; }
+    [StringLength(500)] public string? BildUrl { get; set; }
+    [StringLength(120)] public string? CtaText { get; set; }
+    [StringLength(300)] public string? CtaUrl { get; set; }
+    [StringLength(120)] public string? Cta2Text { get; set; }
+    [StringLength(300)] public string? Cta2Url { get; set; }
+    public List<EintragForm> Eintraege { get; set; } = [];
+
+    // nur Anzeige
+    [BindNever, ValidateNever] public Abschnitt Abschnitt { get; set; } = null!;
+    [BindNever] public string? Seite { get; set; }
+    [BindNever] public int Leistungen { get; set; }
+}
+
+public sealed class EintragForm
+{
+    /// <summary>Platzhalter im Feldnamen, damit Einträge im Browser dazukommen und wandern können.</summary>
+    public string Nr { get; set; } = "";
+    public int Id { get; set; }
+    [StringLength(200)] public string? Overline { get; set; }
+    public string? Titel { get; set; }
+    [StringLength(40)] public string? Einheit { get; set; }
+    [StringLength(2000)] public string? Text { get; set; }
+    [StringLength(500)] public string? BildUrl { get; set; }
+}
 
 public sealed class TeamForm
 {

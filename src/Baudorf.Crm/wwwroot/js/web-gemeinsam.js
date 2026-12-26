@@ -49,16 +49,16 @@ window.Web = (() => {
   };
 
   // Auswahl aus der Mediathek: öffnen() → fertig([{ id, url, bild }])
-  const mediathek = ({ einzeln = false, fertig, fehler }) => {
+  const mediathek = ({ einzeln = false, videos = !einzeln, fertig, fehler }) => {
     const dialog = document.querySelector("[data-mediathek-dialog]"), raster = dialog.querySelector("[data-mediathek-raster]"), suche = dialog.querySelector("[data-mediathek-suche]");
     const mehr = dialog.querySelector("[data-mediathek-mehr]"), leer = dialog.querySelector("[data-mediathek-leer]"), ok = dialog.querySelector("[data-mediathek-ok]");
-    let gewaehlt = new Map(), abfrage = 0, ab = 0, warten;
+    let gewaehlt = new Map(), abfrage = 0, ab = 0, warten, offen = false; // mehrere Felder teilen sich den Dialog
     const zeigeWahl = () => { ok.disabled = gewaehlt.size === 0; ok.textContent = einzeln ? T("Übernehmen") : gewaehlt.size ? T("{0} hinzufügen", gewaehlt.size) : T("Hinzufügen"); };
     const holen = async (neu) => {
       const nr = ++abfrage;
       if (neu) ab = 0;
       try {
-        const r = await fetch(`/web/mediathek?ab=${ab}&bilder=${einzeln}&q=${encodeURIComponent(suche.value)}`);
+        const r = await fetch(`/web/mediathek?ab=${ab}&bilder=${!videos}&q=${encodeURIComponent(suche.value)}`);
         const daten = await r.json();
         if (nr !== abfrage) return;
         if (neu) raster.textContent = "";
@@ -75,12 +75,37 @@ window.Web = (() => {
         mehr.hidden = !daten.mehr; leer.hidden = raster.childElementCount > 0;
       } catch { if (nr === abfrage) { dialog.close(""); fehler(T("Die Mediathek konnte nicht geladen werden. Bitte die Seite neu laden.")); } }
     };
-    suche.addEventListener("input", () => { clearTimeout(warten); warten = setTimeout(() => holen(true), 250); });
+    suche.addEventListener("input", () => { if (!offen) return; clearTimeout(warten); warten = setTimeout(() => holen(true), 250); });
     suche.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
-    mehr.addEventListener("click", () => holen(false));
-    dialog.addEventListener("close", () => { if (dialog.returnValue === "ok" && gewaehlt.size) fertig(Array.from(gewaehlt.values())); });
-    return () => { gewaehlt = new Map(); suche.value = ""; zeigeWahl(); dialog.returnValue = ""; dialog.showModal(); holen(true); };
+    mehr.addEventListener("click", () => { if (offen) holen(false); });
+    dialog.addEventListener("close", () => { if (!offen) return; offen = false; abfrage++; if (dialog.returnValue === "ok" && gewaehlt.size) fertig(Array.from(gewaehlt.values())); });
+    return () => { offen = true; gewaehlt = new Map(); suche.value = ""; zeigeWahl(); dialog.returnValue = ""; dialog.showModal(); holen(true); };
   };
 
-  return { schutz, beobachten, editor, alsJpeg, senden, mediathek };
+  // Ein Bildfeld (_WebBild): das Bild kommt sofort in die Mediathek und gilt erst nach dem Speichern
+  const bildfeld = (platz, { token, knopf }) => {
+    const suche = (n) => platz.querySelector(`[data-${n}]`);
+    const feld = suche("bild-url"), bild = suche("bild"), video = suche("video"), weg = suche("bild-weg"), fehler = suche("foto-fehler"), datei = suche("foto-datei"), fotoText = suche("foto-text"), textVorher = fotoText.textContent;
+    const setzen = (url, anzeige, istVideo) => {
+      feld.value = url; weg.hidden = !url; bild.hidden = !url || istVideo; if (url && !istVideo) bild.src = anzeige;
+      if (video) { video.hidden = !istVideo; if (istVideo) video.src = anzeige; else video.removeAttribute("src"); }
+      fehler.textContent = ""; schutz.an();
+    };
+    weg.addEventListener("click", () => setzen("", "", false));
+    datei.addEventListener("change", async () => {
+      const d = datei.files[0]; datei.value = "";
+      if (!d || knopf.disabled) return;
+      fehler.textContent = ""; knopf.disabled = true; fotoText.textContent = T("Foto wird vorbereitet …");
+      try {
+        let blob;
+        try { blob = await alsJpeg(d); } catch { throw new Error(T("„{0}“ kann nicht gelesen werden. Bitte JPG oder PNG verwenden.", d.name)); }
+        const f = new FormData(); f.append("foto", blob, d.name.replace(/\.[^.]*$/, "") + ".jpg");
+        const m = JSON.parse(await senden("/web/mediathek", f, token)); setzen(m.url, m.bild, false);
+      } catch (e) { fehler.textContent = e.message; }
+      fotoText.textContent = textVorher; knopf.disabled = false;
+    });
+    suche("mediathek").addEventListener("click", mediathek({ einzeln: true, videos: !!video, fehler: (t) => { fehler.textContent = t; }, fertig: ([m]) => setzen(m.url, m.bild, m.video) }));
+  };
+
+  return { schutz, beobachten, editor, alsJpeg, senden, mediathek, bildfeld };
 })();

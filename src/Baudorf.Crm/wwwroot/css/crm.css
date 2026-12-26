@@ -958,3 +958,6 @@ summary.btn::-webkit-details-marker { display: none; }
 .web-titelbild { width: 100%; max-width: 420px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r); background: var(--bg-subtle); }
 .web-titelbild.quadrat { max-width: 260px; aspect-ratio: 1; object-position: center top; }
 .web-liste .banner-mini.person { width: 70px; object-position: center top; }
+.eintraege { display: flex; flex-direction: column; gap: 12px; }
+.eintrag { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; padding: 10px 14px 14px; border: 1px solid var(--border); border-radius: var(--r); }
+.eintrag-kopf { display: flex; align-items: center; justify-content: space-between; }

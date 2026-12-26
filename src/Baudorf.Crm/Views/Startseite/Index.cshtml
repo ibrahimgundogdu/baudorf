@@ -1,0 +1,28 @@
+@model Dictionary<string, HomeSection>
+@{
+    ViewData["Title"] = T("Startseite");
+    ViewData["Nav"] = "web-startseite";
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Startseite")</h1>
+    <p class="row-sub">@T("Die Abschnitte von baudorf.de von oben nach unten. Die ausgewählten Objekte kommen aus dem Menüpunkt Immobilien.")</p></div>
+  <div class="head-actions"><a class="btn btn-secondary" href="@Web.BaseUrl" target="_blank" rel="noopener" aria-label="@T("Auf der Website ansehen")"><svg class="i"><use href="#i-external" /></svg><span class="hide-sm">@T("Auf der Website ansehen")</span></a></div>
+</header>
+<div class="care-liste web-liste">
+  @foreach (var a in WebStartseite.Alle.Where(a => Model.ContainsKey(a.Key)))
+  {
+    var s = Model[a.Key]; var bild = WebStartseite.Vorschaubild(s);
+    var titel = a.Titel ? WebStartseite.ZuText(s.Titel)?.Replace("*", "") : TF(s.Items.Count == 1 ? "{0} Eintrag" : "{0} Einträge", s.Items.Count);
+    <div class="mrow">
+      <a class="banner-link" href="/web/startseite/@a.Key">
+        @if (bild is not null) { <img class="banner-mini" src="@Web.Bild(bild)" alt="" loading="lazy" /> } else { <span class="banner-mini banner-leer"><svg class="i"><use href="#@(a.Liste == Liste.Keine ? "i-note" : "i-list")" /></svg></span> }
+        <span class="row-main">
+          <span class="row-title">@T(a.Name)</span>
+          <span class="row-sub">@titel</span>
+          <span class="tags">@if (s.IstSichtbar) { <span class="tag tag-green">@T("Auf der Website")</span> } else { <span class="tag tag-gray">@T("Ausgeblendet")</span> }</span>
+        </span>
+        <svg class="i chev"><use href="#i-chevron-right" /></svg>
+      </a>
+    </div>
+  }
+</div>

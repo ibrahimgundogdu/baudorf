@@ -214,6 +214,7 @@ app.Use(async (ctx, next) =>
     h["Content-Security-Policy"] = string.Join("; ",
         "default-src 'self'",
         "img-src " + string.Join(' ', ["'self'", "data:", "blob:", .. webStatus.BildQuellen]),
+        "media-src " + string.Join(' ', ["'self'", .. webStatus.BildQuellen]),
         "style-src 'self'",
         "style-src-attr 'unsafe-inline'", // nur style="" (Balkenbreiten), keine <style>-Blöcke
         "script-src 'self'",
