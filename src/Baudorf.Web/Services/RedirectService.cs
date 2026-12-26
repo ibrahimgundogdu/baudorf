@@ -20,18 +20,7 @@ public interface IRedirectService
     void InvalidateCache();
 
     /// <summary>Pfad normalisieren: klein, führender Slash, ohne abschließenden Slash.</summary>
-    static string Normalize(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path)) return "/";
-        var p = path.Trim().ToLowerInvariant();
-        var q = "";
-        var qi = p.IndexOf('?');
-        if (qi >= 0) { q = p[qi..]; p = p[..qi]; }
-        if (!p.StartsWith('/')) p = "/" + p;
-        if (p.Length > 1) p = p.TrimEnd('/');
-        if (p.Length == 0) p = "/";
-        return p + q;
-    }
+    static string Normalize(string? path) => WebPfad.Normalisieren(path);
 }
 
 /// <summary>Singleton: hält die aktiven Weiterleitungen 60 s im Speicher (schneller Lookup).</summary>

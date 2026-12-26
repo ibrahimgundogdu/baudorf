@@ -21,6 +21,8 @@
       @if (Model.Eingang > 0) { <span class="badge" title="@T("Neue Anfragen")">@Model.Eingang</span> }</a>
     <a class="@Cls("web-kunden")" aria-current="@Aria("web-kunden")" href="/web/kunden"><svg class="i"><use href="#i-key" /></svg><span>@T("Kundenzugänge")</span>
       @if (Model.Wartend > 0) { <span class="badge" title="@T("Warten auf Freigabe")">@Model.Wartend</span> }</a>
+    <a class="@Cls("web-statistik")" aria-current="@Aria("web-statistik")" href="/web/statistik"><svg class="i"><use href="#i-activity" /></svg><span>@T("Statistik")</span></a>
+    <a class="@Cls("web-einstellungen")" aria-current="@Aria("web-einstellungen")" href="/web/einstellungen"><svg class="i"><use href="#i-sliders" /></svg><span>@T("Einstellungen")</span></a>
     <div class="nav-label">@T("Öffnet eine neue Seite")</div>
     <a class="nav-item" href="@Web.BaseUrl" target="_blank" rel="noopener"><svg class="i"><use href="#i-globe" /></svg><span>@T("Website ansehen")</span></a>
     <a class="nav-item" href="@Web.BaseUrl/Admin" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg><span>@T("Altes Panel")</span></a>

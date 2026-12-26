@@ -22,6 +22,7 @@
     <a class="seg @(Model.Filter == "offen" ? "active" : "")" href="@Url("offen")">@T("Offen") <span class="seg-n">@Model.Offen</span></a>
     <a class="seg @(Model.Filter == "neu" ? "active" : "")" href="@Url("neu")">@T("Neu") <span class="seg-n">@Model.Neu</span></a>
     <a class="seg @(Model.Filter == "erledigt" ? "active" : "")" href="@Url("erledigt")">@T("Erledigt")</a>
+    <a class="seg @(Model.Filter == "widerruf" ? "active" : "")" href="@Url("widerruf")">@T("Widerrufe") <span class="seg-n">@Model.Widerrufe</span></a>
   </div>
   @if (alle && Model.DarfCare)
   {
@@ -34,7 +35,7 @@
 </div>
 @if (Model.Zeilen.Count == 0)
 {
-  <div class="card empty empty-lg"><svg class="i"><use href="#i-inbox" /></svg><p>@T("Keine Anfragen. Neue Formulare von den Websites erscheinen hier automatisch.")</p></div>
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-inbox" /></svg><p>@T(Model.Filter == "widerruf" ? "Keine Widerrufe." : "Keine Anfragen. Neue Formulare von den Websites erscheinen hier automatisch.")</p></div>
 }
 else
 {

@@ -1,0 +1,5 @@
+@model (string Adresse, string Name, bool Erster, bool Letzter)
+<form method="post" asp-antiforgery="true" action="@Model.Adresse" class="banner-ordnen">
+  <button class="icon-btn" name="hoch" value="true" disabled="@Model.Erster" aria-label="@TF("{0} nach oben", Model.Name)" title="@T("Nach oben")"><svg class="i hoch"><use href="#i-chevron-down" /></svg></button>
+  <button class="icon-btn" name="hoch" value="false" disabled="@Model.Letzter" aria-label="@TF("{0} nach unten", Model.Name)" title="@T("Nach unten")"><svg class="i"><use href="#i-chevron-down" /></svg></button>
+</form>

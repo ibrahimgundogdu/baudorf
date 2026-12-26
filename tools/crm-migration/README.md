@@ -26,6 +26,8 @@ sqlcmd -S "localhost\SQL2025" -E -C -b -I -f 65001 -W -s "|" -i 03_pruefung.sql
 | `05_export_postgres.ps1` | Exportiert alle Tabellen aus `BaudorfCRM` in eine NDJSON-Datei (`{"t": Tabelle, "r": Datensatz}`). |
 | `06_postgres_load.sql` | Lädt die Datei in einer Transaktion, prüft die Zeilenzahl je Tabelle und setzt die Identitätsfolgen. |
 | `07_eingang.sql` | Tabelle `crm."Eingang"` für die Formulare der Websites. Mehrfach ausführbar, Aufruf steht im Skript. |
+| `08_eingang_bestaetigung.sql` | Zwei Spalten: wann und von wem ein Widerruf bestätigt wurde. Mehrfach ausführbar. |
+| `09_alte_anfragen.sql` | Läuft in der Datenbank der Website: übergibt Anfragen aus der Zeit vor der CRM-Anbindung an den Posteingang. |
 
 ```powershell
 .\05_export_postgres.ps1 -Ziel C:\Temp\crm-export

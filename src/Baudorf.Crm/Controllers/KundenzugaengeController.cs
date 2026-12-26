@@ -40,7 +40,9 @@ public class KundenzugaengeController(
         if (k is null) return NotFound();
         var aufrufe = await db.PropertyViews.Where(v => v.UserId == id).GroupBy(v => new { v.PropertyId, v.Property!.Titel })
             .Select(g => new KundenAufruf(g.Key.PropertyId, g.Key.Titel, g.Count(), g.Max(v => v.CreatedAt))).ToListAsync();
-        return View(new KundenzugangVm(k, aufrufe.OrderByDescending(a => a.Zuletzt).Take(20).ToList()));
+        var anmeldungen = db.LoginEvents.Where(l => l.UserId == id);
+        return View(new KundenzugangVm(k, aufrufe.OrderByDescending(a => a.Zuletzt).Take(20).ToList(),
+            await anmeldungen.CountAsync(), await anmeldungen.MaxAsync(l => (DateTimeOffset?)l.CreatedAt)));
     }
 
     [HttpPost("{id}/freigeben")]
@@ -86,6 +88,20 @@ public class KundenzugaengeController(
             Hinweis("Freigabe entzogen.");
         }
         return LocalRedirect($"/web/kunden/{id}");
+    }
+
+    /// <summary>
+    /// Löscht das Kundenkonto auf baudorf.de samt Merkliste; Statistik bleibt ohne Namen. Die Datenbankfunktion
+    /// (Migration KundenkontoLoeschen) weist Konten des Personals ab, mehr darf die Rolle des CRM nicht löschen.
+    /// </summary>
+    [HttpPost("{id}/loeschen")]
+    public async Task<IActionResult> Loeschen(string id)
+    {
+        if (!await db.Kunden().AnyAsync(u => u.Id == id)) return NotFound();
+        if (!(await db.Database.SqlQuery<bool>($"SELECT kundenkonto_loeschen({id}) AS \"Value\"").ToListAsync()).Single()) return NotFound();
+        logger.LogInformation("Kundenkonto {Id} gelöscht von {Person}.", id, Ich);
+        Hinweis("Kundenkonto gelöscht.");
+        return LocalRedirect("/web/kunden");
     }
 
     private async Task<bool> MeldenAsync(Kundenzugang k)

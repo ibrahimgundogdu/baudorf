@@ -56,6 +56,9 @@ public class Eingang
     public DateTime EmpfangenAm { get; set; }
     public DateTime? ErledigtAm { get; set; }
     public string? ErledigtVon { get; set; }
+    /// <summary>Eingangsbestätigung per E-Mail gesendet (nur Widerruf, 08_eingang_bestaetigung.sql).</summary>
+    public DateTime? BestaetigtAm { get; set; }
+    public string? BestaetigtVon { get; set; }
 
     public List<EingangFeld> FelderListe => JsonSerializer.Deserialize<List<EingangFeld>>(Felder, JsonSerializerOptions.Web) ?? [];
 }

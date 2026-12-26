@@ -1,0 +1,9 @@
+@model (int Seite, int Seiten, Func<int, string> Url)
+@if (Model.Seiten > 1)
+{
+  <div class="pager">
+    <span class="muted">@T("Seite") @Model.Seite @T("von") @Model.Seiten</span><span class="grow"></span>
+    @if (Model.Seite > 1) { <a class="btn btn-secondary btn-sm" href="@Model.Url(Model.Seite - 1)"><svg class="i"><use href="#i-chevron-left" /></svg>@T("Zurück")</a> }
+    @if (Model.Seite < Model.Seiten) { <a class="btn btn-secondary btn-sm" href="@Model.Url(Model.Seite + 1)">@T("Weiter")<svg class="i"><use href="#i-chevron-right" /></svg></a> }
+  </div>
+}

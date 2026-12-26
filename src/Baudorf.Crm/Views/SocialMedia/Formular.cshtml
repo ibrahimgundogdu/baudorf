@@ -1,0 +1,29 @@
+@model SocialForm
+@{
+    var neu = Model.Id == 0;
+    ViewData["Title"] = neu ? T("Neues Profil") : string.IsNullOrWhiteSpace(Model.Bezeichnung) ? SocialPlatforms.Get(Model.Plattform).Name : Model.Bezeichnung;
+    ViewData["Nav"] = "web-einstellungen";
+    var action = neu ? "/web/social/neu" : $"/web/social/{Model.Id}";
+}
+<nav class="crumbs"><a href="/web/social">Social Media</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>
+<header class="page-head"><h1 class="title web-titel">@ViewData["Title"]</h1></header>
+<form method="post" asp-antiforgery="true" action="@action" class="form web-form" data-web-formular>
+  <input type="hidden" asp-for="Stand" />
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@(ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage ?? T("Bitte die markierten Felder prüfen."))</span></div>
+  }
+  <section class="card form-sec">
+    <label class="switch"><input type="checkbox" asp-for="IstAktiv" /><span class="switch-ui"></span><span>@T("Auf der Website zeigen")</span></label>
+    <label class="field"><span>@T("Plattform")</span><select class="input" asp-for="Plattform">@foreach (var p in SocialPlatforms.All) { <option value="@p.Key">@T(p.Name)</option> }</select></label>
+    <label class="field"><span>@T("Adresse des Profils")</span><input class="input" asp-for="Url" inputmode="url" autocomplete="off" placeholder="https://" /><span asp-validation-for="Url" class="err"></span></label>
+    <label class="field"><span>@T("Eigener Name (optional)")</span><input class="input" asp-for="Bezeichnung" autocomplete="off" /><span asp-validation-for="Bezeichnung" class="err"></span></label>
+    <p class="hint">@T("Den Namen lesen Vorleseprogramme vor. Ohne Eingabe ist es der Name der Plattform.")</p>
+  </section>
+  <partial name="_WebFormKnoepfe" model="@((neu, "/web/social", !neu))" />
+</form>
+@if (!neu) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Dieses Profil von der Website entfernen?")"></form> }
+@section Skripte {
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
+  <script src="~/js/web-formular.js" asp-append-version="true"></script>
+}

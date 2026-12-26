@@ -3,6 +3,7 @@ using Baudorf.Crm.Models;
 using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.Care;
 using Baudorf.Crm.Services.Web;
+using Baudorf.Shared.Eingang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -13,7 +14,7 @@ namespace Baudorf.Crm.Controllers;
 /// <summary>Eingang der Formulare. /eingang zeigt beide Websites, /web/eingang und /care/eingang nur die des Arbeitsbereichs.</summary>
 [Route("eingang")]
 [Route("{bereich:regex(^(web|care)$)}/eingang")]
-public class EingangController(CrmDbContext db, EingangService eingang, CareStatus care, WebStatus web) : CrmController
+public class EingangController(CrmDbContext db, EingangService eingang, CareStatus care, WebStatus web, WiderrufBestaetigung bestaetigung) : CrmController
 {
     private const int ProSeite = 50;
 
@@ -45,7 +46,7 @@ public class EingangController(CrmDbContext db, EingangService eingang, CareStat
     {
         var darfCare = User.DarfCare();
         if (Bereich is not null || quelle is not ("web" or "care") || (quelle == "care" && !darfCare)) quelle = null;
-        if (filter is not ("neu" or "erledigt")) filter = "offen";
+        if (filter is not ("neu" or "erledigt" or "widerruf")) filter = "offen";
 
         var basis = Sichtbar().AsNoTracking();
         if (quelle is not null)
@@ -56,6 +57,8 @@ public class EingangController(CrmDbContext db, EingangService eingang, CareStat
         var q = filter switch
         {
             "neu" => basis.Where(e => e.Status == EingangStatus.Neu),
+            // Alle Widerrufe, auch erledigte: sie müssen auffindbar bleiben.
+            "widerruf" => basis.Where(e => e.Art == EingangArten.Widerruf),
             "erledigt" => basis.Where(e => e.Status == EingangStatus.Erledigt),
             _ => basis.Where(e => e.Status != EingangStatus.Erledigt),
         };
@@ -66,6 +69,7 @@ public class EingangController(CrmDbContext db, EingangService eingang, CareStat
             Filter = filter, Quelle = quelle, DarfCare = darfCare, Seite = seite, ProSeite = ProSeite, Gesamt = gesamt,
             Neu = await basis.CountAsync(e => e.Status == EingangStatus.Neu),
             Offen = await basis.CountAsync(e => e.Status != EingangStatus.Erledigt),
+            Widerrufe = await basis.CountAsync(e => e.Art == EingangArten.Widerruf && e.Status != EingangStatus.Erledigt),
             Zeilen = await q.OrderByDescending(e => e.ErstelltAm).ThenByDescending(e => e.Id)
                 .Skip((seite - 1) * ProSeite).Take(ProSeite).ToListAsync(),
         });
@@ -101,6 +105,20 @@ public class EingangController(CrmDbContext db, EingangService eingang, CareStat
         if (status != EingangStatus.Neu) e.Zustaendig ??= Ich;
         await db.SaveChangesAsync();
         Hinweis(fertig ? "Als erledigt markiert." : "Änderungen gespeichert.");
+        return Redirect($"{Basis}/{id}");
+    }
+
+    /// <summary>Schickt der Person die Eingangsbestätigung zu ihrem Widerruf.</summary>
+    [HttpPost("{id:int}/bestaetigen"), Authorize(Policy = CrmRollen.PolicyBearbeiten)]
+    public async Task<IActionResult> Bestaetigen(int id)
+    {
+        if (await Sichtbar().AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Art == EingangArten.Widerruf) is not { } e) return NotFound();
+        switch (await bestaetigung.SendenAsync(e, Ich))
+        {
+            case WiderrufBestaetigung.Ergebnis.Gesendet: Hinweis("Die Eingangsbestätigung wurde gesendet."); break;
+            case WiderrufBestaetigung.Ergebnis.SchonGesendet: Fehler("Die Eingangsbestätigung wurde schon gesendet."); break;
+            default: Fehler("Die E-Mail konnte nicht gesendet werden. Bitte den Eingang selbst bestätigen, zum Beispiel über „Antworten“."); break;
+        }
         return Redirect($"{Basis}/{id}");
     }
 

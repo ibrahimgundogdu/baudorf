@@ -1,0 +1,28 @@
+@model ObjektartenVm
+@{
+    ViewData["Title"] = T("Objektarten");
+    ViewData["Nav"] = "web-einstellungen";
+}
+<header class="page-head">
+  <div><div class="title-row"><h1 class="title">@T("Objektarten")</h1><span class="muted">@Model.Zeilen.Count</span></div>
+    <p class="row-sub">@T("Zur Auswahl bei jeder Immobilie und als Filter auf baudorf.de, in dieser Reihenfolge.")</p></div>
+  <div class="head-actions"><a class="btn btn-primary" href="/web/objektarten/neu" aria-label="@T("Neue Objektart")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neue Objektart")</span></a></div>
+</header>
+<partial name="_WebReiter" model="@("objektarten")" />
+<div class="care-liste web-liste">
+  @for (var i = 0; i < Model.Zeilen.Count; i++)
+  {
+    var o = Model.Zeilen[i];
+    var n = Model.Zahlen.GetValueOrDefault(o.Wert);
+    <div class="mrow">
+      <a class="banner-link" href="/web/objektarten/@o.Id">
+        <span class="row-main">
+          <span class="row-title">@o.Label</span>
+          <span class="row-sub">@(n == 1 ? T("1 Immobilie") : TF("{0} Immobilien", n))</span>
+          @if (!o.IstAktiv) { <span class="tags"><span class="tag tag-gray">@T("Ausgeschaltet")</span></span> }
+        </span>
+      </a>
+      <partial name="_WebOrdnen" model="@(($"/web/objektarten/{o.Id}/verschieben", o.Label, i == 0, i == Model.Zeilen.Count - 1))" />
+    </div>
+  }
+</div>

@@ -1,0 +1,57 @@
+@model WebAngabenForm
+@{
+    ViewData["Title"] = T("Einstellungen");
+    ViewData["Nav"] = "web-einstellungen";
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Einstellungen")</h1>
+    <p class="row-sub">@T("Diese Angaben stehen auf baudorf.de unten auf jeder Seite und auf der Kontaktseite. Impressum und Datenschutz ändern Sie bei den Rechtstexten.")</p></div>
+</header>
+<partial name="_WebReiter" model="@("einstellungen")" />
+<form method="post" asp-antiforgery="true" action="/web/einstellungen" class="form web-form" data-web-formular>
+  <input type="hidden" asp-for="Stand" />
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@(ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage ?? T("Bitte die markierten Felder prüfen."))</span></div>
+  }
+  <section class="card form-sec">
+    <h2>@T("Kontakt")</h2>
+    <label class="field"><span>@T("Firma")</span><input class="input" asp-for="Firma" autocomplete="off" /><span asp-validation-for="Firma" class="err"></span></label>
+    <label class="field"><span>@T("Straße und Hausnummer")</span><input class="input" asp-for="Strasse" autocomplete="off" /><span asp-validation-for="Strasse" class="err"></span></label>
+    <div class="form-2">
+      <label class="field"><span>@T("PLZ und Ort")</span><input class="input" asp-for="Ort" autocomplete="off" /><span asp-validation-for="Ort" class="err"></span></label>
+      <label class="field"><span>@T("Ort in der letzten Zeile")</span><input class="input" asp-for="OrtKurz" autocomplete="off" /><span asp-validation-for="OrtKurz" class="err"></span></label>
+      <label class="field"><span>@T("Telefon")</span><input class="input" asp-for="Telefon" type="tel" autocomplete="off" /><span asp-validation-for="Telefon" class="err"></span></label>
+      <label class="field"><span>@T("E-Mail")</span><input class="input" asp-for="Email" type="email" autocomplete="off" /><span asp-validation-for="Email" class="err"></span></label>
+    </div>
+    <label class="field"><span>@T("Erreichbarkeit")</span><input class="input" asp-for="Zeiten" autocomplete="off" /><span asp-validation-for="Zeiten" class="err"></span></label>
+  </section>
+
+  <section class="card form-sec">
+    <h2>WhatsApp</h2>
+    <label class="switch"><input type="checkbox" asp-for="WhatsAppAn" /><span class="switch-ui"></span><span>@T("WhatsApp-Knopf auf der Website zeigen")</span></label>
+    <label class="field"><span>@T("Handynummer")</span><input class="input" asp-for="WhatsAppNummer" type="tel" autocomplete="off" /><span asp-validation-for="WhatsAppNummer" class="err"></span></label>
+    <p class="hint">@T("Zum Beispiel 0177 1234567. Beim Speichern wird daraus die Schreibweise für WhatsApp mit 49 am Anfang.")</p>
+    <label class="field"><span>@T("Vorbereitete Nachricht")</span><textarea class="input" asp-for="WhatsAppText" rows="2" maxlength="400"></textarea><span asp-validation-for="WhatsAppText" class="err"></span></label>
+  </section>
+
+  <section class="card form-sec">
+    <h2>@T("Texte unten auf jeder Seite")</h2>
+    <label class="field"><span>@T("Einleitung")</span><textarea class="input" asp-for="Footer" rows="3" maxlength="600"></textarea><span asp-validation-for="Footer" class="err"></span></label>
+    <label class="field"><span>Slogan</span><input class="input" asp-for="Slogan" autocomplete="off" /><span asp-validation-for="Slogan" class="err"></span></label>
+  </section>
+
+  <section class="card form-sec">
+    <h2>@T("Cookie-Hinweis")</h2>
+    <label class="field"><span>@T("Titel")</span><input class="input" asp-for="CookieTitel" autocomplete="off" /><span asp-validation-for="CookieTitel" class="err"></span></label>
+    <label class="field"><span>@T("Text")</span><textarea class="input" asp-for="CookieText" rows="4" maxlength="1500"></textarea><span asp-validation-for="CookieText" class="err"></span></label>
+    <label class="switch"><input type="checkbox" asp-for="CookieNeuFragen" /><span class="switch-ui"></span><span>@T("Alle Besucher noch einmal fragen")</span></label>
+    <p class="hint">@T("Nötig, wenn sich der Inhalt ändert, zum Beispiel durch ein neues Statistikprogramm. Bei Tippfehlern nicht.")</p>
+  </section>
+
+  <div class="form-actions"><button class="btn btn-primary" type="submit" data-speichern>@T("Speichern")</button></div>
+</form>
+@section Skripte {
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
+  <script src="~/js/web-formular.js" asp-append-version="true"></script>
+}

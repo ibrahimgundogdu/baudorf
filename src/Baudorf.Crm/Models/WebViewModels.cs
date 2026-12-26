@@ -159,7 +159,7 @@ public sealed record MedienVm(List<Medium> Zeilen, string Filter, string? Q, int
 
 public sealed record KundenzugaengeVm(List<Kundenzugang> Zeilen, string Filter, string? Q, int Alle, int Wartend, int Freigegeben);
 public sealed record KundenAufruf(int PropertyId, string Titel, int Anzahl, DateTimeOffset Zuletzt);
-public sealed record KundenzugangVm(Kundenzugang Kunde, List<KundenAufruf> Aufrufe);
+public sealed record KundenzugangVm(Kundenzugang Kunde, List<KundenAufruf> Aufrufe, int Anmeldungen, DateTimeOffset? LetzteAnmeldung);
 
 public sealed class RechtstextForm
 {
@@ -173,4 +173,94 @@ public sealed class RechtstextForm
     [BindNever, ValidateNever] public int Id { get; set; }
     [BindNever, ValidateNever] public DateTimeOffset GeaendertAm { get; set; }
     [BindNever, ValidateNever] public string? Seite { get; set; }
+}
+
+// ---------- Einstellungen von baudorf.de
+
+public sealed class WebAngabenForm
+{
+    public string? Stand { get; set; }
+
+    [Required(ErrorMessage = "Bitte den Firmennamen eingeben."), StringLength(120)] public string? Firma { get; set; }
+    [Required(ErrorMessage = "Bitte die Straße eingeben."), StringLength(120)] public string? Strasse { get; set; }
+    [Required(ErrorMessage = "Bitte PLZ und Ort eingeben."), StringLength(120)] public string? Ort { get; set; }
+    [StringLength(80)] public string? OrtKurz { get; set; }
+    [Required(ErrorMessage = "Bitte eine Telefonnummer eingeben."), StringLength(60)] public string? Telefon { get; set; }
+    [Required(ErrorMessage = "Bitte eine gültige E-Mail-Adresse eingeben."), EmailAddress(ErrorMessage = "Bitte eine gültige E-Mail-Adresse eingeben."), StringLength(200)] public string? Email { get; set; }
+    [StringLength(120)] public string? Zeiten { get; set; }
+
+    [StringLength(200)] public string? Slogan { get; set; }
+    [StringLength(600)] public string? Footer { get; set; }
+
+    public bool WhatsAppAn { get; set; }
+    [StringLength(40)] public string? WhatsAppNummer { get; set; }
+    [StringLength(400)] public string? WhatsAppText { get; set; }
+
+    [Required(ErrorMessage = "Bitte einen Titel eingeben."), StringLength(120)] public string? CookieTitel { get; set; }
+    [Required(ErrorMessage = "Bitte einen Text eingeben."), StringLength(1500)] public string? CookieText { get; set; }
+    public bool CookieNeuFragen { get; set; }
+}
+
+public sealed record Einwilligung(Guid Referenz, string Aktion, string Kategorien, string Version, DateTimeOffset Am);
+public sealed record EinwilligungenVm(List<Einwilligung> Zeilen, string Filter, int Seite, int Seiten, Dictionary<string, int> Zahlen);
+
+public sealed class SocialForm
+{
+    public int Id { get; set; }
+    public string? Stand { get; set; }
+    [StringLength(40)] public string? Plattform { get; set; } = "instagram";
+    [Required(ErrorMessage = "Bitte die Adresse des Profils eingeben."), StringLength(500)] public string? Url { get; set; }
+    [StringLength(80)] public string? Bezeichnung { get; set; }
+    public bool IstAktiv { get; set; } = true;
+}
+
+public sealed record ObjektartenVm(List<LookupOption> Zeilen, Dictionary<string, int> Zahlen);
+
+public sealed class ObjektartForm
+{
+    public int Id { get; set; }
+    [Required(ErrorMessage = "Bitte einen Namen eingeben."), StringLength(120)] public string? Label { get; set; }
+    public bool IstAktiv { get; set; } = true;
+
+    // nur Anzeige
+    [BindNever] public int Benutzt { get; set; }
+}
+
+public sealed record WeiterleitungenVm(List<Redirect> Zeilen, int Fehlend);
+public sealed record FehlendVm(List<NotFoundHit> Zeilen, string Filter, int Seite, int Seitenzahl, int Seiten, int Alle, int Erledigt);
+
+public sealed class WeiterleitungForm
+{
+    public int Id { get; set; }
+    public string? Stand { get; set; }
+    [Required(ErrorMessage = "Bitte die alte Adresse eingeben."), StringLength(1000)] public string? Von { get; set; }
+    [Required(ErrorMessage = "Bitte die neue Adresse eingeben."), StringLength(1000)] public string? Nach { get; set; }
+    public bool Voruebergehend { get; set; }
+    public bool IstAktiv { get; set; } = true;
+    [StringLength(300)] public string? Notiz { get; set; }
+
+    // nur Anzeige
+    [BindNever] public int Treffer { get; set; }
+    [BindNever] public DateTimeOffset? LetzterTreffer { get; set; }
+}
+
+public sealed record ObjektZahl(int Id, string Titel, int Aufrufe, int Angemeldet, int WhatsApp);
+public sealed record PersonEreignis(string? UserId, string? Name, int? PropertyId, string? Titel, DateTimeOffset Am);
+
+public sealed class WebStatistikVm
+{
+    public int Tage { get; init; }
+    public int Online { get; init; }
+    public int Immobilien { get; init; }
+    public int Aufrufe { get; init; }
+    public int Angemeldet { get; init; }
+    public int WhatsApp { get; init; }
+    public int WhatsAppGesamt { get; init; }
+    public int Anmeldungen { get; init; }
+    public int Kunden { get; init; }
+    public int Wartend { get; init; }
+    public List<ObjektZahl> Objekte { get; init; } = [];
+    public List<PersonEreignis> LetzteAufrufe { get; init; } = [];
+    public List<PersonEreignis> LetzteAnmeldungen { get; init; } = [];
+    public HashSet<string> Kundenkonten { get; init; } = [];
 }

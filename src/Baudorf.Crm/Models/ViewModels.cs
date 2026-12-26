@@ -48,11 +48,12 @@ public sealed class KontaktZeile
 
 public sealed class EingaengeVm
 {
-    public string Filter { get; init; } = "offen";   // offen | neu | erledigt
+    public string Filter { get; init; } = "offen";   // offen | neu | erledigt | widerruf
     public string? Quelle { get; init; }             // web | care
     public bool DarfCare { get; init; }
     public int Neu { get; init; }
     public int Offen { get; init; }
+    public int Widerrufe { get; init; }
     public int Seite { get; init; } = 1;
     public int ProSeite { get; init; } = 50;
     public int Gesamt { get; init; }

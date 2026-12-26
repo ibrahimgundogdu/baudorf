@@ -1,0 +1,36 @@
+@model List<SocialLink>
+@{
+    ViewData["Title"] = "Social Media";
+    ViewData["Nav"] = "web-einstellungen";
+}
+<header class="page-head">
+  <div><div class="title-row"><h1 class="title">Social Media</h1><span class="muted">@Model.Count</span></div>
+    <p class="row-sub">@T("Symbole unten auf jeder Seite von baudorf.de, in dieser Reihenfolge.")</p></div>
+  <div class="head-actions"><a class="btn btn-primary" href="/web/social/neu" aria-label="@T("Neues Profil")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neues Profil")</span></a></div>
+</header>
+<partial name="_WebReiter" model="@("social")" />
+@if (Model.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-globe" /></svg><p>@T("Noch keine Profile.")</p></div>
+}
+else
+{
+  <div class="care-liste web-liste">
+    @for (var i = 0; i < Model.Count; i++)
+    {
+      var s = Model[i];
+      var name = string.IsNullOrWhiteSpace(s.Bezeichnung) ? SocialPlatforms.Get(s.Plattform).Name : s.Bezeichnung;
+      <div class="mrow">
+        <a class="banner-link" href="/web/social/@s.Id">
+          <span class="web-symbol">@Html.Raw(SocialPlatforms.IconSvg(s.Plattform))</span>
+          <span class="row-main">
+            <span class="row-title">@name</span>
+            <span class="row-sub">@s.Url</span>
+            <span class="tags">@if (s.IstAktiv) { <span class="tag tag-green">@T("Auf der Website")</span> } else { <span class="tag tag-gray">@T("Ausgeblendet")</span> }</span>
+          </span>
+        </a>
+        <partial name="_WebOrdnen" model="@(($"/web/social/{s.Id}/verschieben", name, i == 0, i == Model.Count - 1))" />
+      </div>
+    }
+  </div>
+}

@@ -1,0 +1,27 @@
+@model ObjektartForm
+@{
+    var neu = Model.Id == 0;
+    ViewData["Title"] = neu ? T("Neue Objektart") : Model.Label;
+    ViewData["Nav"] = "web-einstellungen";
+    var action = neu ? "/web/objektarten/neu" : $"/web/objektarten/{Model.Id}";
+}
+<nav class="crumbs"><a href="/web/objektarten">@T("Objektarten")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>
+<header class="page-head"><h1 class="title web-titel">@ViewData["Title"]</h1></header>
+<form method="post" asp-antiforgery="true" action="@action" class="form web-form" data-web-formular>
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@(ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage ?? T("Bitte die markierten Felder prüfen."))</span></div>
+  }
+  <section class="card form-sec">
+    <label class="field"><span>@T("Name")</span><input class="input" asp-for="Label" autocomplete="off" /><span asp-validation-for="Label" class="err"></span></label>
+    <label class="switch"><input type="checkbox" asp-for="IstAktiv" /><span class="switch-ui"></span><span>@T("Zur Auswahl anbieten")</span></label>
+    <p class="hint">@T("Ausgeschaltet verschwindet die Objektart aus Auswahl und Filter. Immobilien, die sie schon haben, behalten sie.")</p>
+    @if (!neu && Model.Benutzt > 0) { <p class="hint">@T("Löschen geht erst, wenn keine Immobilie diese Objektart mehr hat, auch nicht im Papierkorb.")</p> }
+  </section>
+  <partial name="_WebFormKnoepfe" model="@((neu, "/web/objektarten", !neu && Model.Benutzt == 0))" />
+</form>
+@if (!neu && Model.Benutzt == 0) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Diese Objektart endgültig löschen?")"></form> }
+@section Skripte {
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
+  <script src="~/js/web-formular.js" asp-append-version="true"></script>
+}

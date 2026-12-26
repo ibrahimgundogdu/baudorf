@@ -5,6 +5,7 @@
     string Val(string k) => values.TryGetValue(k, out var v) ? v : "";
 }
 
+<p class="bd-muted">@L["Dieser Bereich ist jetzt auch im CRM:"] <a href="https://crm.baudorf.de/web/einstellungen">crm.baudorf.de</a></p>
 <form method="post" asp-action="Save" class="bd-aform">
     @Html.AntiForgeryToken()
 

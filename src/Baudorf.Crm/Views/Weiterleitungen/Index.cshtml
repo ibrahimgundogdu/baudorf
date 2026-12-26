@@ -1,0 +1,34 @@
+@model WeiterleitungenVm
+@{
+    ViewData["Title"] = T("Weiterleitungen");
+    ViewData["Nav"] = "web-einstellungen";
+}
+<header class="page-head">
+  <div><div class="title-row"><h1 class="title">@T("Weiterleitungen")</h1><span class="muted">@Model.Zeilen.Count</span></div>
+    <p class="row-sub">@T("Wer eine alte Adresse von baudorf.de öffnet, landet automatisch auf der neuen Seite. Das hilft Besuchern und Google.")</p></div>
+  <div class="head-actions"><a class="btn btn-primary" href="/web/weiterleitungen/neu" aria-label="@T("Neue Weiterleitung")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neue Weiterleitung")</span></a></div>
+</header>
+<partial name="_WebReiter" model="@("weiterleitungen")" />
+<a class="card web-hinweis" href="/web/weiterleitungen/fehlend"><svg class="i"><use href="#i-alert" /></svg><span>@TF("{0} Adressen wurden geöffnet, obwohl es dort keine Seite gibt.", Model.Fehlend)</span><svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+@if (Model.Zeilen.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-arrow-right" /></svg><p>@T("Noch keine Weiterleitungen.")</p></div>
+}
+else
+{
+  <div class="care-liste web-liste">
+    @foreach (var r in Model.Zeilen)
+    {
+      <div class="mrow">
+        <a class="banner-link" href="/web/weiterleitungen/@r.Id">
+          <span class="row-main">
+            <span class="row-title">@r.VonPfad</span>
+            <span class="row-sub">→ @r.NachPfad</span>
+            @if (!r.IstAktiv || r.Code == 302) { <span class="tags">@if (!r.IstAktiv) { <span class="tag tag-gray">@T("Ausgeschaltet")</span> } @if (r.Code == 302) { <span class="tag tag-amber">@T("Vorübergehend")</span> }</span> }
+          </span>
+        </a>
+        <span class="row-num" title="@T("So oft benutzt")">@r.Treffer×</span>
+      </div>
+    }
+  </div>
+}

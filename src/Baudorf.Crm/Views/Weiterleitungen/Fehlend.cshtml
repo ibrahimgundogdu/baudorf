@@ -1,0 +1,40 @@
+@model FehlendVm
+@{
+    ViewData["Title"] = T("Fehlende Seiten");
+    ViewData["Nav"] = "web-einstellungen";
+    string Url(string f, int s = 1) => $"/web/weiterleitungen/fehlend?filter={f}&seite={s}";
+    var chips = new[] { ("seiten", "Mögliche Seiten", Model.Seiten), ("alle", "Alle offenen", Model.Alle), ("erledigt", "Erledigt", Model.Erledigt) };
+}
+<nav class="crumbs"><a href="/web/weiterleitungen">@T("Weiterleitungen")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@T("Fehlende Seiten")</span></nav>
+<header class="page-head">
+  <div><h1 class="title">@T("Fehlende Seiten")</h1>
+    <p class="row-sub">@T("Adressen, die jemand geöffnet hat, obwohl es dort keine Seite gibt. Wichtig sind frühere Seiten, die oft vorkommen. Der Rest stammt meist von automatischen Programmen und ist harmlos.")</p></div>
+</header>
+<div class="viewbar"><div class="chips chips-scroll">
+  @foreach (var (key, text, n) in chips) { <a class="chip @(Model.Filter == key ? "chip-on" : "")" href="@Url(key)">@T(text) <span class="seg-n">@n</span></a> }
+</div></div>
+@if (Model.Zeilen.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-check" /></svg><p>@T("Keine Einträge.")</p></div>
+}
+else
+{
+  <div class="care-liste web-liste">
+    @foreach (var n in Model.Zeilen)
+    {
+      <div class="mrow">
+        <span class="row-main web-pfad">
+          <span class="row-title">@n.Pfad</span>
+          <span class="row-sub">@TF("{0}-mal, zuletzt am {1}", n.Anzahl, Fmt.Datum(Ortszeit.Lokal(n.Zuletzt.UtcDateTime)))</span>
+        </span>
+        @if (!n.Erledigt) { <a class="btn btn-secondary btn-sm" href="/web/weiterleitungen/neu?von=@Uri.EscapeDataString(n.Pfad)">@T("Weiterleiten")</a> }
+        <form method="post" asp-antiforgery="true" action="/web/weiterleitungen/fehlend/@n.Id/erledigt">
+          <input type="hidden" name="returnUrl" value="@Url(Model.Filter, Model.Seite)" />
+          @if (n.Erledigt) { <button class="btn btn-ghost btn-sm" name="erledigt" value="false" type="submit">@T("Wieder öffnen")</button> }
+          else { <button class="icon-btn" name="erledigt" value="true" type="submit" aria-label="@TF("{0} ausblenden", n.Pfad)" title="@T("Ausblenden")"><svg class="i"><use href="#i-check" /></svg></button> }
+        </form>
+      </div>
+    }
+  </div>
+  <partial name="_WebSeiten" model="@((Model.Seite, Model.Seitenzahl, (Func<int, string>)(s => Url(Model.Filter, s))))" />
+}

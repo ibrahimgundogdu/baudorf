@@ -1,0 +1,34 @@
+@model EinwilligungenVm
+@{
+    ViewData["Title"] = T("Cookie-Einwilligungen");
+    ViewData["Nav"] = "web-einstellungen";
+    string Url(string f, int s = 1) => $"/web/einwilligungen?filter={f}&seite={s}";
+    var chips = new[] { ("alle", "Alle", Model.Zahlen.Values.Sum()), ("accept", "Akzeptiert", Model.Zahlen.GetValueOrDefault("accept")), ("reject", "Abgelehnt", Model.Zahlen.GetValueOrDefault("reject")), ("custom", "Eigene Auswahl", Model.Zahlen.GetValueOrDefault("custom")) };
+    string Kat(string k) => T(k.Trim() switch { "necessary" => "Notwendig", "statistics" => "Statistik", "marketing" => "Marketing", "preferences" => "Komfort", var x => x });
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Cookie-Einwilligungen")</h1>
+    <p class="row-sub">@T("Nachweis, wie sich Besucher von baudorf.de beim Cookie-Hinweis entschieden haben. Die Liste lässt sich nicht ändern und enthält keine Namen.")</p></div>
+</header>
+<partial name="_WebReiter" model="@("einwilligungen")" />
+<div class="viewbar"><div class="chips chips-scroll">
+  @foreach (var (key, text, n) in chips) { <a class="chip @(Model.Filter == key ? "chip-on" : "")" href="@Url(key)">@T(text) <span class="seg-n">@n</span></a> }
+</div></div>
+@if (Model.Zeilen.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-check-square" /></svg><p>@T("Keine Einträge.")</p></div>
+}
+else
+{
+  <div class="care-liste web-liste">
+    @foreach (var e in Model.Zeilen)
+    {
+      <div class="mrow"><span class="row-main">
+        <span class="row-title">@Fmt.DatumZeit(Ortszeit.Lokal(e.Am.UtcDateTime))</span>
+        <span class="row-sub">@string.Join(", ", e.Kategorien.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Kat)) · @TF("Hinweis vom {0}", e.Version) · <span title="@e.Referenz">@e.Referenz.ToString()[..8]</span></span>
+      </span>
+      <span class="tag tag-@(e.Aktion switch { "accept" => "green", "reject" => "gray", _ => "blue" })">@T(e.Aktion switch { "accept" => "Akzeptiert", "reject" => "Abgelehnt", _ => "Eigene Auswahl" })</span></div>
+    }
+  </div>
+  <partial name="_WebSeiten" model="@((Model.Seite, Model.Seiten, (Func<int, string>)(s => Url(Model.Filter, s))))" />
+}

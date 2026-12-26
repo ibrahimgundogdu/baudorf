@@ -1,0 +1,6 @@
+@model (bool Neu, string Zurueck, bool Loeschen)
+<div class="form-actions">
+  @if (Model.Loeschen) { <button class="btn btn-ghost banner-weg" type="submit" form="loeschen" aria-label="@T("Löschen")"><svg class="i"><use href="#i-trash" /></svg><span class="hide-sm">@T("Löschen")</span></button> }
+  <a class="btn btn-ghost" href="@Model.Zurueck">@T("Abbrechen")</a>
+  <button class="btn btn-primary" type="submit" data-speichern>@T(Model.Neu ? "Anlegen" : "Speichern")</button>
+</div>

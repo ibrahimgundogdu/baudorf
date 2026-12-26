@@ -175,4 +175,7 @@
       location.reload(); // Summen & Zähler aktualisieren
     });
   }
+
+  // Auf dem Handy den gewählten Reiter in den sichtbaren Bereich holen
+  document.querySelectorAll(".web-reiter").forEach((r) => { const a = r.querySelector(".chip-on"); if (a) r.scrollLeft = a.offsetLeft - r.offsetLeft - 16; });
 })();

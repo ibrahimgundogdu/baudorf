@@ -14,7 +14,7 @@ public interface ISocialLinkService
 }
 
 /// <summary>
-/// Singleton: hält die Social-Links im Speicher (10 Min.). Der Footer erscheint auf jeder
+/// Singleton: hält die Social-Links im Speicher (60 s, das CRM ändert die Tabelle direkt). Der Footer erscheint auf jeder
 /// Seite — ohne Cache wäre das eine DB-Abfrage pro Request. Invalidate bei Admin-Änderungen.
 /// </summary>
 public sealed class SocialLinkService(IServiceScopeFactory scopeFactory, IMemoryCache cache) : ISocialLinkService
@@ -35,7 +35,7 @@ public sealed class SocialLinkService(IServiceScopeFactory scopeFactory, IMemory
             .OrderBy(s => s.Reihenfolge).ThenBy(s => s.Id)
             .ToList();
 
-        cache.Set(CacheKey, list, TimeSpan.FromMinutes(10));
+        cache.Set(CacheKey, list, TimeSpan.FromSeconds(60));
         return list;
     }
 }

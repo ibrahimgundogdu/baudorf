@@ -1,0 +1,34 @@
+@model WeiterleitungForm
+@{
+    var neu = Model.Id == 0;
+    ViewData["Title"] = T(neu ? "Neue Weiterleitung" : "Weiterleitung");
+    ViewData["Nav"] = "web-einstellungen";
+    var action = neu ? "/web/weiterleitungen/neu" : $"/web/weiterleitungen/{Model.Id}";
+}
+<nav class="crumbs"><a href="/web/weiterleitungen">@T("Weiterleitungen")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@(neu ? ViewData["Title"] : Model.Von)</span></nav>
+<header class="page-head">
+  <div><h1 class="title web-titel">@ViewData["Title"]</h1>
+    @if (Model.LetzterTreffer is { } t) { <p class="row-sub">@TF("{0}-mal benutzt, zuletzt am {1}", Model.Treffer, Fmt.DatumZeit(Ortszeit.Lokal(t.UtcDateTime)))</p> }</div>
+</header>
+<form method="post" asp-antiforgery="true" action="@action" class="form web-form" data-web-formular>
+  <input type="hidden" asp-for="Stand" />
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@(ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage ?? T("Bitte die markierten Felder prüfen."))</span></div>
+  }
+  <section class="card form-sec">
+    <label class="field"><span>@T("Alte Adresse")</span><input class="input" asp-for="Von" inputmode="url" autocomplete="off" placeholder="/alte-seite" /><span asp-validation-for="Von" class="err"></span></label>
+    <label class="field"><span>@T("Neue Adresse")</span><input class="input" asp-for="Nach" inputmode="url" autocomplete="off" placeholder="/Immobilien" /><span asp-validation-for="Nach" class="err"></span></label>
+    <p class="hint">@T("Am einfachsten beide Adressen aus der Adresszeile des Browsers kopieren.")</p>
+    <label class="switch"><input type="checkbox" asp-for="IstAktiv" /><span class="switch-ui"></span><span>@T("Eingeschaltet")</span></label>
+    <label class="switch"><input type="checkbox" asp-for="Voruebergehend" /><span class="switch-ui"></span><span>@T("Nur vorübergehend")</span></label>
+    <p class="hint">@T("Dauerhafte Weiterleitungen merken sich Browser und Google. Vorübergehend ist richtig, wenn die alte Seite zurückkommt.")</p>
+    <label class="field"><span>@T("Notiz")</span><input class="input" asp-for="Notiz" autocomplete="off" /><span asp-validation-for="Notiz" class="err"></span></label>
+  </section>
+  <partial name="_WebFormKnoepfe" model="@((neu, "/web/weiterleitungen", !neu))" />
+</form>
+@if (!neu) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Diese Weiterleitung löschen? Die alte Adresse führt dann wieder ins Leere.")"></form> }
+@section Skripte {
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
+  <script src="~/js/web-formular.js" asp-append-version="true"></script>
+}

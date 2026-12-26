@@ -1,0 +1,59 @@
+@model WebStatistikVm
+@{
+    ViewData["Title"] = T("Statistik");
+    ViewData["Nav"] = "web-statistik";
+    string Am(DateTimeOffset d) => Fmt.DatumZeit(Ortszeit.Lokal(d.UtcDateTime));
+    var viel = Model.Objekte.Count == 0 ? 1 : Model.Objekte.Max(o => o.Aufrufe);
+}
+@functions {
+    string? Konto(PersonEreignis e) => e.UserId is { } id && Model.Kundenkonten.Contains(id) ? "/web/kunden/" + id : null;
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Statistik")</h1>
+    <p class="row-sub">@T("Was auf baudorf.de passiert. Bei den Aufrufen zählen auch Suchmaschinen und die eigenen Besuche mit.")</p></div>
+</header>
+<div class="viewbar"><div class="segmented">
+  @foreach (var t in new[] { 7, 30, 90 }) { <a class="seg @(Model.Tage == t ? "active" : "")" href="/web/statistik?tage=@t">@TF("{0} Tage", t)</a> }
+</div></div>
+<div class="kpis">
+  <a class="kpi" href="/web/immobilien"><div class="kpi-label"><svg class="i"><use href="#i-building" /></svg>@T("Immobilien online")</div><div class="kpi-value">@Model.Online</div><div class="kpi-sub">@TF("von {0}", Model.Immobilien)</div></a>
+  <div class="kpi"><div class="kpi-label"><svg class="i"><use href="#i-eye" /></svg>@T("Aufrufe")</div><div class="kpi-value">@Model.Aufrufe</div><div class="kpi-sub">@TF("davon {0} angemeldet", Model.Angemeldet)</div></div>
+  <div class="kpi"><div class="kpi-label"><svg class="i"><use href="#i-whatsapp" /></svg>@T("WhatsApp-Klicks")</div><div class="kpi-value">@Model.WhatsApp</div><div class="kpi-sub">@TF("dazu {0} vermutlich automatisch", Model.WhatsAppGesamt - Model.WhatsApp)</div></div>
+  <a class="kpi" href="/web/kunden"><div class="kpi-label"><svg class="i"><use href="#i-key" /></svg>@T("Anmeldungen")</div><div class="kpi-value">@Model.Anmeldungen</div><div class="kpi-sub">@TF("{0} Kundenkonten, {1} warten", Model.Kunden, Model.Wartend)</div></a>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>@T("Aufrufe Je Immobilie")</h2></div>
+  @if (Model.Objekte.Count == 0) { <p class="muted">@T("Keine Einträge.")</p> }
+  else
+  {
+    <ol class="web-balken">
+      @foreach (var o in Model.Objekte)
+      {
+        <li><a class="link truncate" href="/web/immobilien/@o.Id">@o.Titel</a><span class="row-num">@o.Aufrufe</span>
+          <progress max="@viel" value="@o.Aufrufe" aria-hidden="true"></progress>
+          @if (o.Angemeldet > 0 || o.WhatsApp > 0) { <span class="muted">@string.Join(" · ", new[] { o.Angemeldet > 0 ? TF("{0} angemeldet", o.Angemeldet) : null, o.WhatsApp > 0 ? TF("{0} WhatsApp-Klicks", o.WhatsApp) : null }.Where(s => s is not null))</span> }</li>
+      }
+    </ol>
+  }
+</section>
+
+<div class="web-zwei">
+  <section class="card">
+    <div class="card-head"><h2>@T("Zuletzt Angemeldet Angesehen")</h2></div>
+    @if (Model.LetzteAufrufe.Count == 0) { <p class="muted">@T("Keine Einträge.")</p> }
+    @foreach (var e in Model.LetzteAufrufe)
+    {
+      <div class="web-ereignis"><span>@if (Konto(e) is { } url) { <a class="link" href="@url">@e.Name</a> } else { @(e.Name ?? T("Gelöschtes Konto")) }</span><span class="muted">@Am(e.Am)</span>
+        @if (e.Titel is not null) { <a class="link web-ereignis-titel" href="/web/immobilien/@e.PropertyId">@e.Titel</a> }</div>
+    }
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>@T("Letzte Anmeldungen")</h2></div>
+    @if (Model.LetzteAnmeldungen.Count == 0) { <p class="muted">@T("Keine Einträge.")</p> }
+    @foreach (var e in Model.LetzteAnmeldungen)
+    {
+      <div class="web-ereignis"><span>@if (Konto(e) is { } url) { <a class="link" href="@url">@e.Name</a> } else { @(e.Name ?? T("Gelöschtes Konto")) }</span><span class="muted">@Am(e.Am)</span></div>
+    }
+  </section>
+</div>

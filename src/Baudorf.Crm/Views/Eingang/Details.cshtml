@@ -22,9 +22,27 @@
       </div>
     </header>
 
-    @if (e.Art == "Widerruf" && e.Status != EingangStatus.Erledigt)
+    @if (e.Art == "Widerruf" && e.BestaetigtAm is null && e.Status != EingangStatus.Erledigt)
     {
       <div class="alert"><svg class="i"><use href="#i-alert" /></svg><span>@T("Vertragswiderruf: bitte zeitnah prüfen und den Eingang bestätigen.")</span></div>
+    }
+    @if (e.Art == "Widerruf")
+    {
+      <section class="card">
+        <div class="card-head"><h2>@T("Eingangsbestätigung")</h2></div>
+        @if (e.BestaetigtAm is not null) { <p><span class="tag tag-green">@T("Gesendet")</span> @Fmt.DatumZeit(e.BestaetigtAm.Value), @e.BestaetigtVon</p> }
+        else if (e.Email is null) { <p class="muted">@T("Ohne E-Mail-Adresse. Bitte den Eingang schriftlich bestätigen.")</p> }
+        else
+        {
+          <p>@TF("Die Person bekommt an {0} eine E-Mail mit dem Inhalt ihrer Erklärung sowie Datum und Uhrzeit des Eingangs. Die E-Mail sagt nichts darüber, ob der Widerruf wirksam ist.", e.Email)</p>
+          @if (bearbeiten)
+          {
+            <form method="post" asp-antiforgery="true" action="@basis/@e.Id/bestaetigen" data-confirm="@TF("Eingangsbestätigung jetzt an {0} senden?", e.Email)">
+              <button class="btn btn-primary" type="submit"><svg class="i"><use href="#i-send" /></svg>@T("Eingang bestätigen")</button>
+            </form>
+          }
+        }
+      </section>
     }
 
     <div class="quick">
@@ -111,7 +129,7 @@
     @if (User.IsInRole(CrmRollen.Admin))
     {
       <section class="panel-sec">
-        <form method="post" asp-antiforgery="true" action="@basis/@e.Id/loeschen" data-confirm="@T(e.KontaktNeu ? "Diesen Eingang löschen? Der dafür neu angelegte Kontakt wird mitgelöscht, sofern er sonst nicht verwendet wird." : "Diesen Eingang löschen? Der Kontakt bleibt bestehen.")">
+        <form method="post" asp-antiforgery="true" action="@basis/@e.Id/loeschen" data-confirm="@T(e.Art == "Widerruf" ? "Das ist ein Vertragswiderruf. Nur löschen, wenn es sicher Spam ist. Wirklich löschen?" : e.KontaktNeu ? "Diesen Eingang löschen? Der dafür neu angelegte Kontakt wird mitgelöscht, sofern er sonst nicht verwendet wird." : "Diesen Eingang löschen? Der Kontakt bleibt bestehen.")">
           <button class="btn btn-ghost btn-sm danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Löschen (Spam)")</button>
         </form>
       </section>

@@ -4,9 +4,10 @@
 #   sudo ./crm-web-zugang.sh
 #
 # - baudorf veritabanında kısıtlı rol baudorf_crm_web: yalnızca ilanlar, fotoğraf bağlantıları,
-#   medya listesi, seçenek listesi, blog, ekip, hizmetler, ana sayfa ve hukuki metinler. Taleplere ve ayarlara erişemez.
+#   medya listesi, ilan türleri, blog, ekip, hizmetler, ana sayfa, hukuki metinler, sosyal medya, yönlendirmeler ve site ayarları.
+#   Eski talep ve cayma tablolarına erişemez (formlar CRM gelen kutusuna gelir). Çerez onayları ve istatistik yalnızca okunur.
 #   Müşteri hesaplarında yalnızca profil alanlarını okur ve gizli ilan onayını değiştirir (sütun bazında);
-#   güvenlik alanlarını ve IP adreslerini göremez, hesap ekleyemez ve silemez.
+#   güvenlik alanlarını ve IP adreslerini göremez, hesap ekleyemez. Silme yalnızca kundenkonto_loeschen ile olur, personel hesaplarını reddeder.
 # - Bağlantıyı ve R2 değerlerini /etc/baudorf/baudorf-crm.env'e ekler (değerler ekrana yazılmaz).
 # - Tekrar çalıştırılırsa yalnızca izinleri günceller (yeni bölüm eklendiğinde gerekir).
 # ==========================================================================
@@ -23,7 +24,14 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON "Properties", "PropertyMedia", "BlogPost
 GRANT SELECT, UPDATE ON "HomeSections" TO $ROLE;
 GRANT SELECT, UPDATE ("Titel", "Overline", "BodyHtml", "UpdatedAt") ON "LegalPages" TO $ROLE;
 GRANT SELECT, INSERT, DELETE, UPDATE ("Alt", "SizeBytes", "ContentType") ON "MediaAssets" TO $ROLE;
-GRANT SELECT ON "LookupOptions" TO $ROLE;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "LookupOptions", "SocialLinks" TO $ROLE;
+GRANT SELECT, INSERT, DELETE, UPDATE ("VonPfad", "NachPfad", "Code", "IstAktiv", "Notiz") ON "Redirects" TO $ROLE;
+GRANT SELECT, UPDATE ("Erledigt") ON "NotFoundHits" TO $ROLE;
+GRANT SELECT, INSERT, UPDATE ("Value") ON "SiteSettings" TO $ROLE;
+GRANT SELECT ("Id", "Referenz", "Aktion", "Kategorien", "Version", "CreatedAt") ON "ConsentLogs" TO $ROLE;
+GRANT SELECT ("Id", "UserId", "Email", "CreatedAt") ON "LoginEvents" TO $ROLE;
+GRANT SELECT ("Id", "UserId", "PropertyId", "Quelle", "CreatedAt") ON "WhatsAppClicks" TO $ROLE;
+GRANT EXECUTE ON FUNCTION kundenkonto_loeschen(text) TO $ROLE;
 GRANT SELECT ("Id", "AnzeigeName", "Firma", "Beruf", "Investorentyp", "Registrierungsgrund", "AgbAkzeptiertAm", "IstFreigegeben", "CreatedAt", "FreigegebenAm", "Email", "PhoneNumber") ON "AspNetUsers" TO $ROLE;
 GRANT UPDATE ("IstFreigegeben", "FreigegebenAm") ON "AspNetUsers" TO $ROLE;
 GRANT SELECT ("UserId", "RoleId") ON "AspNetUserRoles" TO $ROLE;

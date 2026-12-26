@@ -67,7 +67,13 @@
         <dt>@T("Investorentyp")</dt><dd>@(k.Investorentyp is null ? "–" : T(k.Investorentyp))</dd>
         <dt>@T("Beruf")</dt><dd>@(k.Beruf ?? "–")</dd>
         <dt>@T("AGB akzeptiert")</dt><dd>@(k.AgbAm is { } agb ? Am(agb) : "–")</dd>
+        <dt>@T("Letzte Anmeldung")</dt><dd>@(Model.LetzteAnmeldung is { } l ? $"{Am(l)} ({Model.Anmeldungen}×)" : "–")</dd>
       </dl>
+    </section>
+    <section class="panel-sec">
+      <form method="post" asp-antiforgery="true" action="/web/kunden/@k.Id/loeschen" data-frage="@TF("Das Kundenkonto von {0} auf baudorf.de endgültig löschen? Die Merkliste wird mitgelöscht. Die Person bekommt keine E-Mail. Kontakt und Anfragen im CRM bleiben bestehen, ebenso die Baudorf ID der Person.", k.Anzeige)">
+        <button class="btn btn-ghost btn-sm danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Kundenkonto löschen")</button>
+      </form>
     </section>
   </aside>
 </div>

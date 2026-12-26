@@ -67,6 +67,9 @@
   <data name="Bild aus der Mediathek hinzugefügt." xml:space="preserve"><value>Image added from the media library.</value></data>
   <data name="Titelbild gesetzt." xml:space="preserve"><value>Cover image set.</value></data>
   <data name="Bild entfernt." xml:space="preserve"><value>Image removed.</value></data>
+  <data name="Dieser Bereich ist jetzt auch im CRM:" xml:space="preserve">
+    <value>This section is now also in the CRM:</value>
+  </data>
   <data name="Immobilien können jetzt auch im CRM bearbeitet werden:" xml:space="preserve">
     <value>Listings can now also be edited in the CRM:</value>
   </data>

@@ -16,7 +16,7 @@ public interface ILookupService
     void Invalidate();
 }
 
-/// <summary>Singleton: hält die Lookup-Optionen im Speicher (10 Min.), Invalidate bei Admin-Änderungen.</summary>
+/// <summary>Singleton: hält die Lookup-Optionen im Speicher (60 s, das CRM ändert die Tabelle direkt), Invalidate bei Admin-Änderungen.</summary>
 public sealed class LookupService(IServiceScopeFactory scopeFactory, IMemoryCache cache) : ILookupService
 {
     private const string CacheKey = "lookup-options-all";
@@ -35,7 +35,7 @@ public sealed class LookupService(IServiceScopeFactory scopeFactory, IMemoryCach
             .ToList();
 
         map = all.GroupBy(l => l.Kategorie).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
-        cache.Set(CacheKey, map, TimeSpan.FromMinutes(10));
+        cache.Set(CacheKey, map, TimeSpan.FromSeconds(60));
         return map;
     }
 
