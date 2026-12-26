@@ -6,6 +6,7 @@ using System.Text.Json;
 using Baudorf.Crm.Services.Care;
 using Baudorf.Web.Models;
 using Baudorf.Web.Models.Entities;
+using Baudorf.Web.Services;
 using Ganss.Xss;
 using static Baudorf.Crm.Services.Sprache;
 
@@ -18,6 +19,8 @@ public sealed record WebStatus(bool Aktiv, string BaseUrl, string? MedienUrl)
     public string Bild(string url) => url.StartsWith('/') ? BaseUrl + url : url;
 
     public string Seite(Property p) => $"{BaseUrl}/Immobilien/Details/{Uri.EscapeDataString(p.Slug)}";
+
+    public string Seite(Leistung l) => $"{BaseUrl}/Leistungen/{Uri.EscapeDataString(l.Slug)}";
 
     public string Seite(BlogPost b) => $"{BaseUrl}/Aktuelles/{Uri.EscapeDataString(b.Slug)}";
 
@@ -76,6 +79,29 @@ public static class WebFmt
 public static class WebStand
 {
     public static string Von(params object?[] werte) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(werte))))[..16];
+}
+
+public static class WebListe
+{
+    /// <summary>Verschiebt einen Eintrag um einen Platz und nummeriert neu ab 1. false = schon am Rand oder nicht dabei.</summary>
+    public static bool Verschieben<T>(List<T> alle, Predicate<T> welcher, bool hoch, Action<T, int> platz)
+    {
+        var i = alle.FindIndex(welcher);
+        var j = hoch ? i - 1 : i + 1;
+        if (i < 0 || j < 0 || j >= alle.Count) return false;
+        (alle[i], alle[j]) = (alle[j], alle[i]);
+        for (var n = 0; n < alle.Count; n++) platz(alle[n], n + 1);
+        return true;
+    }
+
+    /// <summary>Freie Seitenadresse, bei Bedarf mit "-2", "-3" …</summary>
+    public static async Task<string> FreierSlugAsync(string aus, string ersatz, Func<string, Task<bool>> belegt)
+    {
+        var basis = SlugHelper.Generate(aus) is { Length: > 0 } s ? s : ersatz;
+        var slug = basis;
+        for (var i = 2; await belegt(slug); i++) slug = $"{basis}-{i}";
+        return slug;
+    }
 }
 
 /// <summary>Beschreibungen erscheinen als HTML auf der öffentlichen Website: nur die Formate des Editors bleiben übrig.</summary>

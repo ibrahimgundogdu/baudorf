@@ -79,6 +79,25 @@ public sealed class TeamForm
     public bool IstSichtbar { get; set; } = true;
 }
 
+public sealed class LeistungForm
+{
+    public int Id { get; set; }
+    public string? Stand { get; set; }
+
+    [Required(ErrorMessage = "Bitte einen Titel eingeben."), StringLength(200)] public string? Titel { get; set; }
+    [StringLength(200)] public string? Slug { get; set; }
+    [StringLength(120)] public string? Overline { get; set; }
+    [StringLength(400)] public string? Teaser { get; set; }
+    public string? Body { get; set; }
+    [StringLength(500)] public string? CoverUrl { get; set; }
+    [StringLength(200)] public string? MetaTitle { get; set; }
+    [StringLength(320)] public string? MetaDescription { get; set; }
+    public bool IstVeroeffentlicht { get; set; }
+
+    // nur Anzeige
+    public string? Seite { get; set; }
+}
+
 public sealed class BeitragForm
 {
     public int Id { get; set; }

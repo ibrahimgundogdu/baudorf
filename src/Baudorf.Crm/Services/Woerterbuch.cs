@@ -962,5 +962,17 @@ public static partial class Sprache
         ["Gespeichert. Die Person ist auf der Website."] = "Saved. The person is on the website.",
         ["Gespeichert. Die Person ist nicht auf der Website."] = "Saved. The person is not on the website.",
         ["Person gelöscht."] = "Person deleted.",
+        ["Leistungen"] = "Services",
+        ["Neue Leistung"] = "New service",
+        ["Noch keine Leistungen."] = "No services yet.",
+        ["Karten auf der Startseite von baudorf.de und unter Leistungen. Jede Leistung hat eine eigene Seite."] = "Cards on the home page of baudorf.de and under “Leistungen” (services). Each service has its own page.",
+        ["Kurztext (Karte und Einleitung)"] = "Short text (card and introduction)",
+        ["Beschreibung bei Google (leer = Kurztext)"] = "Description on Google (empty = short text)",
+        ["Das Bild erscheint oben auf der Seite der Leistung. Es gilt erst nach dem Speichern."] = "The image appears at the top of the service page. It only applies after saving.",
+        ["Diese Leistung mit ihrer Seite endgültig löschen? Wenn sie nur nicht mehr sichtbar sein soll, reicht es, „Auf der Website zeigen“ auszuschalten."] = "Permanently delete this service and its page? If you only want to hide it, turning off “Show on the website” is enough.",
+        ["Diese Leistung wurde inzwischen an anderer Stelle geändert. Bitte die Seite neu laden und die Änderung noch einmal eingeben."] = "This service has been changed somewhere else in the meantime. Please reload the page and enter your change again.",
+        ["Gespeichert. Die Leistung ist auf der Website."] = "Saved. The service is on the website.",
+        ["Gespeichert. Die Leistung ist nicht auf der Website."] = "Saved. The service is not on the website.",
+        ["Leistung gelöscht."] = "Service deleted.",
     };
 }

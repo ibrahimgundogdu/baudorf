@@ -348,8 +348,12 @@ public static class DbSeeder
 
     private static async Task SeedLeistungenAsync(ApplicationDbContext db)
     {
-        // Idempotent pro Slug: die fünf Kern-Disziplinen mit eigener Detailseite.
-        var vorhanden = await db.Leistungen.Select(l => l.Slug).ToListAsync();
+        // Einmalig: die fünf Kern-Disziplinen mit eigener Detailseite. Danach werden sie gepflegt;
+        // gelöschte oder umbenannte Leistungen dürfen beim Neustart nicht wiederkommen.
+        if (await db.SiteSettings.AnyAsync(s => s.Key == "seed.leistungenV1")) return;
+        db.SiteSettings.Add(new SiteSetting { Key = "seed.leistungenV1", Value = "1" });
+        if (await db.Leistungen.AnyAsync()) return;
+        var vorhanden = new List<string>();
         void Add(int ord, string slug, string overline, string titel, string teaser, string cover, string body)
         {
             if (!vorhanden.Contains(slug))

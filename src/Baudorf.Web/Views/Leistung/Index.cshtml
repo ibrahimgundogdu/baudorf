@@ -1,7 +1,8 @@
 @model List<Leistung>
 @{
     ViewData["Title"] = "Leistungen";
-    ViewData["MetaDescription"] = "Fünf Disziplinen, ein Anspruch: stille Vermarktung, klassische Vermarktung, Immobilienbewertung, Kaufbegleitung und ein kuratiertes Dienstleisternetzwerk.";
+    var anzahl = Model.Count.Disziplinen();
+    ViewData["MetaDescription"] = $"{anzahl}, ein Anspruch: {string.Join(", ", Model.Select(l => l.Titel))}.";
 }
 
 <section class="hx-pagehead">
@@ -9,17 +10,17 @@
     <div class="hx-wrap">
         <div class="hx-eyebrow"><span>Leistungen</span></div>
         <h1>Was wir für Sie <em class="hx-em">tun</em></h1>
-        <p>Fünf Disziplinen, ein Anspruch: die richtige Immobilie für den richtigen Investor — diskret zusammengeführt.</p>
+        <p>@anzahl, ein Anspruch: die richtige Immobilie für den richtigen Investor — diskret zusammengeführt.</p>
     </div>
 </section>
 
 <section class="hx-sec hx-sec--bg">
     <div class="hx-wrap">
         <div class="hx-grid-cards">
-            @foreach (var l in Model)
+            @foreach (var (nr, l) in Model.Index())
             {
                 <a class="hx-card" asp-controller="Leistung" asp-action="Details" asp-route-slug="@l.Slug">
-                    <span class="hx-card__no">@l.Reihenfolge.ToString("D2")</span>
+                    <span class="hx-card__no">@((nr + 1).ToString("D2"))</span>
                     <h3>@l.Titel</h3>
                     <p>@l.Teaser</p>
                     <span class="hx-card__more">Mehr erfahren</span>

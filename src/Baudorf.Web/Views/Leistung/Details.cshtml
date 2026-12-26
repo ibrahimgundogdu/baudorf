@@ -69,10 +69,10 @@
         <div class="hx-similar">
             <h2 class="hx-h2">Unsere <em class="hx-em">Leistungen</em></h2>
             <div class="hx-grid-cards">
-                @foreach (var w in alle)
+                @foreach (var (nr, w) in alle.Index())
                 {
                     <a class="hx-card @(w.Id == Model.Id ? "hx-card--active" : "")" asp-controller="Leistung" asp-action="Details" asp-route-slug="@w.Slug">
-                        <span class="hx-card__no">@w.Reihenfolge.ToString("D2")</span>
+                        <span class="hx-card__no">@((nr + 1).ToString("D2"))</span>
                         <h3>@w.Titel</h3>
                         <p>@w.Teaser</p>
                         <span class="hx-card__more">@(w.Id == Model.Id ? "Aktuelle Seite" : "Mehr erfahren")</span>

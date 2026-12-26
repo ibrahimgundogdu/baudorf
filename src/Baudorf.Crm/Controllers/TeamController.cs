@@ -72,15 +72,7 @@ public class TeamController(ApplicationDbContext db, ILogger<TeamController> log
     [HttpPost("{id:int}/verschieben")]
     public async Task<IActionResult> Verschieben(int id, bool hoch)
     {
-        var alle = await AlleAsync();
-        var i = alle.FindIndex(t => t.Id == id);
-        var j = hoch ? i - 1 : i + 1;
-        if (i >= 0 && j >= 0 && j < alle.Count)
-        {
-            (alle[i], alle[j]) = (alle[j], alle[i]);
-            for (var n = 0; n < alle.Count; n++) alle[n].Reihenfolge = n + 1;
-            await db.SaveChangesAsync();
-        }
+        if (WebListe.Verschieben(await AlleAsync(), t => t.Id == id, hoch, (t, n) => t.Reihenfolge = n)) await db.SaveChangesAsync();
         return LocalRedirect("/web/team");
     }
 

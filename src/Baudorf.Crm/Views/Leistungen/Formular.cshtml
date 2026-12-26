@@ -1,0 +1,59 @@
+@model LeistungForm
+@{
+    var neu = Model.Id == 0;
+    ViewData["Title"] = neu ? T("Neue Leistung") : Model.Titel;
+    ViewData["Nav"] = "web-leistungen";
+    var action = neu ? "/web/leistungen/neu" : $"/web/leistungen/{Model.Id}";
+}
+<link rel="stylesheet" href="~/lib/quill/quill.snow.css" asp-append-version="true" />
+<nav class="crumbs"><a href="/web/leistungen">@T("Leistungen")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>
+<header class="page-head">
+  <h1 class="title web-titel">@ViewData["Title"]</h1>
+  @if (Model.Seite is not null) { <div class="head-actions"><a class="btn btn-secondary" href="@Model.Seite" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg>@T("Auf der Website ansehen")</a></div> }
+</header>
+<form method="post" asp-antiforgery="true" action="@action" class="form web-form" data-web-formular>
+  <input type="hidden" asp-for="Stand" />
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@(ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage ?? T("Bitte die markierten Felder prüfen."))</span></div>
+  }
+  <section class="card form-sec">
+    <h2>@T("Sichtbarkeit")</h2>
+    <label class="switch"><input type="checkbox" asp-for="IstVeroeffentlicht" /><span class="switch-ui"></span><span>@T("Auf der Website zeigen")</span></label>
+  </section>
+
+  <section class="card form-sec">
+    <h2 id="text">@T("Leistung")</h2>
+    <label class="field"><span>@T("Titel")</span><input class="input" asp-for="Titel" maxlength="200" /><span asp-validation-for="Titel" class="err"></span></label>
+    <label class="field"><span>@T("Kleine Zeile über dem Titel")</span><input class="input" asp-for="Overline" /><span asp-validation-for="Overline" class="err"></span></label>
+    <label class="field"><span>@T("Kurztext (Karte und Einleitung)")</span><textarea class="input" asp-for="Teaser" rows="2" maxlength="400"></textarea><span asp-validation-for="Teaser" class="err"></span></label>
+    <div data-editor></div>
+    <textarea class="input" asp-for="Body" rows="14" data-text aria-labelledby="text"></textarea>
+  </section>
+
+  <section class="card form-sec">
+    <h2>@T("Titelbild")</h2>
+    <partial name="_WebBild" model="@(new WebBild("CoverUrl", Model.CoverUrl, "Titelbild", "Das Bild erscheint oben auf der Seite der Leistung. Es gilt erst nach dem Speichern."))" />
+  </section>
+
+  <section class="card form-sec">
+    <h2>@T("Google und Adresse der Seite")</h2>
+    <label class="field"><span>@T("Titel bei Google (leer = Titel)")</span><input class="input" asp-for="MetaTitle" maxlength="200" /><span asp-validation-for="MetaTitle" class="err"></span></label>
+    <label class="field"><span>@T("Beschreibung bei Google (leer = Kurztext)")</span><textarea class="input" asp-for="MetaDescription" rows="2" maxlength="320"></textarea><span asp-validation-for="MetaDescription" class="err"></span></label>
+    <label class="field"><span>@T("Adresse der Seite (leer = aus dem Titel)")</span><input class="input" asp-for="Slug" autocapitalize="none" /><span asp-validation-for="Slug" class="err"></span></label>
+    @if (!neu) { <p class="hint">@T("Wenn Sie die Adresse der Seite ändern, funktionieren bereits verschickte Links nicht mehr.")</p> }
+  </section>
+
+  <div class="form-actions">
+    @if (!neu) { <button class="btn btn-ghost banner-weg" type="submit" form="loeschen" aria-label="@T("Löschen")"><svg class="i"><use href="#i-trash" /></svg><span class="hide-sm">@T("Löschen")</span></button> }
+    <a class="btn btn-ghost" href="/web/leistungen">@T("Abbrechen")</a>
+    <button class="btn btn-primary" type="submit" data-speichern>@T(neu ? "Anlegen" : "Speichern")</button>
+  </div>
+</form>
+@if (!neu) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Diese Leistung mit ihrer Seite endgültig löschen? Wenn sie nur nicht mehr sichtbar sein soll, reicht es, „Auf der Website zeigen“ auszuschalten.")"></form> }
+<partial name="_WebMediathek" />
+@section Skripte {
+  <script src="~/lib/quill/quill.js" asp-append-version="true"></script>
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
+  <script src="~/js/web-formular.js" asp-append-version="true"></script>
+}

@@ -4,7 +4,6 @@ using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.Web;
 using Baudorf.Web.Data;
 using Baudorf.Web.Models.Entities;
-using Baudorf.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -69,7 +68,7 @@ public class BeitraegeController(ApplicationDbContext db, WebStatus web, ILogger
         if (!ModelState.IsValid) return await FormularAsync(f);
 
         b.Titel = f.Titel!.Trim();
-        b.Slug = await FreierSlugAsync(Leer(f.Slug) ?? b.Titel, id);
+        b.Slug = await WebListe.FreierSlugAsync(Leer(f.Slug) ?? b.Titel, "beitrag", s => db.BlogPosts.AnyAsync(x => x.Slug == s && x.Id != id));
         b.Excerpt = Leer(f.Excerpt); b.CoverUrl = bild; b.Kategorie = Leer(f.Kategorie); b.Tags = Leer(f.Tags);
         // Unverändert abgeschickter Text bleibt Zeichen für Zeichen, wie er ist.
         if (!WebHtml.Gleich(f.Body, b.Body)) b.Body = WebHtml.Saeubern(f.Body);
@@ -102,12 +101,4 @@ public class BeitraegeController(ApplicationDbContext db, WebStatus web, ILogger
 
     private static string Stand(BlogPost b) =>
         WebStand.Von(b.Titel, b.Slug, b.Excerpt, b.Body, b.CoverUrl, b.Kategorie, b.Tags, b.MetaTitle, b.MetaDescription, b.IstVeroeffentlicht, b.PublishedAt?.UtcTicks);
-
-    private async Task<string> FreierSlugAsync(string aus, int id)
-    {
-        var basis = SlugHelper.Generate(aus) is { Length: > 0 } s ? s : "beitrag";
-        var slug = basis;
-        for (var i = 2; await db.BlogPosts.AnyAsync(b => b.Slug == slug && b.Id != id); i++) slug = $"{basis}-{i}";
-        return slug;
-    }
 }

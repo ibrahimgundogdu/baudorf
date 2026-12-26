@@ -119,10 +119,10 @@
                 @if (!string.IsNullOrWhiteSpace(leist.Text)) { <p class="hx-head-row__desc">@leist.Text</p> }
             </div>
             <div class="hx-grid-cards">
-                @foreach (var l in Model.Leistungen)
+                @foreach (var (nr, l) in Model.Leistungen.Index())
                 {
                     <a class="hx-card" data-reveal asp-controller="Leistung" asp-action="Details" asp-route-slug="@l.Slug">
-                        <span class="hx-card__no">@l.Reihenfolge.ToString("D2")</span>
+                        <span class="hx-card__no">@((nr + 1).ToString("D2"))</span>
                         <h3>@l.Titel</h3>
                         <p>@l.Teaser</p>
                         <span class="hx-card__more">Mehr erfahren</span>

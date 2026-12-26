@@ -121,6 +121,13 @@ public static class DisplayHelpers
     public static string? ErsteFunktion(this string? rolle) =>
         rolle?.Split(['·', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
 
+    /// <summary>5 → "Fünf Disziplinen", damit der Text zur Zahl der Leistungen passt.</summary>
+    public static string Disziplinen(this int anzahl)
+    {
+        string[] worte = ["Zwei", "Drei", "Vier", "Fünf", "Sechs", "Sieben", "Acht", "Neun", "Zehn", "Elf", "Zwölf"];
+        return anzahl is >= 2 and <= 12 ? $"{worte[anzahl - 2]} Disziplinen" : anzahl == 1 ? "Eine Disziplin" : "Unsere Disziplinen";
+    }
+
     /// <summary>Cover-URL oder null (View rendert dann einen Marken-Platzhalter).</summary>
     public static string? CoverUrl(this Property p)
     {

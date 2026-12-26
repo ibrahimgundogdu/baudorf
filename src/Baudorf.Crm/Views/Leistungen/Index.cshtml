@@ -1,0 +1,37 @@
+@model List<Leistung>
+@{
+    ViewData["Title"] = T("Leistungen");
+    ViewData["Nav"] = "web-leistungen";
+}
+<header class="page-head">
+  <div><div class="title-row"><h1 class="title">@T("Leistungen")</h1><span class="muted">@Model.Count</span></div>
+    <p class="row-sub">@T("Karten auf der Startseite von baudorf.de und unter Leistungen. Jede Leistung hat eine eigene Seite.")</p></div>
+  <div class="head-actions"><a class="btn btn-primary" href="/web/leistungen/neu" aria-label="@T("Neue Leistung")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neue Leistung")</span></a></div>
+</header>
+@if (Model.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-layers" /></svg><p>@T("Noch keine Leistungen.")</p></div>
+}
+else
+{
+  <div class="care-liste web-liste">
+    @for (var i = 0; i < Model.Count; i++)
+    {
+      var l = Model[i];
+      <div class="mrow">
+        <a class="banner-link" href="/web/leistungen/@l.Id">
+          @if (!string.IsNullOrEmpty(l.CoverUrl)) { <img class="banner-mini" src="@Web.Bild(l.CoverUrl)" alt="" loading="lazy" /> } else { <span class="banner-mini banner-leer"><svg class="i"><use href="#i-image" /></svg></span> }
+          <span class="row-main">
+            <span class="row-title">@l.Titel</span>
+            <span class="row-sub">@l.Teaser</span>
+            <span class="tags">@if (l.IstVeroeffentlicht) { <span class="tag tag-green">@T("Auf der Website")</span> } else { <span class="tag tag-gray">@T("Ausgeblendet")</span> }</span>
+          </span>
+        </a>
+        <form method="post" asp-antiforgery="true" action="/web/leistungen/@l.Id/verschieben" class="banner-ordnen">
+          <button class="icon-btn" name="hoch" value="true" disabled="@(i == 0)" aria-label="@TF("{0} nach oben", l.Titel)" title="@T("Nach oben")"><svg class="i hoch"><use href="#i-chevron-down" /></svg></button>
+          <button class="icon-btn" name="hoch" value="false" disabled="@(i == Model.Count - 1)" aria-label="@TF("{0} nach unten", l.Titel)" title="@T("Nach unten")"><svg class="i"><use href="#i-chevron-down" /></svg></button>
+        </form>
+      </div>
+    }
+  </div>
+}
