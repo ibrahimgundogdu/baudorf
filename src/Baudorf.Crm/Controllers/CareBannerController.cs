@@ -29,7 +29,7 @@ public class CareBannerController(PcDbContext db, IDateiSpeicher speicher, ILogg
 
     private Task<List<Banner>> AlleAsync() => db.Banner.OrderBy(b => b.Reihenfolge).ThenBy(b => b.Id).ToListAsync();
 
-    public static string? BildUrl(Banner b, int groesse) => b.BildId is Guid g ? $"/care/banner/{b.Id}/bild/{groesse}?v={g:N}" : b.Standardbild is null ? null : "/img/care-hero.webp";
+    public static string? BildUrl(Banner b, int groesse) => b.BildId is Guid g ? $"/care/banner/{b.Id}/bild/{groesse}?v={g:N}" : b.Standardbild is null ? null : $"/img/care-{b.Standardbild}.webp";
 
     [HttpGet("neu")]
     public async Task<IActionResult> Neu()

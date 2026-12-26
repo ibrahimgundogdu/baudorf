@@ -371,7 +371,7 @@ public class Banner
     [MaxLength(50)] public string? KnopfZusatzDe { get; set; }
     [MaxLength(50)] public string? KnopfZusatzEn { get; set; }
     [MaxLength(100)] public string? KnopfZiel { get; set; }
-    /// <summary>Mitgeliefertes Bild der Website ("hero"), solange kein eigenes Foto hochgeladen ist.</summary>
+    /// <summary>Mitgeliefertes Bild der Website ("hero" oder "interior", siehe Bilder.cs), solange kein eigenes Foto hochgeladen ist.</summary>
     [MaxLength(20)] public string? Standardbild { get; set; }
     /// <summary>Eigenes Foto. Jede neue Datei bekommt eine neue Id, damit Browser sie sofort neu laden.</summary>
     public Guid? BildId { get; set; }
