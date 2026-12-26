@@ -1,0 +1,46 @@
+@model KundenzugaengeVm
+@{
+    ViewData["Title"] = T("Kundenzugänge");
+    ViewData["Nav"] = "web-kunden";
+    string Url(string f) => "/web/kunden?filter=" + f + (Model.Q is null ? "" : "&q=" + Uri.EscapeDataString(Model.Q));
+    var chips = new[] { ("alle", T("Alle"), Model.Alle), ("wartend", T("Warten auf Freigabe"), Model.Wartend), ("freigegeben", T("Freigegeben"), Model.Freigegeben) };
+}
+<header class="page-head">
+  <div><div class="title-row"><h1 class="title">@T("Kundenzugänge")</h1><span class="muted">@Model.Alle</span></div>
+    <p class="row-sub">@T("Wer sich auf baudorf.de registriert hat. Erst nach Ihrer Freigabe sieht die Person Immobilien mit dem Hinweis „Nur mit Freigabe“ vollständig.")</p></div>
+</header>
+
+<div class="viewbar">
+  <div class="chips chips-scroll">
+    @foreach (var (key, text, n) in chips) { <a class="chip @(Model.Filter == key ? "chip-on" : "")" href="@Url(key)">@text <span class="seg-n">@n</span></a> }
+  </div>
+  <form method="get" action="/web/kunden" class="search-inline" role="search">
+    <input type="hidden" name="filter" value="@Model.Filter" />
+    <svg class="i"><use href="#i-search" /></svg>
+    <input type="search" name="q" value="@Model.Q" placeholder="@T("Name, E-Mail, Firma …")" aria-label="@T("Zugänge durchsuchen")" />
+  </form>
+</div>
+
+@if (Model.Zeilen.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-key" /></svg><p>@T(Model.Alle == 0 ? "Noch keine Registrierungen." : "Niemand gefunden.")</p></div>
+}
+else
+{
+  <div class="care-liste web-liste">
+    @foreach (var k in Model.Zeilen)
+    {
+      <div class="mrow">
+        <a class="banner-link" href="/web/kunden/@k.Id">
+          <span class="av av-40 av-@Fmt.Farbe(k.Anzeige)">@Fmt.Initialen(k.Anzeige)</span>
+          <span class="row-main">
+            <span class="row-title">@k.Anzeige</span>
+            <span class="row-sub">@string.Join(" · ", new[] { k.Investorentyp is null ? null : T(k.Investorentyp), k.Firma, k.Email }.Where(s => !string.IsNullOrWhiteSpace(s)))</span>
+            <span class="tags"><partial name="_Stand" model="k" /></span>
+          </span>
+        </a>
+        <span class="row-num hide-sm">@Fmt.Datum(Ortszeit.Lokal(k.ErstelltAm.UtcDateTime))</span>
+      </div>
+    }
+  </div>
+}

@@ -30,7 +30,7 @@ public class SmtpEmailService(IOptions<EmailOptions> options, ILogger<SmtpEmailS
 {
     private readonly EmailOptions _o = options.Value;
 
-    public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
+    public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default, string? absenderName = null)
     {
         if (!_o.IsConfigured)
         {
@@ -40,7 +40,7 @@ public class SmtpEmailService(IOptions<EmailOptions> options, ILogger<SmtpEmailS
 
         using var msg = new MailMessage
         {
-            From = new MailAddress(_o.From, _o.FromName),
+            From = new MailAddress(_o.From, absenderName ?? _o.FromName),
             Subject = subject,
             Body = htmlBody,
             IsBodyHtml = true

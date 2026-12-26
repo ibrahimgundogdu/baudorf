@@ -1,0 +1,4 @@
+@model Kundenzugang
+@if (Model.Freigegeben) { <span class="tag tag-green">@T("Freigegeben")</span> }
+else if (Model.Wartet) { <span class="tag tag-amber">@T("Wartet auf Freigabe")</span> }
+else { <span class="tag tag-gray">@T("Angaben fehlen noch")</span> }

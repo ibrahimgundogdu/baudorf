@@ -30,8 +30,11 @@ public class EingangOptions
     /// <summary>Absatz mit Knopf für die Benachrichtigung. Funktioniert schon vor der Übergabe, der Schlüssel steht fest.</summary>
     public string MailKnopf(Guid schluessel) => MailKnopf($"/eingang/{schluessel}");
 
+    /// <summary>Adresse einer Seite im CRM oder null, wenn kein CRM eingerichtet ist.</summary>
+    public string? Seite(string pfad) => Aktiv ? Url!.TrimEnd('/') + pfad : null;
+
     public string MailKnopf(string pfad) => !Aktiv ? "" :
-        $"""<p><a href="{WebUtility.HtmlEncode(Url!.TrimEnd('/') + pfad)}" style="display:inline-block;padding:12px 22px;border-radius:8px;background:#181614;color:#FDFCFA;text-decoration:none">Im CRM öffnen</a></p>""";
+        $"""<p><a href="{WebUtility.HtmlEncode(Seite(pfad))}" style="display:inline-block;padding:12px 22px;border-radius:8px;background:#181614;color:#FDFCFA;text-decoration:none">Im CRM öffnen</a></p>""";
 }
 
 public static class EingangSenderExtensions

@@ -116,7 +116,7 @@ public class RegisterModel(
                 Art = EingangArten.Registrierung,
                 Name = user.AnzeigeName, Email = user.Email, Telefon = user.PhoneNumber, Firma = user.Firma,
                 Betreff = "Zugang zu Off-Market-Objekten", Nachricht = user.Registrierungsgrund,
-                Link = SeoUrls.Absolute(Request, site.Value, "/Admin/Users/Details/" + user.Id),
+                Link = crm.Value.Seite("/web/kunden/" + user.Id) ?? SeoUrls.Absolute(Request, site.Value, "/Admin/Users/Details/" + user.Id),
                 DatenschutzAm = user.AgbAkzeptiertAm?.UtcDateTime,
             }.Feld("Investorentyp", user.Investorentyp).Feld("Beruf", user.Beruf);
             db.EingangVormerken(eingang);

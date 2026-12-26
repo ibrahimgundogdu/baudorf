@@ -10,7 +10,7 @@ namespace Baudorf.Crm.Services;
 
 public sealed record NavZahlen(int Aufgaben, int Kontakte, int Objekte, int Deals, int Eingang, string Aktiv);
 public sealed record CareNavZahlen(int Heute, int Entwuerfe, int Antworten, int Eingang, string Aktiv);
-public sealed record WebNavZahlen(int Immobilien, int Eingang, string Aktiv);
+public sealed record WebNavZahlen(int Immobilien, int Eingang, int Wartend, string Aktiv);
 
 /// <summary>Seitenleiste mit Zählern. Nav "care-…" zeigt den Arbeitsbereich Property Care, "web-…" den von baudorf.de.</summary>
 public class NavViewComponent(CrmDbContext db, CareStatus care, WebStatus web, EingangService eingang, IServiceProvider dienste) : ViewComponent
@@ -21,6 +21,7 @@ public class NavViewComponent(CrmDbContext db, CareStatus care, WebStatus web, E
             return View(mobil ? "WebMobil" : "Web", new WebNavZahlen(
                 await dienste.GetRequiredService<ApplicationDbContext>().Properties.CountAsync(),
                 await db.Eingaenge.CountAsync(e => e.Quelle == EingangQuellen.Web && e.Status == EingangStatus.Neu),
+                await dienste.GetRequiredService<ApplicationDbContext>().Kunden().Wartend().CountAsync(),
                 aktiv));
 
         if (aktiv.StartsWith("care-") && care.Aktiv && UserClaimsPrincipal.DarfCare())

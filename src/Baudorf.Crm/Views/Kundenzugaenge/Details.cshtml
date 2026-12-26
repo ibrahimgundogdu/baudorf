@@ -1,0 +1,74 @@
+@model KundenzugangVm
+@{
+    var k = Model.Kunde;
+    ViewData["Title"] = k.Anzeige;
+    ViewData["Nav"] = "web-kunden";
+    var tel = k.Telefon is null ? null : new string(k.Telefon.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray());
+    var wa = EingangService.Ziffern(k.Telefon) is ['0', '1', '5' or '6' or '7', ..] z ? "49" + z[1..] : null;
+    string Am(DateTimeOffset d) => Fmt.DatumZeit(Ortszeit.Lokal(d.UtcDateTime));
+}
+<div class="record">
+  <div class="record-main">
+    <nav class="crumbs"><a href="/web/kunden">@T("Kundenzugänge")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@k.Anzeige</span></nav>
+    <header class="record-head">
+      <span class="av av-56 av-@Fmt.Farbe(k.Anzeige)">@Fmt.Initialen(k.Anzeige)</span>
+      <div class="record-title">
+        <h1 class="title">@k.Anzeige</h1>
+        <div class="record-sub"><span>@TF("Registriert am {0}", Am(k.ErstelltAm))</span></div>
+        <div class="tags"><partial name="_Stand" model="k" /></div>
+      </div>
+    </header>
+
+    <div class="quick">
+      @if (!string.IsNullOrEmpty(tel)) { <a class="qa" href="tel:@tel"><svg class="i"><use href="#i-phone" /></svg><span>@T("Anrufen")</span></a> }
+      @if (wa is not null) { <a class="qa" href="https://wa.me/@wa" target="_blank" rel="noopener"><svg class="i"><use href="#i-whatsapp" /></svg><span>WhatsApp</span></a> }
+      @if (k.Email is not null) { <a class="qa" href="mailto:@Uri.EscapeDataString(k.Email).Replace("%40", "@")"><svg class="i"><use href="#i-mail" /></svg><span>@T("E-Mail")</span></a> }
+    </div>
+
+    <section class="card">
+      <div class="card-head"><h2>@T("Off-Market-Zugang")</h2></div>
+      @if (k.Freigegeben)
+      {
+        <form method="post" asp-antiforgery="true" action="/web/kunden/@k.Id/entziehen" class="stack" data-frage="@T("Freigabe entziehen? Die Person sieht geschützte Immobilien dann sofort nicht mehr. Sie bekommt keine E-Mail.")">
+          <p>@T("Diese Person sieht geschützte Immobilien vollständig.") @if (k.FreigegebenAm is { } f) { <span class="muted">@TF("Freigegeben am {0}", Am(f))</span> }</p>
+          <div><button class="btn btn-secondary" type="submit"><svg class="i"><use href="#i-lock" /></svg>@T("Freigabe entziehen")</button></div>
+        </form>
+      }
+      else if (k.Wartet)
+      {
+        <form method="post" asp-antiforgery="true" action="/web/kunden/@k.Id/freigeben" class="stack">
+          <p>@T("Diese Person sieht geschützte Immobilien noch nicht.")</p>
+          <label class="switch"><input type="checkbox" name="benachrichtigen" value="true" checked /><span class="switch-ui"></span><span>@T("Person per E-Mail benachrichtigen")</span></label>
+          <div><button class="btn btn-primary" type="submit"><svg class="i"><use href="#i-check" /></svg>@T("Zugang freigeben")</button></div>
+        </form>
+      }
+      else { <p class="muted">@T("Die Person hat die Registrierung noch nicht abgeschlossen und die AGB noch nicht akzeptiert. Die Freigabe ist danach möglich.")</p> }
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(k.Grund))
+    {
+      <section class="card"><div class="card-head"><h2>@T("Grund der Registrierung")</h2></div><p class="pre">@k.Grund</p></section>
+    }
+
+    <section class="card">
+      <div class="card-head"><h2>@T("Angesehene Immobilien")</h2></div>
+      @if (Model.Aufrufe.Count == 0) { <p class="muted">@T("Noch keine Immobilie angemeldet angesehen.")</p> }
+      else { <dl class="kv">@foreach (var a in Model.Aufrufe) { <dt>@Fmt.Datum(Ortszeit.Lokal(a.Zuletzt.UtcDateTime))</dt><dd><a class="link" href="/web/immobilien/@a.PropertyId">@a.Titel</a>@if (a.Anzahl > 1) { <span class="muted"> @a.Anzahl×</span> }</dd> }</dl> }
+    </section>
+  </div>
+
+  <aside class="panel" aria-label="@T("Details")">
+    <section class="panel-sec">
+      <h3 class="panel-h">@T("Details")</h3>
+      <dl class="kv">
+        <dt>@T("E-Mail")</dt><dd>@(k.Email ?? "–")</dd>
+        <dt>@T("Telefon")</dt><dd>@(k.Telefon ?? "–")</dd>
+        <dt>@T("Firma")</dt><dd>@(k.Firma ?? "–")</dd>
+        <dt>@T("Investorentyp")</dt><dd>@(k.Investorentyp is null ? "–" : T(k.Investorentyp))</dd>
+        <dt>@T("Beruf")</dt><dd>@(k.Beruf ?? "–")</dd>
+        <dt>@T("AGB akzeptiert")</dt><dd>@(k.AgbAm is { } agb ? Am(agb) : "–")</dd>
+      </dl>
+    </section>
+  </aside>
+</div>
+@section Skripte { <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script> }
