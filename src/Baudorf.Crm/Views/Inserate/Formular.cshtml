@@ -111,20 +111,10 @@
 @if (!neu)
 {
   <form id="papierkorb" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Diese Immobilie in den Papierkorb verschieben? Sie verschwindet sofort von der Website.")"></form>
-  <dialog class="blattdialog mediathek" data-mediathek-dialog aria-labelledby="d-mediathek">
-    <form method="dialog">
-      <header><h2 id="d-mediathek">@T("Mediathek")</h2><button class="icon-btn" type="submit" value="" aria-label="@T("Schließen")"><svg class="i"><use href="#i-x" /></svg></button></header>
-      <div class="dialog-inhalt">
-        <input class="input" type="search" placeholder="@T("Dateiname suchen …")" aria-label="@T("Mediathek durchsuchen")" data-mediathek-suche />
-        <div class="mediathek-raster" data-mediathek-raster></div>
-        <p class="hint" data-mediathek-leer hidden>@T("Nichts gefunden.")</p>
-        <button type="button" class="btn btn-ghost" data-mediathek-mehr hidden>@T("Mehr laden")</button>
-      </div>
-      <footer><button class="btn btn-primary btn-block" type="submit" value="ok" data-mediathek-ok disabled>@T("Hinzufügen")</button></footer>
-    </form>
-  </dialog>
+  <partial name="_WebMediathek" />
 }
 @section Skripte {
   <script src="~/lib/quill/quill.js" asp-append-version="true"></script>
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
   <script src="~/js/web-immobilien.js" asp-append-version="true"></script>
 }

@@ -954,3 +954,4 @@ summary.btn::-webkit-details-marker { display: none; }
   .tabbar:has(.tab:nth-child(4):last-child) { grid-template-columns: repeat(4, 1fr); }
   .page-head:has(p.row-sub) { flex-wrap: nowrap; }
 }
+.web-titelbild { width: 100%; max-width: 420px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r); background: var(--bg-subtle); }

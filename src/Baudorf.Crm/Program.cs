@@ -62,6 +62,7 @@ builder.Services.AddSingleton(webStatus);
 if (webStatus.Aktiv)
 {
     builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseNpgsql(webConnection));
+    builder.Services.AddScoped<WebAblage>();
     var webR2 = config.GetSection("WebR2").Get<R2Options>() ?? new();
     if (webR2.Konfiguriert && !string.IsNullOrWhiteSpace(webStatus.MedienUrl))
         builder.Services.AddSingleton<IStorageService>(sp => new R2StorageService(webR2, webStatus.MedienUrl, sp.GetRequiredService<ILogger<R2StorageService>>()));

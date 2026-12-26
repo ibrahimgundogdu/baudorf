@@ -279,8 +279,12 @@ public static class DbSeeder
 
     private static async Task SeedBlogPostsAsync(ApplicationDbContext db)
     {
-        // Idempotent pro Slug: Inhalte aus dem freigegebenen Entwurf (Markt & Insights).
-        var vorhanden = await db.BlogPosts.Select(b => b.Slug).ToListAsync();
+        // Einmalig: Inhalte aus dem freigegebenen Entwurf (Markt & Insights). Danach wird Aktuelles
+        // gepflegt; gelöschte oder umbenannte Beiträge dürfen beim Neustart nicht wiederkommen.
+        if (await db.SiteSettings.AnyAsync(s => s.Key == "seed.blogPostsV1")) return;
+        db.SiteSettings.Add(new SiteSetting { Key = "seed.blogPostsV1", Value = "1" });
+        if (await db.BlogPosts.AnyAsync()) return;
+        var vorhanden = new List<string>();
         void Add(string slug, string titel, string kategorie, string cover, DateTime datum, string excerpt, string body)
         {
             if (!vorhanden.Contains(slug))
@@ -448,7 +452,11 @@ public static class DbSeeder
 
     private static async Task SeedPropertiesAsync(ApplicationDbContext db)
     {
-        // Idempotent pro Slug: neue Objekte werden bei jedem Start ergänzt, vorhandene bleiben unberührt.
+        // Einmalig: endgültig gelöschte oder umbenannte Objekte dürfen beim Neustart nicht wiederkommen.
+        if (await db.SiteSettings.AnyAsync(s => s.Key == "seed.propertiesV1")) return;
+        db.SiteSettings.Add(new SiteSetting { Key = "seed.propertiesV1", Value = "1" });
+        if (await db.Properties.IgnoreQueryFilters().AnyAsync()) return;
+
         var saat = new[]
         {
             new Property
@@ -580,14 +588,7 @@ public static class DbSeeder
             }
         };
 
-        // WICHTIG: IgnoreQueryFilters — sonst zählen per Soft-Delete (Papierkorb) entfernte
-        // Seed-Objekte als "fehlend" und werden erneut eingefügt → Duplicate-Key auf dem
-        // eindeutigen Slug-Index → App-Start-Crash (500.30). Der Unique-Index umfasst auch
-        // soft-deleted Zeilen, daher muss die Prüfung sie mitzählen.
-        var vorhanden = await db.Properties.IgnoreQueryFilters().Select(p => p.Slug).ToListAsync();
-        var neue = saat.Where(s => !vorhanden.Contains(s.Slug)).ToList();
-        if (neue.Count > 0)
-            db.Properties.AddRange(neue);
+        db.Properties.AddRange(saat);
     }
 
     private static async Task SeedHomeSectionsAsync(ApplicationDbContext db)

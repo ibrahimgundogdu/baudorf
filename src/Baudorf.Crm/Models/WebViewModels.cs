@@ -63,3 +63,25 @@ public sealed class InseratForm
     public List<PropertyMedia> Medien { get; set; } = [];
     public string? Seite { get; set; }
 }
+
+public sealed class BeitragForm
+{
+    public int Id { get; set; }
+    public string? Stand { get; set; }
+
+    [Required(ErrorMessage = "Bitte einen Titel eingeben."), StringLength(200)] public string? Titel { get; set; }
+    [StringLength(200)] public string? Slug { get; set; }
+    [StringLength(400)] public string? Excerpt { get; set; }
+    public string? Body { get; set; }
+    [StringLength(500)] public string? CoverUrl { get; set; }
+    [StringLength(80)] public string? Kategorie { get; set; }
+    [StringLength(300)] public string? Tags { get; set; }
+    [StringLength(200)] public string? MetaTitle { get; set; }
+    [StringLength(320)] public string? MetaDescription { get; set; }
+    public bool IstVeroeffentlicht { get; set; }
+    public string? Datum { get; set; }
+
+    // nur Anzeige
+    public List<string> Kategorien { get; set; } = [];
+    public string? Seite { get; set; }
+}

@@ -4,30 +4,36 @@
 #   sudo ./crm-web-zugang.sh
 #
 # - baudorf veritabanında kısıtlı rol baudorf_crm_web: yalnızca ilanlar, fotoğraf bağlantıları,
-#   medya listesi ve seçenek listesi. Kullanıcılara, taleplere ve ayarlara erişemez.
+#   medya listesi, seçenek listesi ve blog. Kullanıcılara, taleplere ve ayarlara erişemez.
 # - Bağlantıyı ve R2 değerlerini /etc/baudorf/baudorf-crm.env'e ekler (değerler ekrana yazılmaz).
-# - Tekrar çalıştırılırsa hiçbir şeyi değiştirmez.
+# - Tekrar çalıştırılırsa yalnızca izinleri günceller (yeni bölüm eklendiğinde gerekir).
 # ==========================================================================
 set -euo pipefail
 ROLE=baudorf_crm_web; DB=baudorf; WEB=/etc/baudorf/baudorf.env; CRM=/etc/baudorf/baudorf-crm.env
 psql_pg() { runuser -u postgres -- psql -v ON_ERROR_STOP=1 -qtA "$@"; }
 wert() { grep -m1 "^$1=" "$WEB" | cut -d= -f2-; }
 
-if grep -q '^WEB_DB_CONNECTION=' "$CRM"; then echo "Zaten kurulu, dokunulmadı."; exit 0; fi
+rechte() {
+  psql_pg -d "$DB" --single-transaction <<SQL
+GRANT CONNECT ON DATABASE "$DB" TO $ROLE;
+GRANT USAGE ON SCHEMA public TO $ROLE;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "Properties", "PropertyMedia", "BlogPosts" TO $ROLE;
+GRANT SELECT, INSERT ON "MediaAssets" TO $ROLE;
+GRANT SELECT ON "LookupOptions" TO $ROLE;
+SQL
+}
+
+if grep -q '^WEB_DB_CONNECTION=' "$CRM"; then rechte; echo "Zaten kurulu, izinler güncellendi."; exit 0; fi
 if psql_pg -c "SELECT 1 FROM pg_roles WHERE rolname = '$ROLE'" | grep -q 1; then echo "Rol $ROLE zaten var, dokunulmadı."; exit 1; fi
 for k in R2__AccountId R2__AccessKeyId R2__SecretAccessKey R2__Bucket Site__MedienUrl; do
   [[ -n "$(wert "$k" || true)" ]] || { echo "$WEB içinde $k yok."; exit 1; }
 done
 
 PASS="$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-40)"
-psql_pg -d "$DB" --single-transaction <<SQL
+psql_pg <<SQL
 CREATE ROLE $ROLE LOGIN PASSWORD '$PASS';
-GRANT CONNECT ON DATABASE "$DB" TO $ROLE;
-GRANT USAGE ON SCHEMA public TO $ROLE;
-GRANT SELECT, INSERT, UPDATE, DELETE ON "Properties", "PropertyMedia" TO $ROLE;
-GRANT SELECT, INSERT ON "MediaAssets" TO $ROLE;
-GRANT SELECT ON "LookupOptions" TO $ROLE;
 SQL
+rechte
 
 umask 077
 cp -p "$CRM" "$CRM.bak-$(date -u +%Y%m%d%H%M)"

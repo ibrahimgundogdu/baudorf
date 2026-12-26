@@ -69,6 +69,7 @@
     "„{0}“ kann nicht gelesen werden. Bitte JPG oder PNG verwenden.": "“{0}” cannot be read. Please use JPG or PNG.",
     "{0} hinzufügen": "Add {0}",
     "Hinzufügen": "Add",
+    "Übernehmen": "Use",
     "Die Mediathek konnte nicht geladen werden. Bitte die Seite neu laden.": "The media library could not be loaded. Please reload the page.",
   };
   const englisch = document.documentElement.lang === "en";

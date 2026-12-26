@@ -11,6 +11,7 @@
 
   <nav class="nav">
     <a class="@Cls("web-immobilien")" aria-current="@Aria("web-immobilien")" href="/web/immobilien"><svg class="i"><use href="#i-building" /></svg><span>@T("Immobilien")</span><span class="count">@Model.Immobilien</span></a>
+    <a class="@Cls("web-blog")" aria-current="@Aria("web-blog")" href="/web/blog"><svg class="i"><use href="#i-note" /></svg><span>Blog</span></a>
     <a class="nav-item" href="/eingang?quelle=web"><svg class="i"><use href="#i-inbox" /></svg><span>@T("Posteingang")</span>
       @if (Model.Eingang > 0) { <span class="badge" title="@T("Neue Anfragen")">@Model.Eingang</span> }</a>
     <div class="nav-label">@T("Öffnet eine neue Seite")</div>

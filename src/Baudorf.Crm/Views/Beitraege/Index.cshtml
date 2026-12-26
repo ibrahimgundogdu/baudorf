@@ -1,0 +1,32 @@
+@model List<BlogPost>
+@{
+    ViewData["Title"] = "Blog";
+    ViewData["Nav"] = "web-blog";
+}
+<header class="page-head">
+  <div><div class="title-row"><h1 class="title">Blog</h1><span class="muted">@Model.Count</span></div>
+    <p class="row-sub">@T("Beiträge auf baudorf.de unter Aktuelles. Die neuesten stehen auch auf der Startseite.")</p></div>
+  <div class="head-actions"><a class="btn btn-primary" href="/web/blog/neu" aria-label="@T("Neuer Beitrag")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neuer Beitrag")</span></a></div>
+</header>
+@if (Model.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-note" /></svg><p>@T("Noch keine Beiträge.")</p></div>
+}
+else
+{
+  <div class="care-liste web-liste">
+    @foreach (var b in Model)
+    {
+      <div class="mrow">
+        <a class="banner-link" href="/web/blog/@b.Id">
+          @if (!string.IsNullOrEmpty(b.CoverUrl)) { <img class="banner-mini" src="@Web.Bild(b.CoverUrl)" alt="" loading="lazy" /> } else { <span class="banner-mini banner-leer"><svg class="i"><use href="#i-image" /></svg></span> }
+          <span class="row-main">
+            <span class="row-title">@b.Titel</span>
+            <span class="row-sub">@string.Join(" · ", new[] { b.Kategorie, b.PublishedAt?.UtcDateTime.ToString("dd.MM.yyyy", Fmt.De) }.Where(x => !string.IsNullOrEmpty(x)))</span>
+            <span class="tags">@if (b.IstVeroeffentlicht) { <span class="tag tag-green">@T("Auf der Website")</span> } else { <span class="tag tag-gray">@T("Entwurf")</span> }</span>
+          </span>
+        </a>
+      </div>
+    }
+  </div>
+}

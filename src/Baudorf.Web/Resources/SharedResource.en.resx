@@ -70,4 +70,7 @@
   <data name="Immobilien können jetzt auch im CRM bearbeitet werden:" xml:space="preserve">
     <value>Listings can now also be edited in the CRM:</value>
   </data>
+  <data name="Beiträge können jetzt auch im CRM bearbeitet werden:" xml:space="preserve">
+    <value>Posts can now also be edited in the CRM:</value>
+  </data>
 </root>

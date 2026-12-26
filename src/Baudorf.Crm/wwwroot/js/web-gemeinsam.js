@@ -1,0 +1,86 @@
+// baudorf.de: Bausteine für alle Formulare des Arbeitsbereichs (Texteditor, Foto verkleinern, Mediathek).
+window.Web = (() => {
+  "use strict";
+  // Rückfrage vor dem Löschen. Läuft vor den Prüfungen der einzelnen Seiten.
+  document.querySelectorAll("form[data-frage]").forEach((f) => f.addEventListener("submit", (e) => { if (confirm(f.dataset.frage)) schutz.aus(); else e.preventDefault(); }));
+
+  // Warnung beim Verlassen mit ungespeicherten Eingaben
+  const schutz = { offen: false, an() { this.offen = true; }, aus() { this.offen = false; } };
+  window.addEventListener("beforeunload", (e) => { if (schutz.offen) e.preventDefault(); });
+  const beobachten = (form) => { ["input", "change"].forEach((n) => form.addEventListener(n, () => schutz.an())); form.addEventListener("submit", () => schutz.aus()); };
+
+  // Das Textfeld bleibt unberührt, solange niemand im Editor tippt
+  const editor = (text, platz) => {
+    if (!window.Quill) return;
+    const q = new Quill(platz, { theme: "snow", modules: { toolbar: [[{ header: [2, 3, false] }], ["bold", "italic", "underline"], [{ list: "ordered" }, { list: "bullet" }], ["link"], ["clean"]] } });
+    q.clipboard.dangerouslyPasteHTML(text.value, "silent");
+    q.root.setAttribute("aria-labelledby", text.getAttribute("aria-labelledby"));
+    text.hidden = true;
+    q.on("text-change", (_a, _b, quelle) => {
+      if (quelle !== "user") return;
+      text.value = q.getText().trim() || q.root.querySelector("img") ? q.root.innerHTML : "";
+      schutz.an();
+    });
+  };
+
+  const laden = async (d) => {
+    try { return await createImageBitmap(d, { imageOrientation: "from-image" }); }
+    catch { return new Promise((ok, nein) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nein; i.src = URL.createObjectURL(d); }); }
+  };
+  const alsJpeg = async (datei) => {
+    const bild = await laden(datei);
+    const f = Math.min(1, 2400 / Math.max(bild.width, bild.height)), c = document.createElement("canvas");
+    c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = "high";
+    x.drawImage(bild, 0, 0, c.width, c.height);
+    return new Promise((ok, nein) => c.toBlob((b) => (b ? ok(b) : nein(new Error())), "image/jpeg", 0.85));
+  };
+
+  // Schickt ein Formular und liefert den Text der Antwort; Fehler kommen als verständlicher Satz
+  const senden = async (url, daten, token) => {
+    daten.append("__RequestVerificationToken", token);
+    let r;
+    try { r = await fetch(url, { method: "POST", body: daten, headers: { "X-Requested-With": "fetch" } }); }
+    catch { throw new Error(T("Keine Verbindung. Bitte noch einmal versuchen.")); }
+    const antwort = await r.text();
+    if (r.ok && !r.redirected) return antwort;
+    throw new Error(r.status === 401 || r.redirected || (r.status === 400 && !antwort) ? T("Die Anmeldung ist abgelaufen. Bitte die Seite neu laden und noch einmal anmelden.")
+      : r.status === 400 && antwort.length < 300 && !antwort.includes("<") ? antwort : T("Das hat nicht geklappt. Bitte noch einmal versuchen."));
+  };
+
+  // Auswahl aus der Mediathek: öffnen() → fertig([{ id, url, bild }])
+  const mediathek = ({ einzeln = false, fertig, fehler }) => {
+    const dialog = document.querySelector("[data-mediathek-dialog]"), raster = dialog.querySelector("[data-mediathek-raster]"), suche = dialog.querySelector("[data-mediathek-suche]");
+    const mehr = dialog.querySelector("[data-mediathek-mehr]"), leer = dialog.querySelector("[data-mediathek-leer]"), ok = dialog.querySelector("[data-mediathek-ok]");
+    let gewaehlt = new Map(), abfrage = 0, ab = 0, warten;
+    const zeigeWahl = () => { ok.disabled = gewaehlt.size === 0; ok.textContent = einzeln ? T("Übernehmen") : gewaehlt.size ? T("{0} hinzufügen", gewaehlt.size) : T("Hinzufügen"); };
+    const holen = async (neu) => {
+      const nr = ++abfrage;
+      if (neu) ab = 0;
+      try {
+        const r = await fetch(`/web/mediathek?ab=${ab}&bilder=${einzeln}&q=${encodeURIComponent(suche.value)}`);
+        const daten = await r.json();
+        if (nr !== abfrage) return;
+        if (neu) raster.textContent = "";
+        ab += daten.medien.length;
+        daten.medien.forEach((m) => {
+          const l = document.createElement("label"), c = document.createElement("input");
+          l.title = m.name; c.type = einzeln ? "radio" : "checkbox"; if (einzeln) c.name = "medium"; c.checked = gewaehlt.has(m.id); c.setAttribute("aria-label", m.name || T("Foto"));
+          c.addEventListener("change", () => { if (einzeln) gewaehlt.clear(); if (c.checked) gewaehlt.set(m.id, m); else gewaehlt.delete(m.id); zeigeWahl(); });
+          l.append(c);
+          if (m.video) { const s = document.createElement("span"); s.className = "banner-leer"; s.textContent = "Video"; l.append(s); }
+          else { const i = document.createElement("img"); i.loading = "lazy"; i.alt = ""; i.src = m.bild; l.append(i); }
+          raster.append(l);
+        });
+        mehr.hidden = !daten.mehr; leer.hidden = raster.childElementCount > 0;
+      } catch { if (nr === abfrage) { dialog.close(""); fehler(T("Die Mediathek konnte nicht geladen werden. Bitte die Seite neu laden.")); } }
+    };
+    suche.addEventListener("input", () => { clearTimeout(warten); warten = setTimeout(() => holen(true), 250); });
+    suche.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+    mehr.addEventListener("click", () => holen(false));
+    dialog.addEventListener("close", () => { if (dialog.returnValue === "ok" && gewaehlt.size) fertig(Array.from(gewaehlt.values())); });
+    return () => { gewaehlt = new Map(); suche.value = ""; zeigeWahl(); dialog.returnValue = ""; dialog.showModal(); holen(true); };
+  };
+
+  return { schutz, beobachten, editor, alsJpeg, senden, mediathek };
+})();

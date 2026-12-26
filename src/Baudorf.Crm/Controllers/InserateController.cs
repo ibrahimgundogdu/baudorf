@@ -18,7 +18,7 @@ namespace Baudorf.Crm.Controllers;
 /// </summary>
 [Authorize(Policy = CrmRollen.PolicyWeb)]
 [Route("web/immobilien")]
-public class InserateController(ApplicationDbContext db, IStorageService speicher, WebStatus web, ILogger<InserateController> logger) : CrmController
+public class InserateController(ApplicationDbContext db, WebAblage ablage, WebStatus web, ILogger<InserateController> logger) : CrmController
 {
     private const int MaxFotos = 60;
 
@@ -194,34 +194,14 @@ public class InserateController(ApplicationDbContext db, IStorageService speiche
     {
         var p = await db.Properties.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (p is null) return NotFound();
-        if (!await IstJpegAsync(foto, ct)) return BadRequest(T("Das Foto konnte nicht gelesen werden. Bitte ein anderes Bild wählen."));
+        if (!await WebAblage.IstJpegAsync(foto, ct)) return BadRequest(T("Das Foto konnte nicht gelesen werden. Bitte ein anderes Bild wählen."));
         var medien = await MedienAsync(id);
         if (medien.Count >= MaxFotos) return BadRequest(TF("Mehr als {0} Fotos sind nicht möglich.", MaxFotos));
 
-        string url;
-        await using (var s = foto!.OpenReadStream()) url = await speicher.SaveAsync(s, "foto.jpg", "image/jpeg", ct);
-        try
-        {
-            db.MediaAssets.Add(new MediaAsset { Url = url, FileName = Path.GetFileName(foto.FileName) is { Length: > 0 } n ? n[^Math.Min(n.Length, 260)..] : null, ContentType = "image/jpeg", SizeBytes = foto.Length, Alt = p.Titel });
-            Anhaengen(p, medien, url, MediaType.Image);
-            await db.SaveChangesAsync(ct);
-        }
-        catch
-        {
-            await speicher.DeleteAsync(url);
-            throw;
-        }
+        var medium = await ablage.HochladenAsync(foto!, p.Titel, ct);
+        Anhaengen(p, medien, medium.Url, MediaType.Image);
+        await db.SaveChangesAsync(ct);
         return await GalerieAsync(id);
-    }
-
-    /// <summary>Bilder und Videos, die schon in der Mediathek der Website liegen.</summary>
-    [HttpGet("mediathek")]
-    public async Task<IActionResult> Mediathek(string? q, int ab = 0)
-    {
-        var m = db.MediaAssets.AsNoTracking();
-        if (Leer(q) is { } s) { var muster = SearchPattern.Contains(s); m = m.Where(x => (x.FileName != null && EF.Functions.ILike(x.FileName, muster)) || (x.Alt != null && EF.Functions.ILike(x.Alt, muster)) || (x.Titel != null && EF.Functions.ILike(x.Titel, muster))); }
-        var liste = await m.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Skip(Math.Max(0, ab)).Take(49).ToListAsync();
-        return Json(new { mehr = liste.Count > 48, medien = liste.Take(48).Select(x => new { id = x.Id, bild = web.Bild(x.Url), name = x.FileName ?? x.Alt ?? "", video = UploadValidation.IsVideoExtension(x.Url.Split('?')[0]) }) });
     }
 
     [HttpPost("{id:int}/fotos/mediathek")]
@@ -303,14 +283,5 @@ public class InserateController(ApplicationDbContext db, IStorageService speiche
         // Auch Objekte im Papierkorb belegen ihre Adresse.
         for (var i = 2; await db.Properties.IgnoreQueryFilters().AnyAsync(p => p.Slug == slug && p.Id != id); i++) slug = $"{basis}-{i}";
         return slug;
-    }
-
-    /// <summary>Der Browser verkleinert jedes Foto und schickt JPEG, damit gehen auch GPS-Daten verloren. Anderes wird abgelehnt.</summary>
-    private static async Task<bool> IstJpegAsync(IFormFile? f, CancellationToken ct)
-    {
-        if (f is null || f.Length is < 1000 or > 10 * 1024 * 1024) return false;
-        var k = new byte[3];
-        await using var s = f.OpenReadStream();
-        return await s.ReadAtLeastAsync(k, 3, false, ct) == 3 && k[0] == 0xFF && k[1] == 0xD8 && k[2] == 0xFF;
     }
 }

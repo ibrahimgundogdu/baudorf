@@ -16,6 +16,8 @@ public sealed record WebStatus(bool Aktiv, string BaseUrl, string? MedienUrl)
 
     public string Seite(Property p) => $"{BaseUrl}/Immobilien/Details/{Uri.EscapeDataString(p.Slug)}";
 
+    public string Seite(BlogPost b) => $"{BaseUrl}/Aktuelles/{Uri.EscapeDataString(b.Slug)}";
+
     /// <summary>Herkunft der Bilder für die Content-Security-Policy.</summary>
     public IEnumerable<string> BildQuellen =>
         !Aktiv ? [] : new[] { BaseUrl, MedienUrl }.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct();
