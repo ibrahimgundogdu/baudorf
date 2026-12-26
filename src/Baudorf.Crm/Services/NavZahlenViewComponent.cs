@@ -1,21 +1,29 @@
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Services.Care;
+using Baudorf.Crm.Services.Web;
 using Baudorf.PropertyCare.Data;
+using Baudorf.Web.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Baudorf.Crm.Services;
 
-public sealed record NavZahlen(int Aufgaben, int Kontakte, int Objekte, int Deals, int Eingang, string Aktiv, bool Care);
+public sealed record NavZahlen(int Aufgaben, int Kontakte, int Objekte, int Deals, int Eingang, string Aktiv);
 public sealed record CareNavZahlen(int Heute, int Entwuerfe, int Antworten, int Eingang, string Aktiv);
+public sealed record WebNavZahlen(int Immobilien, int Eingang, string Aktiv);
 
-/// <summary>Seitenleiste mit Zählern. Seiten mit Nav "care-…" zeigen den Arbeitsbereich Property Care.</summary>
-public class NavViewComponent(CrmDbContext db, CareStatus care, EingangService eingang, IServiceProvider dienste) : ViewComponent
+/// <summary>Seitenleiste mit Zählern. Nav "care-…" zeigt den Arbeitsbereich Property Care, "web-…" den von baudorf.de.</summary>
+public class NavViewComponent(CrmDbContext db, CareStatus care, WebStatus web, EingangService eingang, IServiceProvider dienste) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(string aktiv, bool mobil = false)
     {
-        var darfCare = care.Aktiv && UserClaimsPrincipal.DarfCare();
-        if (darfCare && aktiv.StartsWith("care-"))
+        if (aktiv.StartsWith("web-") && web.Aktiv && UserClaimsPrincipal.DarfWeb())
+            return View(mobil ? "WebMobil" : "Web", new WebNavZahlen(
+                await dienste.GetRequiredService<ApplicationDbContext>().Properties.CountAsync(),
+                await db.Eingaenge.CountAsync(e => e.Quelle == EingangQuellen.Web && e.Status == EingangStatus.Neu),
+                aktiv));
+
+        if (aktiv.StartsWith("care-") && care.Aktiv && UserClaimsPrincipal.DarfCare())
         {
             var pc = dienste.GetRequiredService<PcDbContext>();
             DateTime von = Ortszeit.Utc(Zeit.Jetzt.Date), bis = Ortszeit.Utc(Zeit.Jetzt.Date.AddDays(1));
@@ -34,7 +42,7 @@ public class NavViewComponent(CrmDbContext db, CareStatus care, EingangService e
             await db.Objekte.CountAsync(),
             await db.Deals.CountAsync(d => !d.Phase.IstAbschluss && !d.Phase.IstVerloren),
             await eingang.Sichtbar(UserClaimsPrincipal).CountAsync(e => e.Status == EingangStatus.Neu),
-            aktiv, darfCare);
+            aktiv);
         return View(mobil ? "Mobil" : "Default", zahlen);
     }
 }

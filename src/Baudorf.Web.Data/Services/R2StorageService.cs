@@ -3,6 +3,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Baudorf.Shared.Storage;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.Logging;
 
 namespace Baudorf.Web.Services;
 

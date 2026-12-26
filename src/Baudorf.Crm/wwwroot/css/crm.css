@@ -900,3 +900,57 @@ summary.btn::-webkit-details-marker { display: none; }
 .eingang-zuordnen { margin-top: 10px; }
 .eingang-zuordnen summary { cursor: pointer; }
 .eingang-zuordnen form { margin-top: 8px; }
+
+/* ---------- Arbeitsbereich baudorf.de ---------- */
+.web-liste .tags { margin-top: 3px; }
+.web-liste .banner-mini { width: 104px; height: 70px; }
+.web-aktionen { display: flex; gap: 6px; flex: none; }
+.web-titel { overflow-wrap: anywhere; }
+.web-form { display: flex; flex-direction: column; gap: 14px; }
+.web-form [hidden], .banner-foto [hidden] { display: none; }
+.web-form .alert { margin: 0; }
+.wfotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.wfotos:empty { display: none; }
+[data-fotos][aria-busy] .wfotos { opacity: .6; pointer-events: none; }
+.wfoto { position: relative; margin: 0; border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--bg-surface); cursor: grab; }
+.wfoto.zieht { opacity: .4; }
+.wfoto img, .wfoto-video { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--bg-subtle); }
+.wfoto-video { display: grid; }
+.wfoto figcaption { display: flex; align-items: center; padding: 4px; }
+.wfoto .icon-btn:disabled { opacity: .3; cursor: default; }
+.mediathek { width: min(760px, 100vw - 32px); }
+.mediathek .input { flex: none; }
+.mediathek-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.mediathek-raster label { position: relative; display: block; border-radius: var(--r); overflow: hidden; cursor: pointer; }
+.mediathek-raster img, .mediathek-raster .banner-leer { display: grid; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--bg-subtle); }
+.mediathek-raster input { position: absolute; top: 8px; left: 8px; width: 18px; height: 18px; accent-color: var(--ink); }
+.mediathek-raster label:has(input:checked) { outline: 3px solid var(--gold); outline-offset: -3px; }
+.mediathek-raster label:has(input:checked) img { opacity: .75; }
+.mediathek-raster label:has(input:focus-visible) { outline: 2px solid var(--gold); }
+.web-form .ql-toolbar.ql-snow { border-color: var(--border-strong); border-radius: var(--r) var(--r) 0 0; font-family: inherit; }
+.web-form .ql-container.ql-snow { margin-top: -14px; border-color: var(--border-strong); border-radius: 0 0 var(--r) var(--r); font: inherit; }
+.web-form .ql-editor { min-height: 220px; max-height: 60vh; overflow-y: auto; font-size: 14px; line-height: 1.6; }
+@media (max-width: 760px) {
+  .web-liste .banner-mini { width: 84px; height: 64px; }
+  .web-liste .mrow:has(.web-aktionen) { flex-wrap: wrap; }
+  .web-form .ql-editor { font-size: 16px; }
+  .wfotos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wfoto .icon-btn { width: 34px; height: 34px; }
+}
+.banner-link .row-main > * { max-width: 100%; }
+.web-form .ql-snow .ql-picker { color: var(--text-2); }
+.web-form .ql-snow .ql-tooltip { left: 12px !important; z-index: 5; }
+:lang(de) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)::before { content: "Text"; }
+:lang(de) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value="2"]::before { content: "Überschrift"; }
+:lang(de) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value="3"]::before { content: "Kleine Ü."; }
+:lang(de) .ql-snow .ql-tooltip::before { content: "Link öffnen:"; }
+:lang(de) .ql-snow .ql-tooltip[data-mode=link]::before { content: "Adresse:"; }
+:lang(de) .ql-snow .ql-tooltip a.ql-action::after { content: "Ändern"; }
+:lang(de) .ql-snow .ql-tooltip.ql-editing a.ql-action::after { content: "Fertig"; }
+:lang(de) .ql-snow .ql-tooltip a.ql-remove::before { content: "Entfernen"; }
+@media (max-width: 900px) {
+  /* Knöpfe über der Leiste am unteren Rand, sonst sind sie erst am Seitenende zu sehen */
+  .form-actions { bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 20; }
+  .tabbar:has(.tab:nth-child(4):last-child) { grid-template-columns: repeat(4, 1fr); }
+  .page-head:has(p.row-sub) { flex-wrap: nowrap; }
+}

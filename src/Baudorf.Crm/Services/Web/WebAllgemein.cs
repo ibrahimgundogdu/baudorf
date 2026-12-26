@@ -1,0 +1,93 @@
+using System.Globalization;
+using System.Security.Claims;
+using Baudorf.Crm.Services.Care;
+using Baudorf.Web.Models;
+using Baudorf.Web.Models.Entities;
+using Ganss.Xss;
+using static Baudorf.Crm.Services.Sprache;
+
+namespace Baudorf.Crm.Services.Web;
+
+/// <summary>Arbeitsbereich baudorf.de. Aktiv, sobald WEB_DB_CONNECTION gesetzt ist.</summary>
+public sealed record WebStatus(bool Aktiv, string BaseUrl, string? MedienUrl)
+{
+    /// <summary>Bildadresse der Website für die Anzeige im CRM ("/img/…" und "/uploads/…" liegen auf baudorf.de).</summary>
+    public string Bild(string url) => url.StartsWith('/') ? BaseUrl + url : url;
+
+    public string Seite(Property p) => $"{BaseUrl}/Immobilien/Details/{Uri.EscapeDataString(p.Slug)}";
+
+    /// <summary>Herkunft der Bilder für die Content-Security-Policy.</summary>
+    public IEnumerable<string> BildQuellen =>
+        !Aktiv ? [] : new[] { BaseUrl, MedienUrl }.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => new Uri(u!).GetLeftPart(UriPartial.Authority)).Distinct();
+}
+
+public static class WebBenutzer
+{
+    /// <summary>Inhalte der Website ändern: nur Admins mit zweitem Faktor.</summary>
+    public static bool DarfWeb(this ClaimsPrincipal u) => u.IsInRole(CrmRollen.Admin) && u.HasClaim("amr", "mfa");
+}
+
+public static class WebFmt
+{
+    public static readonly PropertyStatus[] Status =
+        [PropertyStatus.Verfuegbar, PropertyStatus.OffMarket, PropertyStatus.Vorankuendigung, PropertyStatus.Reserviert, PropertyStatus.Verkauft];
+
+    public static string Name(PropertyStatus s) => s switch
+    {
+        PropertyStatus.OffMarket => "Off-Market",
+        PropertyStatus.Verfuegbar => T("Verfügbar"),
+        PropertyStatus.Reserviert => T("Reserviert"),
+        PropertyStatus.Verkauft => T("Verkauft"),
+        _ => T("Vorankündigung"),
+    };
+
+    public static string Ton(PropertyStatus s) => s switch
+    {
+        PropertyStatus.Verfuegbar => "green",
+        PropertyStatus.Reserviert => "amber",
+        PropertyStatus.Verkauft => "gray",
+        PropertyStatus.Vorankuendigung => "blue",
+        _ => "violet",
+    };
+
+    public static string Preis(decimal? p) => p is null ? T("auf Anfrage") : p.Value.ToString(p == Math.Truncate(p.Value) ? "#,##0" : "#,##0.00", Fmt.De) + " €";
+
+    /// <summary>Wert für ein Eingabefeld, deutsche Schreibweise.</summary>
+    public static string? Feld(decimal? v) => v?.ToString("#,##0.######", Fmt.De);
+    public static string? Feld(double? v) => v is null ? null : Feld((decimal)v.Value);
+    public static string? Koordinate(double? v) => v?.ToString("0.##########", Fmt.De);
+
+    /// <summary>"51,334" und "51.334" sind hier dasselbe, einen Tausenderpunkt gibt es bei Koordinaten nicht.</summary>
+    public static double? Koordinate(string? s) =>
+        double.TryParse((s ?? "").Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var d) ? d : null;
+
+    public static decimal? Zahl(string? s) => CareFmt.Zahl(s?.Replace("m²", "").Replace("%", ""));
+
+    public static string? Titelbild(Property p) =>
+        (p.Medien.Where(m => m.Typ == MediaType.Image).OrderByDescending(m => m.IstCover).ThenBy(m => m.Reihenfolge).FirstOrDefault())?.Url;
+}
+
+/// <summary>Beschreibungen erscheinen als HTML auf der öffentlichen Website: nur die Formate des Editors bleiben übrig.</summary>
+public static class WebHtml
+{
+    private static readonly HtmlSanitizer Filter = Erstellen();
+
+    private static HtmlSanitizer Erstellen()
+    {
+        return new HtmlSanitizer(new HtmlSanitizerOptions
+        {
+            AllowedTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "p", "br", "strong", "b", "em", "i", "u", "s", "a", "ol", "ul", "li", "h2", "h3", "h4", "blockquote", "span", "img" },
+            AllowedAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "href", "target", "rel", "src", "alt", "class", "data-list", "contenteditable" },
+            AllowedSchemes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "https", "http", "mailto", "tel" },
+            UriAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "href", "src" },
+            AllowedClasses = new HashSet<string>(StringComparer.Ordinal) { "ql-ui", "ql-indent-1", "ql-indent-2", "ql-indent-3", "ql-align-center", "ql-align-right", "ql-align-justify" },
+        });
+    }
+
+    public static string? Saeubern(string? html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return null;
+        lock (Filter) html = Filter.Sanitize(html).Trim();
+        return html is "" or "<p><br></p>" ? null : html;
+    }
+}

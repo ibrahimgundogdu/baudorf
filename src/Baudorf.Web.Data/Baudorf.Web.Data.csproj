@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Datenmodell, Migrationen und Medienspeicher von baudorf.de. Genutzt von der Website
+       (wendet die Migrationen beim Start an) und vom CRM (Arbeitsbereich baudorf.de, nur Lesen/Schreiben).
+       Neue Migration: dotnet ef migrations add <Name> (project) src/Baudorf.Web.Data (startup-project) src/Baudorf.Web (output-dir) Data/Migrations -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Baudorf.Web</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Cloudflare R2 und Ausgang der Formulare zum CRM -->
+    <ProjectReference Include="..\Baudorf.Shared\Baudorf.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -18,6 +18,8 @@ public static class CrmRollen
     public const string PolicyAdmin = "CrmAdmin";
     /// <summary>Arbeitsbereich Property Care (Berichte und Fotos aus Kundenhäusern).</summary>
     public const string PolicyCare = "CrmCare";
+    /// <summary>Arbeitsbereich baudorf.de (Inhalte der Website).</summary>
+    public const string PolicyWeb = "CrmWeb";
 }
 
 public static class BenutzerExtensions

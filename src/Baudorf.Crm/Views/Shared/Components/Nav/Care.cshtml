@@ -5,14 +5,7 @@
     var name = User.Anzeigename();
 }
 <aside class="sidebar" aria-label="@T("Hauptnavigation")">
-  <details class="dropdown ws-switch">
-    <summary class="ws"><img src="~/img/baudorf-emblem-gold.png" alt="" width="22" height="22" /><span class="ws-name">Property Care</span><svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
-    <div class="menu">
-      <div class="menu-label">@T("Arbeitsbereich")</div>
-      <a href="/">Baudorf CRM</a>
-      <a class="on" href="/care">Property Care</a>
-    </div>
-  </details>
+  <partial name="_Arbeitsbereich" model="@("care")" />
 
   <nav class="nav">
     <a class="@Cls("care-heute")" aria-current="@Aria("care-heute")" href="/care"><svg class="i"><use href="#i-calendar" /></svg><span>@T("Heute")</span>

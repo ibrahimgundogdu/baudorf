@@ -24,6 +24,8 @@
   <ItemGroup>
     <!-- Cloudflare R2 (R2Options, S3-Client) -->
     <ProjectReference Include="..\Baudorf.Shared\Baudorf.Shared.csproj" />
+    <!-- Datenmodell, Migrationen, Medienspeicher (auch vom CRM genutzt) -->
+    <ProjectReference Include="..\Baudorf.Web.Data\Baudorf.Web.Data.csproj" />
   </ItemGroup>
 
 </Project>

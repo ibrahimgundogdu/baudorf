@@ -1,0 +1,31 @@
+@using Baudorf.Crm.Services.Web
+@inject WebStatus Web
+@model WebNavZahlen
+@{
+    string Cls(string k) => Model.Aktiv == k ? "nav-item active" : "nav-item";
+    string Aria(string k) => Model.Aktiv == k ? "page" : "false";
+    var name = User.Anzeigename();
+}
+<aside class="sidebar" aria-label="@T("Hauptnavigation")">
+  <partial name="_Arbeitsbereich" model="@("web")" />
+
+  <nav class="nav">
+    <a class="@Cls("web-immobilien")" aria-current="@Aria("web-immobilien")" href="/web/immobilien"><svg class="i"><use href="#i-building" /></svg><span>@T("Immobilien")</span><span class="count">@Model.Immobilien</span></a>
+    <a class="nav-item" href="/eingang?quelle=web"><svg class="i"><use href="#i-inbox" /></svg><span>@T("Posteingang")</span>
+      @if (Model.Eingang > 0) { <span class="badge" title="@T("Neue Anfragen")">@Model.Eingang</span> }</a>
+    <div class="nav-label">@T("Öffnet eine neue Seite")</div>
+    <a class="nav-item" href="@Web.BaseUrl" target="_blank" rel="noopener"><svg class="i"><use href="#i-globe" /></svg><span>@T("Website ansehen")</span></a>
+    <a class="nav-item" href="@Web.BaseUrl/Admin" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg><span>@T("Altes Panel")</span></a>
+  </nav>
+
+  <partial name="_Sprache" />
+  <div class="me">
+    <a class="me-link" href="/konto" title="@T("Baudorf-ID-Konto (Sicherheit, 2FA)")">
+      <span class="av av-28 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span>
+      <span class="me-text"><span class="me-name">@name</span><span class="me-role">@User.RolleText()</span></span>
+    </a>
+    <form method="post" asp-antiforgery="true" action="/konto/abmelden">
+      <button class="icon-btn" type="submit" title="@T("Abmelden")" aria-label="@T("Abmelden")"><svg class="i"><use href="#i-logout" /></svg></button>
+    </form>
+  </div>
+</aside>

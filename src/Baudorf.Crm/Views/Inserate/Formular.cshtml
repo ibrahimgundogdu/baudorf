@@ -1,0 +1,130 @@
+@model InseratForm
+@{
+    var neu = Model.Id == 0;
+    ViewData["Title"] = neu ? T("Neue Immobilie") : Model.Titel;
+    ViewData["Nav"] = "web-immobilien";
+    var action = neu ? "/web/immobilien/neu" : $"/web/immobilien/{Model.Id}";
+}
+<link rel="stylesheet" href="~/lib/quill/quill.snow.css" asp-append-version="true" />
+<nav class="crumbs"><a href="/web/immobilien">@T("Immobilien")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>
+<header class="page-head">
+  <h1 class="title web-titel">@ViewData["Title"]</h1>
+  @if (Model.Seite is not null) { <div class="head-actions"><a class="btn btn-secondary" href="@Model.Seite" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg>@T("Auf der Website ansehen")</a></div> }
+</header>
+
+<div class="form">
+@if (!neu)
+{
+  <section class="card form-sec" id="fotos" data-fotos="@action/fotos">
+    <h2>@T("Fotos")</h2>
+    <div class="wfotos" data-galerie><partial name="_Fotos" model="new InseratFotosVm(Model.Id, Model.Medien)" /></div>
+    <p class="err" role="alert" data-foto-fehler></p>
+    <div class="banner-foto">
+      <label class="btn btn-secondary"><svg class="i"><use href="#i-upload" /></svg><span data-foto-text>@T("Fotos hochladen")</span><input type="file" accept="image/*" multiple hidden data-foto-datei /></label>
+      <button type="button" class="btn btn-ghost" data-mediathek><svg class="i"><use href="#i-image" /></svg>@T("Aus Mediathek wählen")</button>
+    </div>
+    <p class="hint">@T("Änderungen an Fotos gelten sofort. Reihenfolge mit den Pfeilen oder durch Ziehen ändern. Entfernte Fotos bleiben in der Mediathek.")</p>
+  </section>
+}
+<form method="post" asp-antiforgery="true" action="@action" class="web-form" data-inserat>
+  <input type="hidden" asp-for="Stand" />
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@(ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage ?? T("Bitte die markierten Felder prüfen."))</span></div>
+  }
+
+  <section class="card form-sec">
+    <h2>@T("Sichtbarkeit")</h2>
+    <label class="switch"><input type="checkbox" asp-for="IstVeroeffentlicht" /><span class="switch-ui"></span><span>@T("Auf der Website zeigen")</span></label>
+    <label class="switch"><input type="checkbox" asp-for="IstOffMarket" /><span class="switch-ui"></span><span>@T("Details nur für freigegebene Kunden")</span></label>
+    <p class="hint">@T("Eingeschaltet: Besucher sehen nur, dass es das Objekt gibt. Details sehen Kunden, die angemeldet und freigegeben sind.")</p>
+    <div class="alert" data-offmarket-hinweis hidden><svg class="i"><use href="#i-alert" /></svg><span>@T("Der Status ist Off-Market, aber alle Besucher sehen die Details. Wenn das nicht gewollt ist, den Schalter „Details nur für freigegebene Kunden“ einschalten.")</span></div>
+    <label class="switch"><input type="checkbox" asp-for="IstFeatured" /><span class="switch-ui"></span><span>@T("Auf der Startseite hervorheben")</span></label>
+  </section>
+
+  <section class="card form-sec">
+    <h2>@T("Objekt")</h2>
+    <div class="fgrid">
+      <label class="field span-2"><span>@T("Titel")</span><input class="input" asp-for="Titel" maxlength="200" /><span asp-validation-for="Titel" class="err"></span></label>
+      <label class="field"><span>@T("Objektart")</span>
+        <select class="input" asp-for="ArtKey"><option value="">–</option>
+          @foreach (var a in Model.Arten) { <option value="@a.Wert">@T(a.Label)</option> }
+        </select><span asp-validation-for="ArtKey" class="err"></span></label>
+      <label class="field"><span>@T("Status")</span>
+        <select class="input" asp-for="Status">
+          @foreach (var s in WebFmt.Status) { <option value="@s">@WebFmt.Name(s)</option> }
+        </select><span asp-validation-for="Status" class="err"></span></label>
+    </div>
+  </section>
+
+  <section class="card form-sec">
+    <h2>@T("Lage")</h2>
+    <div class="fgrid">
+      <label class="field"><span>@T("Region (öffentlich)")</span><input class="input" asp-for="Region" placeholder="@T("z. B. Velbert, NRW")" /><span asp-validation-for="Region" class="err"></span></label>
+      <label class="field"><span>@T("Land")</span><input class="input" asp-for="Land" /><span asp-validation-for="Land" class="err"></span></label>
+      <label class="field span-2"><span>@T("Genaue Adresse")</span><input class="input" asp-for="AdresseIntern" autocomplete="off" /><span asp-validation-for="AdresseIntern" class="err"></span></label>
+      <label class="switch span-2"><input type="checkbox" asp-for="AdresseOeffentlich" /><span class="switch-ui"></span><span>@T("Genaue Adresse auf der Website zeigen")</span></label>
+      <label class="field"><span>@T("Breitengrad (optional)")</span><input class="input" asp-for="Lat" inputmode="decimal" placeholder="51,3340" /><span asp-validation-for="Lat" class="err"></span></label>
+      <label class="field"><span>@T("Längengrad (optional)")</span><input class="input" asp-for="Lng" inputmode="decimal" placeholder="7,0430" /><span asp-validation-for="Lng" class="err"></span></label>
+    </div>
+  </section>
+
+  <section class="card form-sec">
+    <h2>@T("Kennzahlen")</h2>
+    <div class="fgrid">
+      <label class="field"><span>@T("Kaufpreis (€)")</span><input class="input" asp-for="Kaufpreis" inputmode="decimal" placeholder="@T("leer = auf Anfrage")" /><span asp-validation-for="Kaufpreis" class="err"></span></label>
+      <label class="field"><span>@T("Einheiten")</span><input class="input" asp-for="Einheiten" inputmode="numeric" /><span asp-validation-for="Einheiten" class="err"></span></label>
+      <label class="field"><span>@T("Wohnfläche (m²)")</span><input class="input" asp-for="Wohnflaeche" inputmode="decimal" /><span asp-validation-for="Wohnflaeche" class="err"></span></label>
+      <label class="field"><span>@T("Gewerbefläche (m²)")</span><input class="input" asp-for="Gewerbeflaeche" inputmode="decimal" /><span asp-validation-for="Gewerbeflaeche" class="err"></span></label>
+      <label class="field"><span>@T("Grundstück (m²)")</span><input class="input" asp-for="Grundstuecksflaeche" inputmode="decimal" /><span asp-validation-for="Grundstuecksflaeche" class="err"></span></label>
+      <label class="field"><span>@T("Baujahr")</span><input class="input" asp-for="Baujahr" inputmode="numeric" /><span asp-validation-for="Baujahr" class="err"></span></label>
+      <label class="field"><span>@T("Faktor")</span><input class="input" asp-for="Faktor" inputmode="decimal" placeholder="20,7" /><span asp-validation-for="Faktor" class="err"></span></label>
+      <label class="field"><span>@T("Rendite (%)")</span><input class="input" asp-for="RenditeProzent" inputmode="decimal" placeholder="4,8" /><span asp-validation-for="RenditeProzent" class="err"></span></label>
+      <label class="field"><span>@T("Zustand")</span><input class="input" asp-for="Zustand" /><span asp-validation-for="Zustand" class="err"></span></label>
+      <label class="field"><span>@T("Energieeffizienzklasse")</span><input class="input" asp-for="Energieklasse" /><span asp-validation-for="Energieklasse" class="err"></span></label>
+    </div>
+  </section>
+
+  <section class="card form-sec">
+    <h2 id="beschreibung">@T("Beschreibung")</h2>
+    <div data-editor aria-labelledby="beschreibung"></div>
+    <textarea class="input" asp-for="Beschreibung" rows="10" aria-labelledby="beschreibung"></textarea>
+    <label class="field"><span>@T("Video-Link (optional)")</span><input class="input" asp-for="VideoUrl" inputmode="url" placeholder="https://…" /><span asp-validation-for="VideoUrl" class="err"></span></label>
+  </section>
+
+  <section class="card form-sec">
+    <h2>@T("Google und Adresse der Seite")</h2>
+    <label class="field"><span>@T("Titel bei Google (leer = Titel)")</span><input class="input" asp-for="MetaTitle" maxlength="200" /><span asp-validation-for="MetaTitle" class="err"></span></label>
+    <label class="field"><span>@T("Kurztext bei Google")</span><textarea class="input" asp-for="MetaDescription" rows="2" maxlength="320"></textarea><span asp-validation-for="MetaDescription" class="err"></span></label>
+    <label class="field"><span>@T("Adresse der Seite (leer = aus dem Titel)")</span><input class="input" asp-for="Slug" autocapitalize="none" /><span asp-validation-for="Slug" class="err"></span></label>
+    @if (!neu) { <p class="hint">@T("Wenn Sie die Adresse der Seite ändern, funktionieren bereits verschickte Links nicht mehr.")</p> }
+  </section>
+
+  @if (neu) { <p class="hint">@T("Fotos können Sie nach dem Anlegen hinzufügen.")</p> }
+  <div class="form-actions">
+    @if (!neu) { <button class="btn btn-ghost banner-weg" type="submit" form="papierkorb" aria-label="@T("In den Papierkorb")"><svg class="i"><use href="#i-trash" /></svg><span class="hide-sm">@T("In den Papierkorb")</span></button> }
+    <a class="btn btn-ghost" href="/web/immobilien">@T("Abbrechen")</a>
+    <button class="btn btn-primary" type="submit">@T(neu ? "Anlegen" : "Speichern")</button>
+  </div>
+</form>
+</div>
+@if (!neu)
+{
+  <form id="papierkorb" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Diese Immobilie in den Papierkorb verschieben? Sie verschwindet sofort von der Website.")"></form>
+  <dialog class="blattdialog mediathek" data-mediathek-dialog aria-labelledby="d-mediathek">
+    <form method="dialog">
+      <header><h2 id="d-mediathek">@T("Mediathek")</h2><button class="icon-btn" type="submit" value="" aria-label="@T("Schließen")"><svg class="i"><use href="#i-x" /></svg></button></header>
+      <div class="dialog-inhalt">
+        <input class="input" type="search" placeholder="@T("Dateiname suchen …")" aria-label="@T("Mediathek durchsuchen")" data-mediathek-suche />
+        <div class="mediathek-raster" data-mediathek-raster></div>
+        <p class="hint" data-mediathek-leer hidden>@T("Nichts gefunden.")</p>
+        <button type="button" class="btn btn-ghost" data-mediathek-mehr hidden>@T("Mehr laden")</button>
+      </div>
+      <footer><button class="btn btn-primary btn-block" type="submit" value="ok" data-mediathek-ok disabled>@T("Hinzufügen")</button></footer>
+    </form>
+  </dialog>
+}
+@section Skripte {
+  <script src="~/lib/quill/quill.js" asp-append-version="true"></script>
+  <script src="~/js/web-immobilien.js" asp-append-version="true"></script>
+}

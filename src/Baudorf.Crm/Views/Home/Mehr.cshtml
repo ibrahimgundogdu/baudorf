@@ -1,4 +1,6 @@
 @inject Baudorf.Crm.Services.Care.CareStatus Care
+@inject Baudorf.Crm.Services.Web.WebStatus Web
+@using Baudorf.Crm.Services.Web
 @using Baudorf.Crm.Services.Care
 @{
     ViewData["Title"] = T("Mehr");
@@ -13,6 +15,7 @@
 <div class="card sprache-karte"><span>@T("Sprache")</span><partial name="_Sprache" /></div>
 <nav class="card list-nav">
   @if (Care.Aktiv && User.DarfCare()) { <a href="/care"><svg class="i"><use href="#i-key" /></svg>Property Care<svg class="i chev"><use href="#i-chevron-right" /></svg></a> }
+  @if (Web.Aktiv && User.DarfWeb()) { <a href="/web/immobilien"><svg class="i"><use href="#i-globe" /></svg>@T("Immobilien auf baudorf.de")<svg class="i chev"><use href="#i-chevron-right" /></svg></a> }
   <a href="/eingang"><svg class="i"><use href="#i-inbox" /></svg>@T("Posteingang")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg>@T("Aufgaben")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/matching"><svg class="i"><use href="#i-match" /></svg>@T("Matching")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>

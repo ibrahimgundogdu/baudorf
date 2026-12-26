@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="HtmlSanitizer" Version="11.0.103" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
     <!-- Zugriffstokens der Websites für /api/eingang -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
@@ -21,6 +22,8 @@
   <ItemGroup>
     <!-- Arbeitsbereich Property Care: Datenmodell, Dateispeicher (R2) und E-Mail -->
     <ProjectReference Include="..\Baudorf.PropertyCare.Data\Baudorf.PropertyCare.Data.csproj" />
+    <!-- Arbeitsbereich baudorf.de: Immobilien und Medien der Website -->
+    <ProjectReference Include="..\Baudorf.Web.Data\Baudorf.Web.Data.csproj" />
     <ProjectReference Include="..\Baudorf.Shared\Baudorf.Shared.csproj" />
   </ItemGroup>
 

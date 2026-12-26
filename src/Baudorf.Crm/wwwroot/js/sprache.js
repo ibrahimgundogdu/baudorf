@@ -63,6 +63,13 @@
     "Keine Treffer": "No matches",
     "Nichts gefunden für „{0}“.": "Nothing found for “{0}”.",
     "Die Phase konnte nicht geändert werden.": "The stage could not be changed.",
+    "Keine Verbindung. Bitte noch einmal versuchen.": "No connection. Please try again.",
+    "Das hat nicht geklappt. Bitte noch einmal versuchen.": "That did not work. Please try again.",
+    "Foto {0} von {1} …": "Photo {0} of {1} …",
+    "„{0}“ kann nicht gelesen werden. Bitte JPG oder PNG verwenden.": "“{0}” cannot be read. Please use JPG or PNG.",
+    "{0} hinzufügen": "Add {0}",
+    "Hinzufügen": "Add",
+    "Die Mediathek konnte nicht geladen werden. Bitte die Seite neu laden.": "The media library could not be loaded. Please reload the page.",
   };
   const englisch = document.documentElement.lang === "en";
   window.T = (de, ...werte) => ((englisch && en[de]) || de).replace(/\{(\d)\}/g, (_, i) => werte[i]);

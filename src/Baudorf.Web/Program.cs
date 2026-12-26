@@ -137,7 +137,8 @@ if (r2.Konfiguriert)
 else if (!builder.Environment.IsDevelopment())
     throw new InvalidOperationException("R2 ist nicht konfiguriert (R2__AccountId, R2__AccessKeyId, R2__SecretAccessKey, R2__Bucket, Site__MedienUrl).");
 else
-    builder.Services.AddScoped<IStorageService, LocalStorageService>();
+    builder.Services.AddScoped<IStorageService>(sp =>
+        new LocalStorageService(builder.Environment.WebRootPath, sp.GetRequiredService<ILogger<LocalStorageService>>()));
 builder.Services.AddScoped<ISiteSettings, SiteSettingsService>();
 builder.Services.AddScoped<IMediaLibrary, MediaLibrary>();
 

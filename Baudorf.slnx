@@ -5,6 +5,7 @@
     <Project Path="src/Baudorf.PropertyCare.Data/Baudorf.PropertyCare.Data.csproj" />
     <Project Path="src/Baudorf.PropertyCare/Baudorf.PropertyCare.csproj" />
     <Project Path="src/Baudorf.Shared/Baudorf.Shared.csproj" />
+    <Project Path="src/Baudorf.Web.Data/Baudorf.Web.Data.csproj" />
     <Project Path="src/Baudorf.Web/Baudorf.Web.csproj" />
   </Folder>
 </Solution>

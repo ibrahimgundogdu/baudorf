@@ -1,10 +1,13 @@
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.Care;
+using Baudorf.Crm.Services.Web;
 using Baudorf.PropertyCare.Data;
 using Baudorf.Shared.Eingang;
 using Baudorf.Shared.Email;
 using Baudorf.Shared.Storage;
+using Baudorf.Web.Data;
+using Baudorf.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -49,6 +52,24 @@ if (careAktiv)
     if (string.IsNullOrWhiteSpace(careOrdner)) careOrdner = Path.Combine(builder.Environment.ContentRootPath, "..", "Baudorf.PropertyCare", "storage");
     builder.Services.AddDateiSpeicher(config, careOrdner, r2Pflicht: !builder.Environment.IsDevelopment(), abschnitt: "CareR2");
     builder.Services.AddScoped<BerichtService>();
+}
+
+// --- Arbeitsbereich baudorf.de: Datenbank der Website (Migrationen wendet nur die Website an) und
+//     ihr öffentlicher Medien-Bucket. Ohne WEB_DB_CONNECTION bleibt er ausgeblendet.
+var webConnection = config.GetConnectionString("Web") ?? config["WEB_DB_CONNECTION"];
+var webStatus = new WebStatus(!string.IsNullOrWhiteSpace(webConnection), (config["Web:BaseUrl"] ?? "https://baudorf.de").TrimEnd('/'), config["Web:MedienUrl"]);
+builder.Services.AddSingleton(webStatus);
+if (webStatus.Aktiv)
+{
+    builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseNpgsql(webConnection));
+    var webR2 = config.GetSection("WebR2").Get<R2Options>() ?? new();
+    if (webR2.Konfiguriert && !string.IsNullOrWhiteSpace(webStatus.MedienUrl))
+        builder.Services.AddSingleton<IStorageService>(sp => new R2StorageService(webR2, webStatus.MedienUrl, sp.GetRequiredService<ILogger<R2StorageService>>()));
+    else if (builder.Environment.IsDevelopment())
+        builder.Services.AddSingleton<IStorageService>(sp => new LocalStorageService(
+            Path.Combine(builder.Environment.ContentRootPath, "..", "Baudorf.Web", "wwwroot"), sp.GetRequiredService<ILogger<LocalStorageService>>()));
+    else
+        throw new InvalidOperationException("Medienspeicher von baudorf.de fehlt (WebR2__AccountId, WebR2__AccessKeyId, WebR2__SecretAccessKey, WebR2__Bucket, Web__MedienUrl).");
 }
 
 // --- Anmeldung ausschließlich über Baudorf ID (auth.baudorf.de)
@@ -136,6 +157,7 @@ builder.Services.AddAuthorization(o =>
     // Admin zusätzlich nur mit zweitem Faktor (Baudorf ID erzwingt 2FA für Admins).
     o.AddPolicy(CrmRollen.PolicyAdmin, p => p.RequireRole(CrmRollen.Admin).RequireClaim("amr", "mfa"));
     o.AddPolicy(CrmRollen.PolicyCare, p => p.RequireAuthenticatedUser().RequireAssertion(c => careAktiv && c.User.DarfCare()));
+    o.AddPolicy(CrmRollen.PolicyWeb, p => p.RequireAuthenticatedUser().RequireAssertion(c => webStatus.Aktiv && c.User.DarfWeb()));
     o.FallbackPolicy = o.GetPolicy(CrmRollen.PolicyZugang);
 });
 
@@ -190,7 +212,7 @@ app.Use(async (ctx, next) =>
     if (!logout) h["X-Frame-Options"] = "DENY";
     h["Content-Security-Policy"] = string.Join("; ",
         "default-src 'self'",
-        "img-src 'self' data: blob:",
+        "img-src " + string.Join(' ', ["'self'", "data:", "blob:", .. webStatus.BildQuellen]),
         "style-src 'self'",
         "style-src-attr 'unsafe-inline'", // nur style="" (Balkenbreiten), keine <style>-Blöcke
         "script-src 'self'",

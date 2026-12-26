@@ -1,0 +1,18 @@
+@model InseratFotosVm
+@for (var i = 0; i < Model.Medien.Count; i++)
+{
+  var m = Model.Medien[i];
+  var nr = i + 1;
+  <figure class="wfoto" data-id="@m.Id" draggable="true">
+    @if (m.Typ == MediaType.Image) { <img src="@Web.Bild(m.ThumbnailUrl ?? m.Url)" alt="@TF("Foto {0}", nr)" loading="lazy" draggable="false" /> }
+    else { <span class="banner-leer wfoto-video"><svg class="i"><use href="#i-camera" /></svg>Video</span> }
+    @if (m.IstCover) { <span class="tag tag-gold tag-float">@T("Titelbild")</span> }
+    <figcaption>
+      <button type="button" class="icon-btn" data-schieben="-1" disabled="@(i == 0)" title="@T("Nach vorne")" aria-label="@TF("Foto {0} nach vorne", nr)"><svg class="i"><use href="#i-chevron-left" /></svg></button>
+      <button type="button" class="icon-btn" data-schieben="1" disabled="@(i == Model.Medien.Count - 1)" title="@T("Nach hinten")" aria-label="@TF("Foto {0} nach hinten", nr)"><svg class="i"><use href="#i-chevron-right" /></svg></button>
+      <span class="grow"></span>
+      @if (m.Typ == MediaType.Image && !m.IstCover) { <button type="button" class="icon-btn" data-aktion="titelbild" title="@T("Als Titelbild")" aria-label="@TF("Foto {0} als Titelbild", nr)"><svg class="i"><use href="#i-star" /></svg></button> }
+      <button type="button" class="icon-btn" data-aktion="entfernen" title="@T("Entfernen")" aria-label="@TF("Foto {0} entfernen", nr)"><svg class="i"><use href="#i-trash" /></svg></button>
+    </figcaption>
+  </figure>
+}

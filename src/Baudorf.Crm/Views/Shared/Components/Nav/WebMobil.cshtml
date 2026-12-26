@@ -1,0 +1,10 @@
+@using Baudorf.Crm.Services.Web
+@inject WebStatus Web
+@model WebNavZahlen
+<nav class="tabbar" aria-label="@T("Navigation")">
+  <a class="@(Model.Aktiv == "web-immobilien" ? "tab active" : "tab")" href="/web/immobilien"><svg class="i"><use href="#i-building" /></svg><span>@T("Immobilien")</span></a>
+  <a class="tab" href="/eingang?quelle=web"><svg class="i"><use href="#i-inbox" /></svg><span>@T("Posteingang")</span>
+    @if (Model.Eingang > 0) { <span class="tab-dot" aria-label="@TF("{0} neue Anfragen", Model.Eingang)"></span> }</a>
+  <a class="tab" href="@Web.BaseUrl" target="_blank" rel="noopener"><svg class="i"><use href="#i-globe" /></svg><span>Website</span></a>
+  <a class="tab" href="/mehr"><svg class="i"><use href="#i-more" /></svg><span>@T("Mehr")</span></a>
+</nav>

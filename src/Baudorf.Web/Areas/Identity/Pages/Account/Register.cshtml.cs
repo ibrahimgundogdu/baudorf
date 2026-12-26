@@ -37,7 +37,7 @@ public class RegisterModel(
         public string? Firma { get; set; }
 
         [Required(ErrorMessage = "Bitte geben Sie Ihre Telefonnummer ein.")]
-        [Phone(ErrorMessage = "Bitte geben Sie eine gültige Telefonnummer ein.")]
+        [Telefon(ErrorMessage = "Bitte geben Sie eine gültige Telefonnummer ein.")]
         [MaxLength(40)]
         [Display(Name = "Telefon")]
         public string Telefon { get; set; } = string.Empty;

@@ -1,11 +1,13 @@
+using Microsoft.Extensions.Logging;
+
 namespace Baudorf.Web.Services;
 
-/// <summary>wwwroot/uploads altına yazan yerel disk depolama implementasyonu.</summary>
-public class LocalStorageService(IWebHostEnvironment env, ILogger<LocalStorageService> logger) : IStorageService
+/// <summary>wwwroot/uploads altına yazan yerel disk depolama implementasyonu (yalnızca geliştirme).</summary>
+public class LocalStorageService(string webRoot, ILogger<LocalStorageService> logger) : IStorageService
 {
     private const string UploadsFolder = StorageRules.UploadsFolder;
 
-    private string Root => Path.Combine(env.WebRootPath, UploadsFolder);
+    private string Root => Path.Combine(webRoot, UploadsFolder);
 
     public async Task<string> SaveAsync(Stream content, string fileName, string contentType, CancellationToken ct = default)
     {
@@ -65,7 +67,7 @@ public class LocalStorageService(IWebHostEnvironment env, ILogger<LocalStorageSe
         {
             if (!StorageRules.IsMedia(path)) continue;
 
-            var relative = Path.GetRelativePath(env.WebRootPath, path).Replace(Path.DirectorySeparatorChar, '/');
+            var relative = Path.GetRelativePath(webRoot, path).Replace(Path.DirectorySeparatorChar, '/');
             var info = new FileInfo(path);
             result.Add(new StoredMedia($"/{relative}", info.LastWriteTimeUtc, info.Length));
         }
@@ -78,7 +80,7 @@ public class LocalStorageService(IWebHostEnvironment env, ILogger<LocalStorageSe
         if (string.IsNullOrWhiteSpace(url)) return null;
 
         var relative = url.Split('?')[0].TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-        var fullPath = Path.GetFullPath(Path.Combine(env.WebRootPath, relative));
+        var fullPath = Path.GetFullPath(Path.Combine(webRoot, relative));
 
         var rootFull = Path.GetFullPath(Root);
         return fullPath.StartsWith(rootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)

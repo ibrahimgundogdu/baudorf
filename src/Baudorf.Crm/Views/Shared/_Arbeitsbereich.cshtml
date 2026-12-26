@@ -1,0 +1,29 @@
+@* Umschalter der Arbeitsbereiche. Modell: "" (CRM), "care" oder "web". *@
+@model string
+@using Baudorf.Crm.Services.Care
+@using Baudorf.Crm.Services.Web
+@inject CareStatus Care
+@inject WebStatus Web
+@{
+    var bereiche = new List<(string Key, string Name, string Url)> { ("", "Baudorf CRM", "/") };
+    if (Care.Aktiv && User.DarfCare()) { bereiche.Add(("care", "Property Care", "/care")); }
+    if (Web.Aktiv && User.DarfWeb()) { bereiche.Add(("web", "baudorf.de", "/web/immobilien")); }
+    var hier = bereiche.FirstOrDefault(b => b.Key == Model, bereiche[0]);
+}
+@if (bereiche.Count > 1)
+{
+<details class="dropdown ws-switch">
+  <summary class="ws"><img src="~/img/baudorf-emblem-gold.png" alt="" width="22" height="22" /><span class="ws-name">@hier.Name</span><svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+  <div class="menu">
+    <div class="menu-label">@T("Arbeitsbereich")</div>
+    @foreach (var b in bereiche) { <a class="@(b.Key == hier.Key ? "on" : null)" href="@b.Url">@b.Name</a> }
+  </div>
+</details>
+}
+else
+{
+<div class="ws">
+  <img src="~/img/baudorf-emblem-gold.png" alt="" width="22" height="22" />
+  <div class="ws-name">Baudorf CRM</div>
+</div>
+}

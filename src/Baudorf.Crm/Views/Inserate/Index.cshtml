@@ -1,0 +1,63 @@
+@model InserateVm
+@{
+    ViewData["Title"] = T("Immobilien");
+    ViewData["Nav"] = "web-immobilien";
+    var papierkorb = Model.Filter == "papierkorb";
+    string Url(string f) => "/web/immobilien?filter=" + f + (Model.Q is null ? "" : "&q=" + Uri.EscapeDataString(Model.Q));
+    string Art(Property p) => Model.Arten.TryGetValue(p.ArtKey, out var l) ? T(l) : p.ArtKey;
+    var chips = new[] { ("alle", T("Alle"), Model.Alle), ("sichtbar", T("Auf der Website"), Model.Sichtbar), ("entwurf", T("Entwürfe"), Model.Entwuerfe), ("geschuetzt", T("Nur mit Freigabe"), Model.Geschuetzt), ("papierkorb", T("Papierkorb"), Model.Papierkorb) };
+}
+<header class="page-head">
+  <div><div class="title-row"><h1 class="title">@T("Immobilien")</h1><span class="muted">@Model.Alle</span></div>
+    <p class="row-sub">@T("Das sind die Seiten auf baudorf.de. Die internen Verkaufsakten stehen im Baudorf CRM unter Objekte.")</p></div>
+  <div class="head-actions"><a class="btn btn-primary" href="/web/immobilien/neu" aria-label="@T("Neue Immobilie")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neue Immobilie")</span></a></div>
+</header>
+
+<div class="viewbar">
+  <div class="chips chips-scroll">
+    @foreach (var (key, text, n) in chips) { <a class="chip @(Model.Filter == key ? "chip-on" : "")" href="@Url(key)">@text <span class="seg-n">@n</span></a> }
+  </div>
+  <form method="get" action="/web/immobilien" class="search-inline" role="search">
+    <input type="hidden" name="filter" value="@Model.Filter" />
+    <svg class="i"><use href="#i-search" /></svg>
+    <input type="search" name="q" value="@Model.Q" placeholder="@T("Titel, Region, Adresse …")" aria-label="@T("Immobilien durchsuchen")" />
+  </form>
+</div>
+
+@if (Model.Zeilen.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-building" /></svg><p>@T(papierkorb ? "Der Papierkorb ist leer." : "Keine Immobilien gefunden.")</p></div>
+}
+else
+{
+  <div class="care-liste web-liste">
+    @foreach (var p in Model.Zeilen)
+    {
+      var bild = WebFmt.Titelbild(p);
+      <div class="mrow">
+        <a class="banner-link" href="@(papierkorb ? null : $"/web/immobilien/{p.Id}")">
+          @if (bild is not null) { <img class="banner-mini" src="@Web.Bild(bild)" alt="" loading="lazy" /> } else { <span class="banner-mini banner-leer"><svg class="i"><use href="#i-image" /></svg></span> }
+          <span class="row-main">
+            <span class="row-title">@p.Titel</span>
+            <span class="row-sub">@Art(p)@(string.IsNullOrEmpty(p.Region) ? "" : " · " + p.Region)</span>
+            <span class="tags">
+              @if (p.IstVeroeffentlicht) { <span class="tag tag-green">@T("Auf der Website")</span> } else { <span class="tag tag-gray">@T("Entwurf")</span> }
+              <span class="tag tag-@WebFmt.Ton(p.Status)">@WebFmt.Name(p.Status)</span>
+              @if (p.IstOffMarket) { <span class="tag tag-gold"><svg class="i i-12"><use href="#i-lock" /></svg>@T("Nur mit Freigabe")</span> }
+              @if (p.IstFeatured) { <span class="tag tag-gold"><svg class="i i-12"><use href="#i-star" /></svg>@T("Startseite")</span> }
+            </span>
+          </span>
+        </a>
+        @if (papierkorb)
+        {
+          <div class="web-aktionen">
+            <form method="post" asp-antiforgery="true" action="/web/immobilien/@p.Id/wiederherstellen"><button class="btn btn-secondary btn-sm">@T("Wiederherstellen")</button></form>
+            <form method="post" asp-antiforgery="true" action="/web/immobilien/@p.Id/endgueltig" data-frage="@TF("„{0}“ endgültig löschen? Das kann nicht rückgängig gemacht werden.", p.Titel)"><button class="btn btn-ghost btn-sm danger">@T("Endgültig löschen")</button></form>
+          </div>
+        }
+        else { <span class="row-num hide-sm">@WebFmt.Preis(p.Kaufpreis)</span> }
+      </div>
+    }
+  </div>
+}
+@section Skripte { <script src="~/js/web-immobilien.js" asp-append-version="true"></script> }

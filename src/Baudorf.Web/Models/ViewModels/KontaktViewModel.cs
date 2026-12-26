@@ -22,7 +22,7 @@ public class KontaktViewModel
     [Display(Name = "E-Mail")]
     public string Email { get; set; } = string.Empty;
 
-    [Phone(ErrorMessage = "Bitte geben Sie eine gültige Telefonnummer an.")]
+    [Telefon(ErrorMessage = "Bitte geben Sie eine gültige Telefonnummer an.")]
     [StringLength(60)]
     [Display(Name = "Telefon")]
     public string? Telefon { get; set; }
