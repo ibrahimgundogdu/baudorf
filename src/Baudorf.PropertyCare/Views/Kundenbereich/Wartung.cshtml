@@ -81,7 +81,7 @@
         <ul class="panel done">
           @foreach (var w in Model.Erledigt)
           {
-            <li><span class="done__ic"><svg class="i"><use href="#i-check" /></svg></span><span><strong>@w.Titel</strong>@w.Text</span><time datetime="@w.Datum.ToString("o")">@Anzeige.TagMonat(w.Datum)</time></li>
+            <li><span class="done__ic"><svg class="i"><use href="#i-check" /></svg></span><span><strong>@w.Titel</strong>@w.Text@if (w.Dokument is { Veroeffentlicht: true }) { <a class="link" href="/dateien/dokument/@w.DokumentId">@T("Nachweis ansehen", "View record")</a> }</span><time datetime="@w.Datum.ToString("o")">@Anzeige.TagMonat(w.Datum)</time></li>
           }
         </ul>
       </section>
@@ -98,8 +98,8 @@
           {
             <li>
               <span class="plants__ic"><svg class="i"><use href="#i-@Icon(a.Art)" /></svg></span>
-              <span class="plants__t"><strong><i class="st st--@Punkt(a.Status)" aria-hidden="true"></i>@a.Name</strong><span>@a.Intervall@(a.Zuletzt is null ? "" : " · " + T("zuletzt", "last") + " " + a.Zuletzt)</span></span>
-              <span class="plants__n @(a.Status == AnlagenStatus.Faellig ? "is-warn" : "")">@(a.Status == AnlagenStatus.Faellig ? a.Naechste : (a.Naechste is null ? "" : char.IsLower(a.Naechste[0]) ? a.Naechste : T("nächste", "next") + " " + a.Naechste))</span>
+              <span class="plants__t"><strong><i class="st st--@Punkt(a.Status)" aria-hidden="true"></i>@a.Name</strong><span>@Anzeige.Intervall(a)@(Anzeige.Zuletzt(a) is not { } zuletzt ? "" : " · " + T("zuletzt", "last") + " " + zuletzt)</span></span>
+              <span class="plants__n @(a.Status == AnlagenStatus.Faellig ? "is-warn" : "")">@(a.NaechsteAm is null && a.Status == AnlagenStatus.Faellig ? a.Naechste : Anzeige.Naechste(a) is not { Length: > 0 } naechste ? "" : char.IsLower(naechste[0]) ? naechste : T("nächste", "next") + " " + naechste)</span>
             </li>
           }
         </ul>

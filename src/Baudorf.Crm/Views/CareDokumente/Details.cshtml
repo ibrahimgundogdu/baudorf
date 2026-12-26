@@ -1,0 +1,29 @@
+@model CareDokumentVm
+@{
+    var d = Model.Dokument;
+    var vomKunden = d.Kategorie == PC.DokumentKategorien.VonIhnen;
+    ViewData["Title"] = d.Titel;
+    ViewData["Nav"] = "care-dokumente";
+}
+<nav class="crumbs"><a href="/care/dokumente?objekt=@d.ObjektId">@T("Dokumente")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@d.Titel</span></nav>
+<header class="page-head"><div><h1 class="title">@d.Titel</h1><p class="row-sub">@d.Objekt.Bezeichnung, @d.Objekt.Ort · @CareFmt.Groesse(d.Groesse) · @CareFmt.Kurz(Ortszeit.Lokal(d.ErstelltAm))</p></div>
+  <div class="head-actions"><a class="btn btn-secondary" href="/care/dokumente/@d.Id/datei"><svg class="i"><use href="#i-archive" /></svg>@T("Herunterladen")</a></div></header>
+<form method="post" asp-antiforgery="true" action="/care/dokumente/@d.Id" class="form form-narrow">
+  <section class="card form-sec stack-sm">
+    <label class="field"><span>@T("Titel")</span><input class="input" name="titel" value="@d.Titel" maxlength="160" required /></label>
+    @if (vomKunden) { <p class="muted">@T("Dieses Dokument hat der Kunde hochgeladen.")</p> }
+    else if (Model.Angebot) { <p class="muted">@T(d.Veroeffentlicht ? "Dieses Angebot gehört zu einem Hinweis. Der Kunde sieht es." : "Dieses Angebot gehört zu einem Hinweis. Der Kunde sieht es, sobald der Bericht veröffentlicht ist.")</p> }
+    else
+    {
+      <label class="field"><span>@T("Kategorie")</span><select class="input" name="kategorie">
+        @foreach (var k in PC.DokumentKategorien.Alle.Where(k => k != PC.DokumentKategorien.VonIhnen)) { <option value="@k" selected="@(k == d.Kategorie)">@T(k)</option> }</select></label>
+      <label class="switch"><input type="checkbox" name="sichtbar" value="true" checked="@d.Veroeffentlicht" /><span class="switch-ui"></span><span>@T("Für den Kunden sichtbar")</span></label>
+    }
+  </section>
+  <div class="form-actions"><a class="btn btn-ghost" href="/care/dokumente?objekt=@d.ObjektId">@T("Abbrechen")</a><button class="btn btn-primary" type="submit">@T("Speichern")</button></div>
+</form>
+@if (!Model.Angebot)
+{
+  <form method="post" asp-antiforgery="true" action="/care/dokumente/@d.Id/loeschen" data-confirm="@T("Dieses Dokument endgültig löschen? Auch der Kunde kann es dann nicht mehr öffnen.")"><button class="btn btn-ghost danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Dokument löschen")</button></form>
+}
+@section Skripte { <partial name="_CareSkripte" /> }

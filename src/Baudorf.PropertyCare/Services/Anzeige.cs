@@ -42,6 +42,21 @@ public static class Anzeige
         _ => $"{bytes / 1024d / 1024d:0.0} MB"
     };
 
+    private static string MonatJahr(DateOnly d) => d.ToString("MMM", K).TrimEnd('.') + " " + d.Year;
+    public static string? Zuletzt(Data.Anlage a) => a.ZuletztAm is { } d ? MonatJahr(d) : a.Zuletzt;
+    public static string? Naechste(Data.Anlage a) => a.NaechsteAm is { } d ? MonatJahr(d) : a.Naechste;
+
+    public static string Intervall(Data.Anlage a) => a.IntervallMonate switch
+    {
+        null or <= 0 => a.Intervall,
+        1 => Sprache.T("monatlich", "monthly"),
+        3 => Sprache.T("vierteljährlich", "quarterly"),
+        6 => Sprache.T("halbjährlich", "every six months"),
+        12 => Sprache.T("jährlich", "yearly"),
+        { } m when m % 12 == 0 => Sprache.T($"alle {m / 12} Jahre", $"every {m / 12} years"),
+        { } m => Sprache.T($"alle {m} Monate", $"every {m} months"),
+    };
+
     public static string Mandat(Data.Mandat m) => m switch
     {
         Data.Mandat.Presence => "Presence",

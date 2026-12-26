@@ -998,3 +998,18 @@ summary.btn::-webkit-details-marker { display: none; }
 .card-head + .web-ereignis { border-top: 0; padding-top: 0; }
 .web-ereignis-titel { grid-column: 1 / -1; font-size: 12.5px; }
 @media (max-width: 760px) { .form-2, .web-zwei { grid-template-columns: minmax(0, 1fr); } }
+
+/* Property Care: Zugänge, Dokumente, Schlüssel, Wartung */
+.care-filter { display: flex; gap: 8px; max-width: 460px; margin-bottom: 14px; }
+.stack > .care-filter { margin-bottom: 0; }
+.care-filter .input { flex: 1; min-width: 0; }
+.card > .care-liste { border: 0; box-shadow: none; border-radius: 0; margin: 0 -14px; background: none; }
+.care-gruppe { padding: 10px 0; overflow-wrap: anywhere; }
+.care-gruppe + .care-gruppe, .care-anfrage + .care-anfrage { border-top: 1px solid var(--border); }
+.care-anfrage { padding: 14px 0; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
+.care-anfrage summary, .card > details > summary { cursor: pointer; }
+.care-anfrage details[open] summary { margin-bottom: 10px; }
+.care-knoepfe { display: flex; gap: 8px; margin-top: 8px; }
+.care-anfrage .row-sub, .care-gruppe .row-sub { white-space: normal; }
+.grid-2 + .form { margin-top: 14px; }
+@media (max-width: 860px) { .page-head:has(p.row-sub):has(.head-actions) { flex-wrap: wrap; } .page-head:has(p.row-sub):has(.head-actions) > div:first-child { flex: 1 1 100%; } }

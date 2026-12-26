@@ -8,7 +8,6 @@ using Baudorf.Shared.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using static Baudorf.Crm.Services.Sprache;
 
 namespace Baudorf.Crm.Controllers;
@@ -16,7 +15,7 @@ namespace Baudorf.Crm.Controllers;
 /// <summary>Arbeitsbereich Property Care: Tagesplan, Objekte, Besuche, Hinweise und geschützte Dateien.</summary>
 [Authorize(Policy = CrmRollen.PolicyCare)]
 [Route("care")]
-public class CareController(PcDbContext db, BerichtService berichte, IDateiSpeicher speicher, IOptions<CareOptions> care) : CrmController
+public class CareController(PcDbContext db, BerichtService berichte, IDateiSpeicher speicher) : CrmController
 {
     internal static Expression<Func<Bericht, CareBerichtZeile>> AlsZeile(PcDbContext db) => b => new CareBerichtZeile(
         b.Id, b.Nummer, b.ObjektId, b.Objekt.Bezeichnung, b.Objekt.Ort, b.Beginn, b.Veroeffentlicht,
@@ -55,13 +54,7 @@ public class CareController(PcDbContext db, BerichtService berichte, IDateiSpeic
     }
 
     [HttpGet("mehr")]
-    public IActionResult Mehr()
-    {
-        ViewData["ZugaengeUrl"] = ZugaengeUrl;
-        return View();
-    }
-
-    private string ZugaengeUrl => care.Value.BaseUrl.TrimEnd('/') + "/verwaltung/zugaenge";
+    public IActionResult Mehr() => View();
 
     // ------------------------------------------------------------------ Objekte
 
@@ -88,7 +81,9 @@ public class CareController(PcDbContext db, BerichtService berichte, IDateiSpeic
         var ab = Ortszeit.Utc(Zeit.Jetzt.Date);
         return View(new CareObjektVm
         {
-            Objekt = o, ZugaengeUrl = ZugaengeUrl,
+            Objekt = o,
+            Dokumente = await db.Dokumente.CountAsync(d => d.ObjektId == id), Schluessel = await db.SchluesselSaetze.CountAsync(s => s.ObjektId == id),
+            Wartungen = await db.Wartungen.CountAsync(w => w.ObjektId == id && w.Status != WartungsStatus.Erledigt),
             Besuche = await db.Besuche.AsNoTracking().Where(b => b.ObjektId == id && b.GeplantAm >= ab && !db.Berichte.Any(r => r.BesuchId == b.Id && r.Veroeffentlicht))
                 .OrderBy(b => b.GeplantAm).Take(30).ToListAsync(),
             Berichte = await db.Berichte.AsNoTracking().Where(b => b.ObjektId == id).OrderByDescending(b => b.Nummer).Take(20).Select(AlsZeile(db)).ToListAsync(),

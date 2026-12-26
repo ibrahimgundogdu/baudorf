@@ -1,6 +1,6 @@
 @model CareNavZahlen
 @{
-    string Cls(string k) => Model.Aktiv == k || (k == "care-mehr" && Model.Aktiv == "care-eingang") ? "tab active" : "tab";
+    string Cls(string k) => Model.Aktiv == k || (k == "care-mehr" && Model.Aktiv is "care-eingang" or "care-zugaenge" or "care-dokumente" or "care-schluessel" or "care-wartung") ? "tab active" : "tab";
 }
 <nav class="tabbar" aria-label="@T("Navigation")">
   <a class="@Cls("care-heute")" href="/care"><svg class="i"><use href="#i-calendar" /></svg><span>@T("Heute")</span></a>
@@ -9,5 +9,5 @@
   <a class="@Cls("care-hinweise")" href="/care/hinweise"><svg class="i"><use href="#i-message" /></svg><span>@T("Hinweise")</span>
     @if (Model.Antworten > 0) { <span class="tab-dot" aria-label="@TF("{0} Antworten von Kunden", Model.Antworten)"></span> }</a>
   <a class="@Cls("care-mehr")" href="/care/mehr"><svg class="i"><use href="#i-more" /></svg><span>@T("Mehr")</span>
-    @if (Model.Eingang > 0) { <span class="tab-dot" aria-label="@TF("{0} neue Anfragen", Model.Eingang)"></span> }</a>
+    @if (Model.Eingang + Model.Zugangsanfragen > 0) { <span class="tab-dot" aria-label="@TF("{0} neue Anfragen", Math.Max(Model.Eingang, Model.Zugangsanfragen))"></span> }</a>
 </nav>

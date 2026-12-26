@@ -51,6 +51,8 @@ public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(opti
         b.Entity<Hinweis>().HasIndex(x => new { x.ObjektId, x.Status });
         b.Entity<Besuch>().HasIndex(x => new { x.ObjektId, x.GeplantAm });
         b.Entity<WartungsTermin>().HasIndex(x => new { x.ObjektId, x.Datum });
+        b.Entity<WartungsTermin>().HasOne(x => x.Anlage).WithMany().HasForeignKey(x => x.AnlageId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<WartungsTermin>().HasOne(x => x.Dokument).WithMany().HasForeignKey(x => x.DokumentId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<SchluesselEintrag>().HasIndex(x => new { x.ObjektId, x.Zeitpunkt });
         b.Entity<Einladung>().HasIndex(x => x.TokenHash).IsUnique();
         b.Entity<Einladung>().HasIndex(x => new { x.ObjektId, x.Email });

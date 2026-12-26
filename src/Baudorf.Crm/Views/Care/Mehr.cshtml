@@ -11,9 +11,12 @@
 <div class="card sprache-karte"><span>@T("Sprache")</span><partial name="_Sprache" /></div>
 <nav class="card list-nav">
   <a href="/care/eingang"><svg class="i"><use href="#i-inbox" /></svg>@T("Posteingang")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+  <a href="/care/zugaenge"><svg class="i"><use href="#i-users" /></svg>@T("Kundenzugänge")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+  <a href="/care/dokumente"><svg class="i"><use href="#i-archive" /></svg>@T("Dokumente")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+  <a href="/care/schluessel"><svg class="i"><use href="#i-key" /></svg>@T("Schlüssel")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+  <a href="/care/wartung"><svg class="i"><use href="#i-clock" /></svg>@T("Wartung")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/care/banner"><svg class="i"><use href="#i-image" /></svg>@T("Banner der Website")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/"><svg class="i"><use href="#i-grid" /></svg>@T("Zu Baudorf CRM wechseln")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
-  <a href="@ViewData["ZugaengeUrl"]" target="_blank" rel="noopener"><svg class="i"><use href="#i-users" /></svg>@T("Kundenzugänge")<svg class="i chev"><use href="#i-external" /></svg></a>
   <a href="/konto"><svg class="i"><use href="#i-key" /></svg>@T("Baudorf-ID-Konto")<svg class="i chev"><use href="#i-external" /></svg></a>
 </nav>
 <form method="post" asp-antiforgery="true" action="/konto/abmelden">

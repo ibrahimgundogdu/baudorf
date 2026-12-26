@@ -1,0 +1,12 @@
+@model (string Pfad, List<CareObjektWahl> Objekte, int? Objekt, string? Kategorie)
+@if (Model.Objekte.Count > 1)
+{
+  <form method="get" action="@Model.Pfad" class="care-filter">
+    @if (Model.Kategorie is not null) { <input type="hidden" name="kat" value="@Model.Kategorie" /> }
+    <select class="input" name="objekt" aria-label="@T("Objekt")">
+      <option value="">@T("Alle Objekte")</option>
+      @foreach (var o in Model.Objekte) { <option value="@o.Id" selected="@(o.Id == Model.Objekt)">@o.Name@(o.Aktiv ? "" : " (" + T("Inaktiv") + ")")</option> }
+    </select>
+    <button class="btn btn-secondary" type="submit">@T("Anzeigen")</button>
+  </form>
+}

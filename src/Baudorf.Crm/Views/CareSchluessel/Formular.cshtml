@@ -1,0 +1,67 @@
+@model CareSchluesselForm
+@{
+    var neu = Model.Id == 0;
+    var s = Model.Satz;
+    ViewData["Title"] = neu ? T("Neuer Schlüssel") : s!.Bezeichnung;
+    ViewData["Nav"] = "care-schluessel";
+    var zurueck = "/care/schluessel" + (Model.ObjektId > 0 ? "?objekt=" + Model.ObjektId : "");
+}
+<nav class="crumbs"><a href="@zurueck">@T("Schlüssel")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
+<header class="page-head"><div><h1 class="title">@ViewData["Title"] @if (s is not null) { <partial name="_Status" model="s" /> }</h1>
+  @if (s is not null) { <p class="row-sub">@s.Objekt.Bezeichnung, @s.Objekt.Ort · @s.Ort</p> }</div></header>
+@if (s is not null)
+{
+  <div class="grid-2">
+    @if (s.Status == PC.SchluesselStatus.Verwahrt)
+    {
+      <section class="card">
+        <div class="card-head"><h2>@T("Schlüssel Ausgeben")</h2></div>
+        <form method="post" asp-antiforgery="true" action="/care/schluessel/@s.Id/bewegung" class="stack-sm"><input type="hidden" name="art" value="ausgeben" />
+          <label class="field"><span>@T("An wen?")</span><input class="input" name="person" maxlength="120" required placeholder="@T("z. B. Heizungsbetrieb, Name der Person")" /></label>
+          <label class="field"><span>@T("Anlass")</span><input class="input" name="anlass" maxlength="140" /></label>
+          <label class="field"><span>@T("Rückgabe bis (wir erinnern per E-Mail)")</span><input class="input" type="date" name="bis" /></label>
+          <partial name="_Zeitpunkt" />
+          <button class="btn btn-primary" type="submit">@T("Ausgeben")</button>
+        </form>
+      </section>
+    }
+    else
+    {
+      <section class="card">
+        <div class="card-head"><h2>@T("Schlüssel Zurücknehmen")</h2></div>
+        <form method="post" asp-antiforgery="true" action="/care/schluessel/@s.Id/bewegung" class="stack-sm"><input type="hidden" name="art" value="zurueck" />
+          <label class="field"><span>@T("Von wem?")</span><input class="input" name="person" maxlength="120" /></label>
+          <label class="field"><span>@T("Wo liegt er jetzt?")</span><input class="input" name="ort" maxlength="200" required placeholder="@T("z. B. Schlüsseltresor Büro")" /></label>
+          <partial name="_Zeitpunkt" />
+          <button class="btn btn-primary" type="submit">@T("Zurücknehmen")</button>
+        </form>
+      </section>
+    }
+    @if (s.Status != PC.SchluesselStatus.BeimEigentuemer)
+    {
+      <section class="card">
+        <div class="card-head"><h2>@T("An Den Kunden Übergeben")</h2></div>
+        <form method="post" asp-antiforgery="true" action="/care/schluessel/@s.Id/bewegung" class="stack-sm"><input type="hidden" name="art" value="kunde" />
+          <label class="field"><span>@T("An wen?")</span><input class="input" name="person" maxlength="120" required /></label>
+          <label class="field"><span>@T("Anlass")</span><input class="input" name="anlass" maxlength="140" /></label>
+          <partial name="_Zeitpunkt" />
+          <button class="btn btn-secondary" type="submit">@T("Übergeben")</button>
+        </form>
+      </section>
+    }
+  </div>
+}
+<form method="post" asp-antiforgery="true" action="@(neu ? "/care/schluessel/neu" : $"/care/schluessel/{Model.Id}")" class="form form-narrow">
+  <section class="card form-sec stack-sm">
+    @if (neu) { <label class="field"><span>@T("Objekt")</span><select class="input" name="ObjektId" required><partial name="_CareObjektOptionen" model="(Model.Objekte, (int?)Model.ObjektId)" /></select><span asp-validation-for="ObjektId" class="err"></span></label> }
+    <label class="field"><span>@T("Wofür ist der Schlüssel?")</span><input class="input" asp-for="Bezeichnung" placeholder="@T("z. B. Haustür")" /><span asp-validation-for="Bezeichnung" class="err"></span></label>
+    <label class="field"><span>@T("Anzahl")</span><input class="input" asp-for="Anzahl" placeholder="@T("z. B. 2 Schlüssel")" /><span asp-validation-for="Anzahl" class="err"></span></label>
+    <label class="field"><span>@T("Wo liegt er jetzt? (sieht der Kunde)")</span><input class="input" asp-for="Ort" placeholder="@T("z. B. Schlüsseltresor Büro")" /><span asp-validation-for="Ort" class="err"></span></label>
+  </section>
+  <div class="form-actions"><a class="btn btn-ghost" href="@zurueck">@T("Abbrechen")</a><button class="btn btn-primary" type="submit">@T("Speichern")</button></div>
+</form>
+@if (!neu)
+{
+  <form method="post" asp-antiforgery="true" action="/care/schluessel/@Model.Id/loeschen" data-confirm="@T("Diesen Schlüssel löschen? Das Zutrittsprotokoll bleibt erhalten.")"><button class="btn btn-ghost danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Schlüssel löschen")</button></form>
+}
+@section Skripte { <partial name="_CareSkripte" /> }

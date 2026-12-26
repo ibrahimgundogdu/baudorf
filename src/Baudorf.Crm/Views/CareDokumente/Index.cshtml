@@ -1,0 +1,51 @@
+@model CareDokumenteVm
+@{
+    ViewData["Title"] = T("Dokumente");
+    ViewData["Nav"] = "care-dokumente";
+    string Url(string? k) => "/care/dokumente?" + string.Join("&", new[] { Model.Objekt is int o ? "objekt=" + o : null, k is null ? null : "kat=" + Uri.EscapeDataString(k) }.Where(s => s is not null));
+}
+<header class="page-head"><div><h1 class="title">@T("Dokumente")</h1>
+  <p class="row-sub">@T("Verträge, Protokolle, Nachweise und Angebote zu den Objekten. Der Kunde sieht nur, was für ihn sichtbar ist.")</p></div></header>
+@if (Model.Objekte.Count == 0) { <partial name="_CareOhneObjekt" /> }
+else
+{
+  <div class="grid-2 grid-2-wide">
+    <div class="stack">
+      <partial name="_CareObjektFilter" model="@(("/care/dokumente", Model.Objekte, Model.Objekt, Model.Kategorie))" />
+      <div class="chips chips-scroll">
+        <a class="chip @(Model.Kategorie is null ? "chip-on" : "")" href="@Url(null)">@T("Alle")</a>
+        @foreach (var k in PC.DokumentKategorien.Alle) { <a class="chip @(Model.Kategorie == k ? "chip-on" : "")" href="@Url(k)">@T(k)</a> }
+      </div>
+      @if (Model.Zeilen.Count == 0) { <div class="card empty empty-lg"><svg class="i"><use href="#i-archive" /></svg><p>@T("Keine Dokumente.")</p></div> }
+      else
+      {
+        <div class="care-liste">
+          @foreach (var d in Model.Zeilen)
+          {
+            <a class="mrow" href="/care/dokumente/@d.Id">
+              <svg class="i"><use href="#@(d.ContentType.StartsWith("image/") ? "i-image" : "i-note")" /></svg>
+              <span class="row-main"><span class="row-title">@d.Titel</span><span class="row-sub">@T(d.Kategorie) · @d.Objekt.Bezeichnung, @d.Objekt.Ort · @CareFmt.Kurz(Ortszeit.Lokal(d.ErstelltAm))</span></span>
+              @if (!d.Veroeffentlicht) { <span class="tag tag-gray">@T("nur intern")</span> }
+            </a>
+          }
+        </div>
+      }
+    </div>
+    <aside class="stack">
+      <section class="card">
+        <div class="card-head"><h2>@T("Dokument Hochladen")</h2></div>
+        <form method="post" asp-antiforgery="true" action="/care/dokumente/hochladen" enctype="multipart/form-data" class="stack-sm">
+          <label class="field"><span>@T("Objekt")</span><select class="input" name="objektId" required><partial name="_CareObjektOptionen" model="(Model.Objekte, Model.Objekt)" /></select></label>
+          <label class="field"><span>@T("Datei (PDF, JPG oder PNG, bis 15 MB)")</span><input class="input" type="file" name="datei" accept="application/pdf,image/jpeg,image/png" required /></label>
+          <label class="field"><span>@T("Titel (leer = Dateiname)")</span><input class="input" name="titel" maxlength="160" /></label>
+          <label class="field"><span>@T("Kategorie")</span><select class="input" name="kategorie">
+            @foreach (var k in PC.DokumentKategorien.Alle.Where(k => k != PC.DokumentKategorien.VonIhnen)) { <option value="@k" selected="@(k == Model.Kategorie)">@T(k)</option> }</select></label>
+          <label class="switch"><input type="checkbox" name="sichtbar" value="true" checked /><span class="switch-ui"></span><span>@T("Für den Kunden sichtbar")</span></label>
+          <button class="btn btn-primary btn-block" type="submit"><svg class="i"><use href="#i-upload" /></svg>@T("Hochladen")</button>
+          <p class="muted small">@T("Der Kunde bekommt keine E-Mail. Er findet das Dokument im Kundenbereich.")</p>
+        </form>
+      </section>
+    </aside>
+  </div>
+}
+@section Skripte { <partial name="_CareSkripte" /> }

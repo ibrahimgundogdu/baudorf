@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Baudorf.Crm.Services;
 
 public sealed record NavZahlen(int Aufgaben, int Kontakte, int Objekte, int Deals, int Eingang, string Aktiv);
-public sealed record CareNavZahlen(int Heute, int Entwuerfe, int Antworten, int Eingang, string Aktiv);
+public sealed record CareNavZahlen(int Heute, int Entwuerfe, int Antworten, int Eingang, int Zugangsanfragen, string Aktiv);
 public sealed record WebNavZahlen(int Immobilien, int Eingang, int Wartend, string Aktiv);
 
 /// <summary>Seitenleiste mit Zählern. Nav "care-…" zeigt den Arbeitsbereich Property Care, "web-…" den von baudorf.de.</summary>
@@ -33,6 +33,7 @@ public class NavViewComponent(CrmDbContext db, CareStatus care, WebStatus web, E
                 await pc.Berichte.CountAsync(b => !b.Veroeffentlicht),
                 await pc.Hinweise.CountAsync(h => h.Veroeffentlicht && (h.Status == HinweisStatus.Freigegeben || h.Status == HinweisStatus.Rueckfrage)),
                 await db.Eingaenge.CountAsync(e => e.Quelle == EingangQuellen.Care && e.Status == EingangStatus.Neu),
+                await pc.Zugangsanfragen.CountAsync(a => a.Status == ZugangsanfrageStatus.Neu),
                 aktiv));
         }
 

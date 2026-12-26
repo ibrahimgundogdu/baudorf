@@ -1,0 +1,39 @@
+@model CareAnlageForm
+@{
+    var neu = Model.Id == 0;
+    ViewData["Title"] = neu ? T("Neue Anlage") : Model.Name;
+    ViewData["Nav"] = "care-wartung";
+    var zurueck = "/care/wartung" + (Model.ObjektId > 0 ? "?objekt=" + Model.ObjektId : "");
+    var arten = new Dictionary<string, string> { ["heizung"] = "Heizung", ["wasser"] = "Wasser", ["rauch"] = "Rauchmelder", ["kamin"] = "Kamin", ["garten"] = "Garten", ["haus"] = "Haus und Sonstiges" };
+    var monate = CareWartungController.Monate.Concat(Model.IntervallMonate is int x ? [x] : Array.Empty<int>()).Distinct().Order();
+}
+<nav class="crumbs"><a href="@zurueck">@T("Wartung")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
+<header class="page-head"><h1 class="title">@ViewData["Title"]</h1>
+  @if (!neu) { <a class="btn btn-secondary" href="/care/wartung/termin/neu?anlage=@Model.Id"><svg class="i"><use href="#i-calendar" /></svg>@T("Termin planen")</a> }</header>
+<form method="post" asp-antiforgery="true" action="@(neu ? "/care/wartung/anlage/neu" : $"/care/wartung/anlage/{Model.Id}")" class="form form-narrow">
+  <section class="card form-sec stack-sm">
+    @if (neu) { <label class="field"><span>@T("Objekt")</span><select class="input" name="ObjektId" required><partial name="_CareObjektOptionen" model="(Model.Objekte, (int?)Model.ObjektId)" /></select><span asp-validation-for="ObjektId" class="err"></span></label> }
+    <div class="row-2">
+      <label class="field"><span>@T("Name")</span><input class="input" asp-for="Name" placeholder="@T("z. B. Gasheizung")" /><span asp-validation-for="Name" class="err"></span></label>
+      <label class="field"><span>@T("Art")</span><select class="input" name="Art">@foreach (var (k, t) in arten) { <option value="@k" selected="@(k == Model.Art)">@T(t)</option> }</select></label>
+    </div>
+    <label class="field"><span>@T("Wie oft?")</span><select class="input" name="IntervallMonate"><option value="">@T("Kein festes Intervall")</option>
+      @foreach (var m in monate) { <option value="@m" selected="@(m == Model.IntervallMonate)">@CareIntervall.Text(m, "")</option> }</select></label>
+    <label class="field"><span>@T("Wenn kein festes Intervall: in Worten")</span><input class="input" asp-for="Intervall" placeholder="@T("z. B. Frühjahr und Herbst")" /></label>
+    <div class="row-2">
+      <label class="field"><span>@T("Zuletzt gewartet am")</span><input class="input" type="date" name="ZuletztAm" value="@Model.ZuletztAm?.ToString("yyyy-MM-dd")" /><span asp-validation-for="ZuletztAm" class="err"></span></label>
+      <label class="field"><span>@T("Nächste Wartung am")</span><input class="input" type="date" name="NaechsteAm" value="@Model.NaechsteAm?.ToString("yyyy-MM-dd")" /><span asp-validation-for="NaechsteAm" class="err"></span></label>
+    </div>
+    <p class="muted small">@T("Bleibt „Nächste Wartung“ leer, wird sie aus der letzten Wartung und dem Intervall berechnet. 30 Tage vorher bekommen Sie eine E-Mail.")</p>
+    <label class="field"><span>@T("Status")</span><select class="input" name="Status">
+      <option value="0" selected="@(Model.Status == PC.AnlagenStatus.Planmaessig)">@T("Planmäßig")</option>
+      <option value="1" selected="@(Model.Status == PC.AnlagenStatus.Faellig)">@T("Entscheidung des Kunden nötig")</option>
+      <option value="2" selected="@(Model.Status == PC.AnlagenStatus.InPlanung)">@T("In Planung")</option></select></label>
+  </section>
+  <div class="form-actions"><a class="btn btn-ghost" href="@zurueck">@T("Abbrechen")</a><button class="btn btn-primary" type="submit">@T("Speichern")</button></div>
+</form>
+@if (!neu)
+{
+  <form method="post" asp-antiforgery="true" action="/care/wartung/anlage/@Model.Id/loeschen" data-confirm="@T("Diese Anlage löschen? Ihre Termine bleiben erhalten.")"><button class="btn btn-ghost danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Anlage löschen")</button></form>
+}
+@section Skripte { <partial name="_CareSkripte" /> }

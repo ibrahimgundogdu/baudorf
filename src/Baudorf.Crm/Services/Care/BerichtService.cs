@@ -263,7 +263,7 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
     // ------------------------------------------------------------------ Dateien
 
     /// <summary>Typ am Inhalt erkennen, nicht an Endung oder Angabe des Browsers.</summary>
-    private static async Task<(string Typ, string Endung)?> TypAsync(IFormFile f)
+    internal static async Task<(string Typ, string Endung)?> TypAsync(IFormFile f)
     {
         var k = new byte[12];
         await using var s = f.OpenReadStream();

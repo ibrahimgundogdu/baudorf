@@ -1,0 +1,4 @@
+@model (List<CareObjektWahl> Objekte, int? Objekt)
+@{ var liste = Model.Objekte.Where(o => o.Aktiv || o.Id == Model.Objekt).ToList(); }
+@if (liste.Count != 1) { <option value="">@T("Bitte wählen")</option> }
+@foreach (var o in liste) { <option value="@o.Id" selected="@(o.Id == Model.Objekt)">@o.Name</option> }

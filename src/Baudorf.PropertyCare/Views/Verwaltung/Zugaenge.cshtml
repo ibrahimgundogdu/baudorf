@@ -1,4 +1,5 @@
 @model ZugaengeVm
+@inject Microsoft.Extensions.Options.IOptions<Baudorf.Shared.Eingang.EingangOptions> crm
 @{
     ViewData["Title"] = T("Zugänge", "Access");
     var jetzt = DateTime.UtcNow;
@@ -17,6 +18,10 @@
     <p>@T("Wer den Kundenbereich sieht, entscheidet allein diese Liste. Einladungen sind sieben Tage gültig und funktionieren nur für die eingeladene Adresse.", "This list alone decides who sees the client area. Invitations are valid for seven days and only work for the invited address.")</p>
   </div>
 </div>
+@if (crm.Value.Seite("/care/zugaenge") is { } neu)
+{
+  <p class="small">@T("Dieser Bereich ist jetzt auch im CRM:", "This section is now also in the CRM:") <a class="link" href="@neu">@neu</a></p>
+}
 @if (TempData["Fehler"] is string fehler)
 {
   <p class="alert" role="alert">@fehler</p>

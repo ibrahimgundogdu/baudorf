@@ -36,6 +36,12 @@ builder.Services.AddDateiSpeicher(config, lokalerSpeicher, r2Pflicht: !builder.E
 // Formulare zusätzlich ins CRM (crm.baudorf.de/eingang), im Hintergrund mit Wiederholung
 builder.Services.AddEingangSender<PcDbContext>(config);
 builder.Services.AddScoped<Kundenzugang>();
+builder.Services.AddSingleton(sp =>
+{
+    var s = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value;
+    return new EinladungsKontakt(s.BaseUrl, s.Telefon);
+});
+builder.Services.AddScoped<Einladungsdienst>();
 builder.Services.AddScoped<Zugaenge>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<HeroBanner>();

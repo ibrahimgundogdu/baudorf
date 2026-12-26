@@ -1,0 +1,58 @@
+@model CareTerminForm
+@{
+    var neu = Model.Id == 0;
+    var w = Model.Termin;
+    var erledigt = w?.Status == PC.WartungsStatus.Erledigt;
+    ViewData["Title"] = neu ? T("Neuer Termin") : w!.Titel;
+    ViewData["Nav"] = "care-wartung";
+    var zurueck = "/care/wartung" + (Model.ObjektId > 0 ? "?objekt=" + Model.ObjektId : "");
+    (PC.WartungsStatus, string)[] status = [(PC.WartungsStatus.Geplant, "Geplant"), (PC.WartungsStatus.Bestaetigt, "Bestätigt"), (PC.WartungsStatus.InPlanung, "In Planung (Kunde sieht nur Monat und Jahr)")];
+}
+<nav class="crumbs"><a href="@zurueck">@T("Wartung")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
+<header class="page-head"><div><h1 class="title">@ViewData["Title"] @if (erledigt) { <span class="tag tag-green">@T("Erledigt")</span> }</h1>
+  @if (w is not null) { <p class="row-sub">@w.Objekt.Bezeichnung, @w.Objekt.Ort</p> }</div>
+  @if (w?.Dokument is not null) { <a class="btn btn-secondary" href="/care/dokumente/@w.DokumentId"><svg class="i"><use href="#i-note" /></svg>@T("Nachweis ansehen")</a> }</header>
+<div class="@(neu || erledigt ? "" : "grid-2 grid-2-wide")">
+  <form method="post" asp-antiforgery="true" action="@(neu ? "/care/wartung/termin/neu" : $"/care/wartung/termin/{Model.Id}")" class="form form-narrow">
+    <section class="card form-sec stack-sm">
+      @if (neu) { <label class="field"><span>@T("Objekt")</span><select class="input" name="ObjektId" required><partial name="_CareObjektOptionen" model="(Model.Objekte, (int?)Model.ObjektId)" /></select><span asp-validation-for="ObjektId" class="err"></span></label> }
+      @if (Model.Anlagen.Count > 0)
+      {
+        <label class="field"><span>@T("Anlage (optional)")</span><select class="input" name="AnlageId"><option value="">@T("Ohne Anlage")</option>
+          @foreach (var g in Model.Anlagen.GroupBy(a => a.ObjektId))
+          {
+            <optgroup label="@(Model.Objekte.FirstOrDefault(o => o.Id == g.Key)?.Name)">@foreach (var a in g) { <option value="@a.Id" selected="@(a.Id == Model.AnlageId)">@a.Name</option> }</optgroup>
+          }</select><span asp-validation-for="AnlageId" class="err"></span></label>
+      }
+      <label class="field"><span>@T("Titel")</span><input class="input" asp-for="Titel" placeholder="@T("z. B. Heizungswartung")" /><span asp-validation-for="Titel" class="err"></span></label>
+      <div class="row-2">
+        <label class="field"><span>@T("Datum")</span><input class="input" type="date" name="Datum" value="@Model.Datum" required /><span asp-validation-for="Datum" class="err"></span></label>
+        <label class="field"><span>@T("Uhrzeit")</span><input class="input" type="time" name="Uhrzeit" value="@Model.Uhrzeit" /></label>
+      </div>
+      @if (!erledigt)
+      {
+        <label class="field"><span>@T("Status")</span><select class="input" name="Status">@foreach (var (k, t) in status) { <option value="@((int)k)" selected="@(k == Model.Status)">@T(t)</option> }</select></label>
+      }
+      <label class="field"><span>@T("Hinweis für den Kunden")</span><input class="input" asp-for="Text" placeholder="@T("z. B. Wir öffnen dem Fachbetrieb und sind dabei")" /><span asp-validation-for="Text" class="err"></span></label>
+      <label class="field"><span>@T("Notiz (intern, sieht der Kunde nicht)")</span><textarea class="input" asp-for="Notiz" rows="3" placeholder="@T("z. B. Fachbetrieb, Telefon, Kosten")"></textarea><span asp-validation-for="Notiz" class="err"></span></label>
+    </section>
+    <div class="form-actions"><a class="btn btn-ghost" href="@zurueck">@T("Abbrechen")</a><button class="btn btn-primary" type="submit">@T("Speichern")</button></div>
+  </form>
+  @if (!neu && !erledigt)
+  {
+    <section class="card">
+      <div class="card-head"><h2>@T("Als Erledigt Eintragen")</h2></div>
+      <form method="post" asp-antiforgery="true" action="/care/wartung/termin/@Model.Id/erledigt" enctype="multipart/form-data" class="stack-sm">
+        <label class="field"><span>@T("Erledigt am")</span><input class="input" type="date" name="am" required value="@Zeit.Jetzt.ToString("yyyy-MM-dd")" max="@Zeit.Jetzt.ToString("yyyy-MM-dd")" /></label>
+        <label class="field"><span>@T("Nachweis (optional, sieht der Kunde)")</span><input class="input" type="file" name="datei" accept="application/pdf,image/jpeg,image/png" /></label>
+        <button class="btn btn-primary btn-block" type="submit"><svg class="i"><use href="#i-check" /></svg>@T("Als erledigt eintragen")</button>
+        <p class="muted small">@T("Hat die Anlage ein Intervall, wird der nächste Termin automatisch berechnet.")</p>
+      </form>
+    </section>
+  }
+</div>
+@if (!neu)
+{
+  <form method="post" asp-antiforgery="true" action="/care/wartung/termin/@Model.Id/loeschen" data-confirm="@T("Diesen Termin löschen? Der Kunde sieht ihn dann nicht mehr.")"><button class="btn btn-ghost danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Termin löschen")</button></form>
+}
+@section Skripte { <partial name="_CareSkripte" /> }

@@ -1,0 +1,55 @@
+@model CareSchluesselVm
+@{
+    ViewData["Title"] = T("Schlüssel");
+    ViewData["Nav"] = "care-schluessel";
+    var heute = DateOnly.FromDateTime(Zeit.Jetzt);
+}
+<header class="page-head"><div><h1 class="title">@T("Schlüssel")</h1>
+  <p class="row-sub">@T("Wo jeder Schlüssel ist und wer wann Zutritt hatte. Der Kunde sieht beides im Kundenbereich.")</p></div>
+  @if (Model.Objekte.Count > 0) { <a class="btn btn-primary" href="/care/schluessel/neu@(Model.Objekt is int n ? "?objekt=" + n : "")"><svg class="i"><use href="#i-plus" /></svg>@T("Neuer Schlüssel")</a> }</header>
+@if (Model.Objekte.Count == 0) { <partial name="_CareOhneObjekt" /> }
+else
+{
+  <partial name="_CareObjektFilter" model="@(("/care/schluessel", Model.Objekte, Model.Objekt, (string?)null))" />
+  <div class="grid-2 grid-2-wide">
+    <div class="stack">
+      @if (Model.Saetze.Count == 0) { <div class="card empty empty-lg"><svg class="i"><use href="#i-key" /></svg><p>@T("Noch kein Schlüssel eingetragen.")</p></div> }
+      else
+      {
+        <div class="care-liste">
+          @foreach (var s in Model.Saetze)
+          {
+            <a class="mrow" href="/care/schluessel/@s.Id"><svg class="i"><use href="#i-key" /></svg>
+              <span class="row-main"><span class="row-title">@s.Bezeichnung · @s.Anzahl</span><span class="row-sub">@s.Objekt.Bezeichnung, @s.Objekt.Ort · @s.Ort</span></span>
+              <partial name="_Status" model="s" /></a>
+          }
+        </div>
+      }
+      <section class="card">
+        <div class="card-head"><h2>@T("Zutrittsprotokoll")</h2></div>
+        @if (Model.Protokoll.Count == 0) { <p class="muted">@T("Noch kein Eintrag.")</p> }
+        @foreach (var e in Model.Protokoll)
+        {
+          var am = Ortszeit.Lokal(e.Zeitpunkt);
+          <div class="mini"><span class="row-main"><span class="row-title">@(e.Anlass ?? e.Text)</span>
+            <span class="row-sub">@string.Join(" · ", new[] { CareFmt.Kurz(am) + ", " + CareFmt.Uhr(am), e.Person, e.SchluesselName, Model.Objekt is null ? e.Objekt.Bezeichnung + ", " + e.Objekt.Ort : null }.Where(x => x is not null))</span></span>
+            <form method="post" asp-antiforgery="true" action="/care/schluessel/protokoll/@e.Id/loeschen" data-confirm="@T("Diesen Eintrag löschen? Nur für falsche Einträge gedacht.")"><button class="icon-btn" type="submit" aria-label="@T("Eintrag löschen")"><svg class="i"><use href="#i-trash" /></svg></button></form></div>
+        }
+      </section>
+    </div>
+    <aside class="stack">
+      <section class="card">
+        <div class="card-head"><h2>@T("Zutritt Eintragen")</h2></div>
+        <p class="muted small">@T("Für Zutritte ohne Schlüsselübergabe, zum Beispiel ein begleiteter Handwerkertermin.")</p>
+        <form method="post" asp-antiforgery="true" action="/care/schluessel/zutritt" class="stack-sm">
+          <label class="field"><span>@T("Objekt")</span><select class="input" name="objektId" required><partial name="_CareObjektOptionen" model="(Model.Objekte, Model.Objekt)" /></select></label>
+          <label class="field"><span>@T("Wer war da?")</span><input class="input" name="person" maxlength="120" required /></label>
+          <label class="field"><span>@T("Anlass")</span><input class="input" name="anlass" maxlength="160" required placeholder="@T("z. B. Heizung geprüft")" /></label>
+          <partial name="_Zeitpunkt" />
+          <button class="btn btn-primary btn-block" type="submit">@T("Eintragen")</button>
+        </form>
+      </section>
+    </aside>
+  </div>
+}
+@section Skripte { <partial name="_CareSkripte" /> }

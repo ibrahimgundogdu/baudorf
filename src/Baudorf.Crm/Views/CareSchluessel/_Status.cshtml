@@ -1,0 +1,5 @@
+@model PC.SchluesselSatz
+@if (Model.Status == PC.SchluesselStatus.Verwahrt) { <span class="tag tag-green">@T("Bei uns")</span> }
+else if (Model.Status == PC.SchluesselStatus.BeimEigentuemer) { <span class="tag tag-gray">@T("Beim Kunden")</span> }
+else if (Model.RueckgabeBis < DateOnly.FromDateTime(Zeit.Jetzt)) { <span class="tag tag-red">@T("Rückgabe überfällig")</span> }
+else { <span class="tag tag-amber">@T("Ausgegeben")</span> }

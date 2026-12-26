@@ -11,6 +11,8 @@ public sealed class CareOptions
     public string BaseUrl { get; set; } = "https://baudorf-propertycare.de";
     public string Telefon { get; set; } = "0177 · 838 78 98";
     public string? StoragePath { get; set; }
+    /// <summary>Eigene Adresse für Links in Erinnerungen.</summary>
+    public string CrmUrl { get; set; } = "https://crm.baudorf.de";
 }
 
 /// <summary>Ob der Arbeitsbereich eingerichtet ist (CARE_DB_CONNECTION). Ohne ihn läuft das CRM normal weiter.</summary>
@@ -62,4 +64,18 @@ public static partial class CareFmt
         else if (Tausender().IsMatch(s)) s = s.Replace(".", "");
         return decimal.TryParse(s, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var d) ? d : null;
     }
+}
+
+public static class CareIntervall
+{
+    public static string Text(int? monate, string frei) => monate switch
+    {
+        null or <= 0 => frei,
+        1 => Sprache.T("monatlich"),
+        3 => Sprache.T("vierteljährlich"),
+        6 => Sprache.T("halbjährlich"),
+        12 => Sprache.T("jährlich"),
+        { } m when m % 12 == 0 => Sprache.TF("alle {0} Jahre", m / 12),
+        { } m => Sprache.TF("alle {0} Monate", m),
+    };
 }

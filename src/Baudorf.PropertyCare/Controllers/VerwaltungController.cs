@@ -105,7 +105,7 @@ public class VerwaltungController(PcDbContext db, Zugaenge zugaenge, ILogger<Ver
         await db.SaveChangesAsync(ct);
         if (mail)
         {
-            try { await zugaenge.AblehnungSendenAsync(a, ct); }
+            try { await zugaenge.AblehnungSendenAsync(a); }
             catch (Exception ex)
             {
                 logger.LogError(ex, "Ablehnung zu Zugangsanfrage {Id} nicht versendet.", a.Id);

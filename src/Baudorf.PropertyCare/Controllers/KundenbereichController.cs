@@ -268,9 +268,6 @@ public class KundenbereichController(
         return RedirectToAction(nameof(Hinweise), new { id, tab = "erledigt" });
     }
 
-    public static readonly string[] DokumentKategorien =
-        ["Verträge und Vollmachten", "Protokolle", "Wartungsnachweise", "Angebote", "Schlüsselprotokolle", "Von Ihnen"];
-
     [HttpGet("dokumente")]
     public async Task<IActionResult> Dokumente(int? objekt, string? kat, string? q)
     {
@@ -281,8 +278,8 @@ public class KundenbereichController(
         var basis = Dokumentliste.AsNoTracking().Include(d => d.Objekt).Where(d => ids.Contains(d.ObjektId));
         var zaehler = await basis.GroupBy(d => d.Kategorie).Select(g => new { g.Key, N = g.Count() }).ToListAsync();
         vm.Gesamt = zaehler.Sum(z => z.N);
-        vm.Kategorien = DokumentKategorien.Select(k => (k, zaehler.FirstOrDefault(z => z.Key == k)?.N ?? 0))
-            .Concat(zaehler.Where(z => !DokumentKategorien.Contains(z.Key)).Select(z => (z.Key, z.N)))
+        vm.Kategorien = DokumentKategorien.Alle.Select(k => (k, zaehler.FirstOrDefault(z => z.Key == k)?.N ?? 0))
+            .Concat(zaehler.Where(z => !DokumentKategorien.Alle.Contains(z.Key)).Select(z => (z.Key, z.N)))
             .Where(k => k.Item2 > 0 || k.Item1 == kat).ToList();
         if (!string.IsNullOrWhiteSpace(kat)) { vm.Kategorie = kat; basis = basis.Where(d => d.Kategorie == kat); }
         if (!string.IsNullOrWhiteSpace(q))
@@ -383,7 +380,7 @@ public class KundenbereichController(
                 _ => Sprache.T("Geplant", "Scheduled"),
             }, w.Status switch { WartungsStatus.Bestaetigt => "ok", WartungsStatus.InPlanung => "plan", _ => "muted" }, null, null));
         vm.Anstehend = vm.Anstehend.OrderBy(a => a.Datum).ToList();
-        vm.Erledigt = await db.Wartungen.AsNoTracking().Where(w => w.ObjektId == o.Id && w.Status == WartungsStatus.Erledigt)
+        vm.Erledigt = await db.Wartungen.AsNoTracking().Include(w => w.Dokument).Where(w => w.ObjektId == o.Id && w.Status == WartungsStatus.Erledigt)
             .OrderByDescending(w => w.Datum).Take(5).ToListAsync();
         vm.Anlagen = await db.Anlagen.AsNoTracking().Where(a => a.ObjektId == o.Id).OrderBy(a => a.Reihenfolge).ToListAsync();
         return View(vm);

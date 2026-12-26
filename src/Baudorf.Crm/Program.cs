@@ -54,6 +54,11 @@ if (careAktiv)
     if (string.IsNullOrWhiteSpace(careOrdner)) careOrdner = Path.Combine(builder.Environment.ContentRootPath, "..", "Baudorf.PropertyCare", "storage");
     builder.Services.AddDateiSpeicher(config, careOrdner, r2Pflicht: !builder.Environment.IsDevelopment(), abschnitt: "CareR2");
     builder.Services.AddScoped<BerichtService>();
+    builder.Services.AddScoped<CareDokumente>();
+    var careAngaben = config.GetSection(CareOptions.SectionName).Get<CareOptions>() ?? new();
+    builder.Services.AddSingleton(new EinladungsKontakt(careAngaben.BaseUrl, careAngaben.Telefon));
+    builder.Services.AddScoped<Einladungsdienst>();
+    builder.Services.AddHostedService<CareErinnerung>();
 }
 
 // --- Arbeitsbereich baudorf.de: Datenbank der Website (Migrationen wendet nur die Website an) und

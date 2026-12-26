@@ -1,0 +1,73 @@
+@model CareWartungVm
+@{
+    ViewData["Title"] = T("Wartung");
+    ViewData["Nav"] = "care-wartung";
+    var heute = DateOnly.FromDateTime(Zeit.Jetzt);
+    var plus = Model.Objekt is int n ? "?objekt=" + n : "";
+    string Wo(PC.Objekt o) => o.Bezeichnung + ", " + o.Ort;
+    string Tag(DateOnly d) => CareFmt.Kurz(d.ToDateTime(default));
+    string Monat(DateTime d) => d.ToString("MMMM yyyy", Sprache.Kultur);
+}
+<header class="page-head"><div><h1 class="title">@T("Wartung")</h1>
+  <p class="row-sub">@T("Heizung, Rauchmelder, Garten: Property Care erinnert Sie per E-Mail, bevor etwas fällig ist.")</p></div>
+  @if (Model.Objekte.Any(o => o.Aktiv))
+  {
+    <div class="head-actions"><a class="btn btn-secondary" href="/care/wartung/anlage/neu@(plus)"><svg class="i"><use href="#i-plus" /></svg>@T("Neue Anlage")</a>
+    <a class="btn btn-primary" href="/care/wartung/termin/neu@(plus)"><svg class="i"><use href="#i-plus" /></svg>@T("Neuer Termin")</a></div>
+  }</header>
+@if (Model.Objekte.Count == 0) { <partial name="_CareOhneObjekt" /> }
+else
+{
+  <partial name="_CareObjektFilter" model="@(("/care/wartung", Model.Objekte, Model.Objekt, (string?)null))" />
+  <div class="grid-2">
+    <div class="stack">
+      <section class="card">
+        <div class="card-head"><h2>@T("Anstehende Termine")</h2></div>
+        @if (Model.Anstehend.Count == 0) { <p class="muted">@T("Kein Termin geplant.")</p> }
+        <div class="care-liste">
+          @foreach (var w in Model.Anstehend)
+          {
+            var am = Ortszeit.Lokal(w.Datum);
+            var planung = w.Status == PC.WartungsStatus.InPlanung;
+            <a class="mrow" href="/care/wartung/termin/@w.Id"><span class="row-main"><span class="row-title">@w.Titel</span>
+              <span class="row-sub">@(planung ? Monat(am) : CareFmt.Kurz(am) + ", " + CareFmt.UhrText(am)) · @Wo(w.Objekt)</span></span>
+              @if (DateOnly.FromDateTime(am) < heute) { <span class="tag tag-red">@T("überfällig")</span> }
+              else if (planung) { <span class="tag tag-gray">@T("In Planung")</span> }
+              else if (w.Status == PC.WartungsStatus.Bestaetigt) { <span class="tag tag-green">@T("Bestätigt")</span> }
+              else { <span class="tag tag-blue">@T("Geplant")</span> }</a>
+          }
+        </div>
+      </section>
+      @if (Model.Erledigt.Count > 0)
+      {
+        <section class="card">
+          <div class="card-head"><h2>@T("Erledigt")</h2></div>
+          <div class="care-liste">
+            @foreach (var w in Model.Erledigt)
+            {
+              <a class="mrow" href="/care/wartung/termin/@w.Id"><span class="row-main"><span class="row-title">@w.Titel</span><span class="row-sub">@CareFmt.Kurz(Ortszeit.Lokal(w.Datum)) · @Wo(w.Objekt)</span></span>
+                @if (w.Dokument is not null) { <span class="tag tag-green">@T("mit Nachweis")</span> }</a>
+            }
+          </div>
+        </section>
+      }
+    </div>
+    <section class="card">
+      <div class="card-head"><h2>@T("Anlagen")</h2></div>
+      @if (Model.Anlagen.Count == 0) { <p class="muted">@T("Noch keine Anlage. Eine Anlage ist zum Beispiel die Heizung, die jedes Jahr gewartet wird.")</p> }
+      <div class="care-liste">
+        @foreach (var a in Model.Anlagen)
+        {
+          <a class="mrow" href="/care/wartung/anlage/@a.Id"><span class="row-main"><span class="row-title">@a.Name</span>
+            <span class="row-sub">@string.Join(" · ", new[] { CareIntervall.Text(a.IntervallMonate, a.Intervall), Wo(a.Objekt) }.Where(x => x != ""))</span></span>
+            @if (a.Status == PC.AnlagenStatus.InPlanung) { <span class="tag tag-blue">@T("Termin steht")</span> }
+            else if (a.NaechsteAm < heute) { <span class="tag tag-red">@TF("fällig seit {0}", Tag(a.NaechsteAm.Value))</span> }
+            else if (a.Status == PC.AnlagenStatus.Faellig) { <span class="tag tag-amber">@T("Entscheidung nötig")</span> }
+            else if (a.NaechsteAm is { } d) { <span class="tag @(d <= heute.AddDays(30) ? "tag-amber" : "tag-gray")">@TF("fällig {0}", Tag(d))</span> }
+          </a>
+        }
+      </div>
+    </section>
+  </div>
+}
+@section Skripte { <partial name="_CareSkripte" /> }

@@ -18,6 +18,11 @@
       @if (Model.Entwuerfe > 0) { <span class="count" title="@T("Entwürfe")">@Model.Entwuerfe</span> }</a>
     <a class="@Cls("care-hinweise")" aria-current="@Aria("care-hinweise")" href="/care/hinweise"><svg class="i"><use href="#i-message" /></svg><span>@T("Hinweise")</span>
       @if (Model.Antworten > 0) { <span class="badge" title="@T("Antworten von Kunden")">@Model.Antworten</span> }</a>
+    <a class="@Cls("care-wartung")" aria-current="@Aria("care-wartung")" href="/care/wartung"><svg class="i"><use href="#i-clock" /></svg><span>@T("Wartung")</span></a>
+    <a class="@Cls("care-schluessel")" aria-current="@Aria("care-schluessel")" href="/care/schluessel"><svg class="i"><use href="#i-key" /></svg><span>@T("Schlüssel")</span></a>
+    <a class="@Cls("care-dokumente")" aria-current="@Aria("care-dokumente")" href="/care/dokumente"><svg class="i"><use href="#i-archive" /></svg><span>@T("Dokumente")</span></a>
+    <a class="@Cls("care-zugaenge")" aria-current="@Aria("care-zugaenge")" href="/care/zugaenge"><svg class="i"><use href="#i-users" /></svg><span>@T("Kundenzugänge")</span>
+      @if (Model.Zugangsanfragen > 0) { <span class="badge" title="@T("Offene Zugangsanfragen")">@Model.Zugangsanfragen</span> }</a>
     <div class="nav-label">Website</div>
     <a class="@Cls("care-banner")" aria-current="@Aria("care-banner")" href="/care/banner"><svg class="i"><use href="#i-image" /></svg><span>@T("Banner")</span></a>
   </nav>

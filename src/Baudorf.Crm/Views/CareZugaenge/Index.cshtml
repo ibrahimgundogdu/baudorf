@@ -1,0 +1,137 @@
+@model CareZugaengeVm
+@{
+    ViewData["Title"] = T("Kundenzugänge");
+    ViewData["Nav"] = "care-zugaenge";
+    var jetzt = DateTime.UtcNow;
+    var aktive = Model.Objekte.Where(o => o.Aktiv).Select(o => new CareObjektWahl(o.Id, Baudorf.Crm.Services.Care.BerichtService.Name(o), true)).ToList();
+    string Wann(DateTime utc) { var l = Ortszeit.Lokal(utc); return CareFmt.Kurz(l) + ", " + CareFmt.Uhr(l); }
+    string Rolle(PC.ZugangsRolle r) => T(r == PC.ZugangsRolle.Eigentuemer ? "Auftraggebend" : "Berechtigt");
+    string Beziehung(PC.Beziehung b) => T(b switch
+    {
+        PC.Beziehung.Eigentuemer => "Eigentümer/in", PC.Beziehung.Erbe => "Erbe/Erbin oder Erbengemeinschaft", PC.Beziehung.Bevollmaechtigt => "Bevollmächtigte Person",
+        PC.Beziehung.Angehoeriger => "Angehörige/r", PC.Beziehung.Verwaltung => "Hausverwaltung oder Nachlassvertretung", _ => "Sonstiges",
+    });
+    string Aktion(string a) => T(a switch
+    {
+        "einladung" => "Einladung verschickt", "angenommen" => "Einladung angenommen", "anfrage" => "Zugangsanfrage eingegangen", "freigegeben" => "Anfrage freigegeben",
+        "abgelehnt" => "Anfrage abgelehnt", "entfernt" => "Zugang entfernt", "zurueckgezogen" => "Einladung zurückgezogen", _ => a,
+    });
+}
+<header class="page-head"><div><h1 class="title">@T("Kundenzugänge")</h1>
+  <p class="row-sub">@T("Nur wer hier steht, sieht im Kundenbereich von Property Care die Berichte und Dokumente eines Objekts.")</p></div></header>
+
+@if (aktive.Count == 0) { <partial name="_CareOhneObjekt" /> }
+<div class="grid-2 grid-2-wide">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>@T("Offene Zugangsanfragen")</h2><span class="tag @(Model.Offen.Count > 0 ? "tag-amber" : "tag-gray")">@Model.Offen.Count</span></div>
+      @if (Model.Offen.Count == 0) { <p class="muted">@T("Keine offenen Anfragen.")</p> }
+      @foreach (var a in Model.Offen)
+      {
+        <article class="care-anfrage">
+          <div><div class="row-title">@a.Name</div>
+            <div class="row-sub"><a class="link" href="mailto:@a.Email">@a.Email</a> · <a class="link" href="tel:@a.Telefon">@a.Telefon</a></div>
+            <div class="row-sub">@a.ObjektAngabe · @Beziehung(a.Beziehung) · @Wann(a.ErstelltAm)</div></div>
+          @if (a.Nachricht is not null) { <div class="wunsch"><b>@T("Nachricht")</b><p class="pre">@a.Nachricht</p></div> }
+          <p class="hinweis-fuss">@T("Vor der Freigabe bitte zurückrufen und die Vollmacht klären.")</p>
+          @if (aktive.Count > 0)
+          {
+            <form method="post" asp-antiforgery="true" action="/care/zugaenge/anfrage/@a.Id/freigeben" class="stack-sm">
+              <div class="row-2">
+                <label class="field"><span>@T("Objekt")</span><select class="input" name="objektId" required><partial name="_CareObjektOptionen" model="(aktive, (int?)null)" /></select></label>
+                <label class="field"><span>@T("Rolle")</span><select class="input" name="rolle"><option value="1">@T("Berechtigt")</option><option value="0">@T("Auftraggebend")</option></select></label>
+              </div>
+              <label class="field"><span>@T("Notiz (intern)")</span><input class="input" name="notiz" maxlength="1000" placeholder="@T("z. B. Rückruf am Montag, Vollmacht liegt vor")" /></label>
+              <button class="btn btn-primary" type="submit"><svg class="i"><use href="#i-check" /></svg>@T("Freigeben und einladen")</button>
+            </form>
+          }
+          <details><summary class="link">@T("Ablehnen")</summary>
+            <form method="post" asp-antiforgery="true" action="/care/zugaenge/anfrage/@a.Id/ablehnen" class="stack-sm">
+              <label class="field"><span>@T("Grund (intern)")</span><input class="input" name="notiz" maxlength="1000" /></label>
+              <label class="switch"><input type="checkbox" name="mail" value="true" checked /><span class="switch-ui"></span><span>@T("Höfliche Absage per E-Mail senden")</span></label>
+              <button class="btn btn-secondary danger" type="submit">@T("Anfrage ablehnen")</button>
+            </form></details>
+        </article>
+      }
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>@T("Zugänge Je Objekt")</h2></div>
+      @if (Model.Objekte.Count == 0) { <p class="muted">@T("Noch kein Objekt angelegt.")</p> }
+      @foreach (var o in Model.Objekte)
+      {
+        <div class="care-gruppe">
+          <div class="row-title"><a href="/care/objekte/@o.Id">@o.Bezeichnung, @o.Ort</a> @if (!o.Aktiv) { <span class="tag tag-gray">@T("Inaktiv")</span> }</div>
+          @if (o.Zugaenge.Count == 0) { <p class="muted small">@T("Noch niemand freigegeben.")</p> }
+          @foreach (var z in o.Zugaenge.OrderBy(z => z.Rolle).ThenBy(z => z.Email))
+          {
+            <div class="mini"><span class="av av-28 av-@Fmt.Farbe(z.Name)">@Fmt.Initialen(z.Name ?? z.Email)</span>
+              <span class="row-main"><span class="row-title">@(z.Name ?? z.Email)</span><span class="row-sub">@(z.Name is null ? "" : z.Email + " · ")@Rolle(z.Rolle)</span></span>
+              @if (z.Sub is null) { <span class="tag tag-gray">@T("noch nicht angemeldet")</span> }
+              <form method="post" asp-antiforgery="true" action="/care/zugaenge/@z.Id/entfernen" data-confirm="@TF("Zugang für {0} wirklich entfernen?", z.Email)"><button class="icon-btn" type="submit" aria-label="@TF("Zugang für {0} entfernen", z.Email)"><svg class="i"><use href="#i-trash" /></svg></button></form></div>
+          }
+        </div>
+      }
+    </section>
+  </div>
+
+  <aside class="stack">
+    @if (aktive.Count > 0)
+    {
+      <section class="card">
+        <div class="card-head"><h2>@T("Person Einladen")</h2></div>
+        <form method="post" asp-antiforgery="true" action="/care/zugaenge/einladen" class="stack-sm">
+          <label class="field"><span>@T("Objekt")</span><select class="input" name="objektId" required><partial name="_CareObjektOptionen" model="(aktive, Model.Objekt)" /></select></label>
+          <label class="field"><span>@T("E-Mail")</span><input class="input" type="email" name="email" maxlength="200" required /></label>
+          <label class="field"><span>@T("Name")</span><input class="input" name="name" maxlength="120" /></label>
+          <div class="row-2">
+            <label class="field"><span>@T("Rolle")</span><select class="input" name="rolle"><option value="1">@T("Berechtigt")</option><option value="0">@T("Auftraggebend")</option></select></label>
+            <label class="field"><span>@T("Sprache der E-Mail")</span><select class="input" name="sprache"><option value="de">@T("Deutsch")</option><option value="en">@T("Englisch")</option></select></label>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit"><svg class="i"><use href="#i-send" /></svg>@T("Einladung senden")</button>
+          <p class="muted small">@T("Die Person bekommt sofort eine E-Mail. Der Link gilt sieben Tage und nur für diese Adresse.")</p>
+        </form>
+      </section>
+    }
+    @if (Model.Einladungen.Count > 0)
+    {
+      <section class="card">
+        <div class="card-head"><h2>@T("Offene Einladungen")</h2></div>
+        @foreach (var e in Model.Einladungen)
+        {
+          <div class="care-gruppe"><div class="row-title">@(e.Name ?? e.Email)</div>
+            <div class="row-sub">@(e.Name is null ? "" : e.Email + " · ")@Model.Namen.GetValueOrDefault(e.ObjektId)</div>
+            <div class="tags">@if (e.GueltigBis > jetzt) { <span class="tag tag-blue">@TF("gültig bis {0}", CareFmt.Kurz(Ortszeit.Lokal(e.GueltigBis)))</span> } else { <span class="tag tag-amber">@T("abgelaufen")</span> }</div>
+            <div class="care-knoepfe">
+              <form method="post" asp-antiforgery="true" action="/care/zugaenge/einladung/@e.Id/erneut"><button class="btn btn-secondary btn-sm" type="submit">@T("Erneut senden")</button></form>
+              <form method="post" asp-antiforgery="true" action="/care/zugaenge/einladung/@e.Id/zurueckziehen" data-confirm="@TF("Einladung an {0} zurückziehen?", e.Email)"><button class="btn btn-ghost btn-sm" type="submit">@T("Zurückziehen")</button></form>
+            </div></div>
+        }
+      </section>
+    }
+    @if (Model.Bearbeitet.Count > 0)
+    {
+      <section class="card">
+        <div class="card-head"><h2>@T("Zuletzt Bearbeitet")</h2></div>
+        @foreach (var a in Model.Bearbeitet)
+        {
+          <div class="care-gruppe"><div class="row-title">@a.Name @if (a.Status == PC.ZugangsanfrageStatus.Freigegeben) { <span class="tag tag-green">@T("Freigegeben")</span> } else { <span class="tag tag-gray">@T("Abgelehnt")</span> }</div>
+            <div class="row-sub">@a.Email@(a.Notiz is null ? "" : " · " + a.Notiz)</div></div>
+        }
+      </section>
+    }
+    @if (Model.Protokoll.Count > 0)
+    {
+      <section class="card">
+        <details><summary class="row-title">@T("Protokoll")</summary>
+          @foreach (var p in Model.Protokoll)
+          {
+            <div class="care-gruppe"><div class="row-title">@Aktion(p.Aktion)</div>
+              <div class="row-sub">@p.Email@(p.ObjektId is int oid ? " · " + Model.Namen.GetValueOrDefault(oid) : "")</div><div class="row-sub">@Wann(p.Zeitpunkt) · @p.Von</div></div>
+          }
+        </details>
+      </section>
+    }
+  </aside>
+</div>
+@section Skripte { <partial name="_CareSkripte" /> }

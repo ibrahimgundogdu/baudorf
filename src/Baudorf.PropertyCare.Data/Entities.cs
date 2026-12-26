@@ -183,6 +183,18 @@ public class Hinweis
     public Guid? ClientId { get; set; }
 }
 
+public static class DokumentKategorien
+{
+    public const string Angebote = "Angebote";
+    public const string Wartungsnachweise = "Wartungsnachweise";
+    /// <summary>Vom Kunden hochgeladen.</summary>
+    public const string VonIhnen = "Von Ihnen";
+
+    /// <summary>Reihenfolge im Kundenbereich. Der Wert steht in der Datenbank, deshalb nicht umbenennen.</summary>
+    public static readonly string[] Alle =
+        ["Verträge und Vollmachten", "Protokolle", Wartungsnachweise, Angebote, "Schlüsselprotokolle", VonIhnen];
+}
+
 public class Dokument
 {
     public int Id { get; set; }
@@ -238,6 +250,10 @@ public class SchluesselSatz
     public SchluesselStatus Status { get; set; }
     /// <summary>Ort bzw. bei Ausgabe: an wen und bis wann.</summary>
     [MaxLength(200)] public string Ort { get; set; } = "";
+    /// <summary>Nur bei Ausgabe: vereinbarter Tag der Rückgabe.</summary>
+    public DateOnly? RueckgabeBis { get; set; }
+    /// <summary>Für diesen Rückgabetag ging die Erinnerung schon hinaus. Ein neuer Tag löst wieder eine aus.</summary>
+    public DateOnly? ErinnertFuer { get; set; }
     public int Reihenfolge { get; set; }
 }
 
@@ -256,9 +272,15 @@ public class Anlage
     [MaxLength(120)] public string Name { get; set; } = "";
     /// <summary>Icon-Schlüssel: heizung, wasser, rauch, haus, kamin, garten.</summary>
     [MaxLength(30)] public string Art { get; set; } = "haus";
+    /// <summary>Freier Text ("Frühjahr und Herbst"), wenn kein festes Intervall in Monaten gilt.</summary>
     [MaxLength(80)] public string Intervall { get; set; } = "";
+    public int? IntervallMonate { get; set; }
+    /// <summary>Freier Text, gilt nur ohne das Datum darunter.</summary>
     [MaxLength(60)] public string? Zuletzt { get; set; }
     [MaxLength(60)] public string? Naechste { get; set; }
+    public DateOnly? ZuletztAm { get; set; }
+    public DateOnly? NaechsteAm { get; set; }
+    public DateOnly? ErinnertFuer { get; set; }
     public AnlagenStatus Status { get; set; }
     public int Reihenfolge { get; set; }
 }
@@ -275,6 +297,15 @@ public class WartungsTermin
     public DateTime Datum { get; set; }
     [MaxLength(200)] public string Text { get; set; } = "";
     public WartungsStatus Status { get; set; }
+    /// <summary>Anlage, zu der der Termin gehört. Beim Erledigen rückt deren nächster Termin weiter.</summary>
+    public int? AnlageId { get; set; }
+    public Anlage? Anlage { get; set; }
+    /// <summary>Wartungsnachweis oder Rechnung in den Dokumenten.</summary>
+    public int? DokumentId { get; set; }
+    public Dokument? Dokument { get; set; }
+    /// <summary>Intern (Fachbetrieb, Telefon, Kosten). Sieht der Kunde nie.</summary>
+    [MaxLength(1000)] public string? Notiz { get; set; }
+    public DateOnly? ErinnertFuer { get; set; }
 }
 
 // ---------------------------------------------------------------------------

@@ -45,6 +45,11 @@
     </section>
   </div>
   <aside class="stack">
+    <nav class="card list-nav">
+      <a href="/care/dokumente?objekt=@o.Id"><svg class="i"><use href="#i-archive" /></svg>@T("Dokumente") <span class="muted">@Model.Dokumente</span><svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+      <a href="/care/schluessel?objekt=@o.Id"><svg class="i"><use href="#i-key" /></svg>@T("Schlüssel") <span class="muted">@Model.Schluessel</span><svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+      <a href="/care/wartung?objekt=@o.Id"><svg class="i"><use href="#i-clock" /></svg>@T("Wartung") <span class="muted">@Model.Wartungen</span><svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+    </nav>
     @if (o.Aktiv)
     {
       <section class="card">
@@ -66,7 +71,7 @@
       <label class="btn btn-secondary btn-block datei-btn"><svg class="i"><use href="#i-image" /></svg><span>@T(o.TitelbildPfad is null ? "Foto wählen" : "Foto ändern")</span><input type="file" accept="image/*" data-titelbild="/care/objekte/@o.Id/titelbild" /></label>
     </section>
     <section class="card">
-      <div class="card-head"><h2>@T("Kundenzugang")</h2><a class="link" href="@Model.ZugaengeUrl" target="_blank" rel="noopener">@T("Verwalten")<svg class="i i-12"><use href="#i-external" /></svg></a></div>
+      <div class="card-head"><h2>@T("Kundenzugang")</h2><a class="link" href="/care/zugaenge?objekt=@o.Id">@T("Verwalten")<svg class="i i-12"><use href="#i-chevron-right" /></svg></a></div>
       @if (o.Zugaenge.Count == 0) { <p class="muted">@T("Noch niemand. Ohne Zugang kann kein Kunde die Berichte sehen.")</p> }
       @foreach (var z in o.Zugaenge) { <div class="mini"><span class="av av-28 av-@Fmt.Farbe(z.Name)">@Fmt.Initialen(z.Name ?? z.Email)</span><span class="row-main"><span class="row-title">@(z.Name ?? z.Email)</span><span class="row-sub">@z.Email</span></span></div> }
     </section>

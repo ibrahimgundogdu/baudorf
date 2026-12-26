@@ -82,7 +82,9 @@ public sealed class CareObjektVm
     public Objekt Objekt { get; init; } = null!;
     public List<Besuch> Besuche { get; init; } = [];
     public List<CareBerichtZeile> Berichte { get; init; } = [];
-    public string ZugaengeUrl { get; init; } = "";
+    public int Dokumente { get; init; }
+    public int Schluessel { get; init; }
+    public int Wartungen { get; init; }
 }
 
 public sealed class CareObjektForm

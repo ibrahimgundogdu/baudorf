@@ -97,14 +97,23 @@ namespace Baudorf.PropertyCare.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<DateOnly?>("ErinnertFuer")
+                        .HasColumnType("date");
+
                     b.Property<string>("Intervall")
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<int?>("IntervallMonate")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Naechste")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
+
+                    b.Property<DateOnly?>("NaechsteAm")
+                        .HasColumnType("date");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -123,6 +132,9 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.Property<string>("Zuletzt")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
+
+                    b.Property<DateOnly?>("ZuletztAm")
+                        .HasColumnType("date");
 
                     b.HasKey("Id");
 
@@ -786,6 +798,9 @@ namespace Baudorf.PropertyCare.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<DateOnly?>("ErinnertFuer")
+                        .HasColumnType("date");
+
                     b.Property<int>("ObjektId")
                         .HasColumnType("integer");
 
@@ -796,6 +811,9 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     b.Property<int>("Reihenfolge")
                         .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("RueckgabeBis")
+                        .HasColumnType("date");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -815,8 +833,21 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AnlageId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("Datum")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DokumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("ErinnertFuer")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notiz")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<int>("ObjektId")
                         .HasColumnType("integer");
@@ -835,6 +866,10 @@ namespace Baudorf.PropertyCare.Data.Migrations
                         .HasColumnType("character varying(160)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AnlageId");
+
+                    b.HasIndex("DokumentId");
 
                     b.HasIndex("ObjektId", "Datum");
 
@@ -1165,11 +1200,25 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
             modelBuilder.Entity("Baudorf.PropertyCare.Data.WartungsTermin", b =>
                 {
+                    b.HasOne("Baudorf.PropertyCare.Data.Anlage", "Anlage")
+                        .WithMany()
+                        .HasForeignKey("AnlageId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Baudorf.PropertyCare.Data.Dokument", "Dokument")
+                        .WithMany()
+                        .HasForeignKey("DokumentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Baudorf.PropertyCare.Data.Objekt", "Objekt")
                         .WithMany("Wartungen")
                         .HasForeignKey("ObjektId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Anlage");
+
+                    b.Navigation("Dokument");
 
                     b.Navigation("Objekt");
                 });
