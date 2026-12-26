@@ -16,6 +16,7 @@ public static class Bilder
     {
         ["hero"] = [800, 1200, 1672],
         ["interior"] = [640, 1000, 1536],
+        ["neubau"] = [640, 1000, 1536],
         ["andrea"] = [500, 900],
         ["detail1"] = [360, 700],
         ["detail2"] = [360, 700],
