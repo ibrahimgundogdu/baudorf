@@ -1012,3 +1012,99 @@ summary.btn::-webkit-details-marker { display: none; }
 .care-anfrage .row-sub, .care-gruppe .row-sub { white-space: normal; }
 .grid-2 + .form { margin-top: 14px; }
 @media (max-width: 860px) { .page-head:has(p.row-sub):has(.head-actions) { flex-wrap: wrap; } .page-head:has(p.row-sub):has(.head-actions) > div:first-child { flex: 1 1 100%; } }
+
+/* ---------- Kalender ---------- */
+.kal-blue { --k: var(--blue); --kb: var(--blue-bg); } .kal-amber { --k: var(--amber); --kb: var(--amber-bg); }
+.kal-green { --k: var(--green); --kb: var(--green-bg); } .kal-violet { --k: var(--violet); --kb: var(--violet-bg); } .kal-gray { --k: var(--gray); --kb: var(--gray-bg); }
+.kal-leiste { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.kal-blaettern { display: inline-flex; }
+.kal-titel { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.kal-titel .muted { font-weight: 400; font-size: 13px; margin-left: 4px; }
+.kal-leiste summary { list-style: none; } .kal-leiste summary::-webkit-details-marker { display: none; }
+.menu-rechts { left: auto; right: 0; }
+.nur-handy { display: none; }
+.kal-woche-rahmen { display: grid; grid-template-columns: 236px minmax(0, 1fr); height: max(520px, calc(100vh - 176px)); background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
+.kal-plan { display: flex; flex-direction: column; min-height: 0; padding: 14px; background: var(--bg-app); border-right: 1px solid var(--border); }
+.kal-plan h2 { font-size: 13.5px; font-weight: 600; } .kal-plan h2 .muted { font-weight: 400; margin-left: 3px; }
+.kal-plan h3 { font-size: 12px; font-weight: 500; color: var(--text-2); margin: 12px 0 6px; } .kal-plan h3.warn { color: var(--red); }
+.kal-plan-liste { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -6px; padding: 0 6px 8px; }
+.kal-karte { display: block; padding: 8px 10px; margin-bottom: 6px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r); cursor: grab; }
+.kal-karte:hover { border-color: var(--border-strong); }
+.kal-karte > .truncate { display: block; font-weight: 500; } .kal-karte .row-sub { justify-content: space-between; gap: 8px; } .kal-karte .row-sub .warn { flex: none; }
+.dragging { opacity: .45; }
+.kal-plan .kal-filter { border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; } .kal-plan .kal-filter h3 { margin: 10px 0 0; }
+.kal-f { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.kal-f input { position: absolute; opacity: 0; } .kal-f .check { width: 16px; height: 16px; }
+.kal-f input:checked + .check { background: var(--k); border-color: var(--k); color: #fff; }
+.kal-f input:focus-visible + .check { outline: 2px solid var(--gold); outline-offset: 2px; }
+.kal-filter-zeile { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; } .kal-filter-zeile.nur-handy { display: none; }
+
+.kal-woche { overflow: auto; position: relative; }
+.kal-zeile, .kal-raster { display: grid; grid-template-columns: 52px repeat(7, minmax(92px, 1fr)); }
+.kal-kopf { position: sticky; top: 0; z-index: 5; background: var(--bg-surface); border-bottom: 1px solid var(--border); min-width: 696px; }
+.kal-kt { display: flex; align-items: center; justify-content: center; gap: 6px; height: 42px; color: var(--text-2); border-left: 1px solid var(--border); }
+.kal-kt b { font-weight: 600; color: var(--text); } .kal-kt.heute b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; }
+.kal-ganztags { border-top: 1px solid var(--border); }
+.kal-gt { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 32px; max-height: 92px; overflow-y: auto; padding: 3px; border-left: 1px solid var(--border); }
+.kal-std { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.kal-ganztags .kal-std { padding: 8px 8px 0; text-align: right; }
+.kal-raster { height: 1440px; min-width: 696px; }
+.kal-stunden { position: relative; } .kal-stunden .kal-std { position: absolute; right: 8px; transform: translateY(-50%); }
+.kal-tag { position: relative; border-left: 1px solid var(--border); background-image: linear-gradient(var(--border) 1px, transparent 1px); background-size: 100% 60px; cursor: cell; }
+.we { background-color: var(--bg-app); }
+.kal-e { display: block; overflow: hidden; padding: 3px 7px; border-radius: 5px; border-left: 3px solid var(--k); background: var(--kb); color: var(--text); font-size: 11.5px; line-height: 1.35; }
+.kal-e b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kal-e span { display: block; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kal-e:hover { filter: brightness(.97); } .kal-e[draggable="true"] { cursor: grab; } .kal-gt .kal-e { flex: none; }
+.kal-tag .kal-e { position: absolute; border: 0 solid var(--k); border-left-width: 3px; box-shadow: inset 0 0 0 1px var(--bg-surface); }
+.kal-tag .kal-e.kurz { padding: 0 7px; display: flex; gap: 6px; align-items: center; } .kal-e.kurz b { flex: 0 1 auto; } .kal-e.kurz span { flex: 1 9 0; min-width: 0; }
+.fertig-e { opacity: .6; } .fertig-e b, .fertig-e .row-title { text-decoration: line-through; }
+.kal-jetzt { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--red); pointer-events: none; z-index: 2; }
+.kal-jetzt::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+.kal-geist { position: absolute; left: 2px; right: 2px; z-index: 3; padding: 2px 7px; border: 1.5px dashed var(--gold); border-radius: 5px; background: rgba(246, 239, 226, .85); font-size: 11.5px; font-weight: 600; pointer-events: none; }
+.kal-ziel { background-color: var(--bg-selected) !important; }
+
+.kal-monat { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; background: var(--bg-surface); box-shadow: var(--shadow-sm); }
+.kal-mk { padding: 8px 10px; color: var(--text-3); font-size: 12px; background: var(--bg-subtle); }
+.kal-mt { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 124px; padding: 5px; border-top: 1px solid var(--border); cursor: cell; }
+.kal-mt:not(:nth-child(7n+1)) { border-left: 1px solid var(--border); }
+.kal-mt-nr { align-self: flex-start; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; font-weight: 500; } .kal-mt-nr:hover { background: var(--bg-hover); }
+.kal-mt.heute .kal-mt-nr { background: var(--ink); color: #fff; } .kal-mt.fremd { background: var(--bg-app); } .kal-mt.fremd .kal-mt-nr { color: var(--text-3); }
+.kal-mt .kal-e { display: flex; gap: 5px; padding: 1px 6px; } .kal-mt .kal-e span { flex: none; }
+.kal-mehr { padding: 0 6px; font-size: 11.5px; color: var(--text-2); font-weight: 500; } .kal-mehr:hover { text-decoration: underline; }
+.kal-punkte { display: flex; justify-content: center; gap: 3px; min-height: 6px; } .kal-punkte .dot { width: 5px; height: 5px; } .kal-mt .kal-punkte { display: none; }
+
+.kal-tage { display: flex; flex-direction: column; gap: 18px; max-width: 760px; }
+.kal-tage h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px; } .kal-tage h2 .muted { font-weight: 400; font-size: 13px; margin-left: 4px; }
+.kal-zeit { width: 42px; font-weight: 500; font-variant-numeric: tabular-nums; } .kal-strich { width: 3px; align-self: stretch; border-radius: 2px; background: var(--k); }
+.kal-leer { padding: 10px 8px; }
+
+.kal-dialog { width: min(560px, 100vw - 32px); max-height: 92vh; padding: 0; border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--bg-surface); color: var(--text); box-shadow: var(--shadow-lg); overflow: hidden; }
+.kal-dialog:has(.kal-d-titel) { width: min(420px, 100vw - 32px); }
+.kal-dialog::backdrop { background: rgba(28, 26, 23, .32); }
+.kal-d { display: flex; flex-direction: column; } .kal-dialog .kal-d { max-height: calc(92vh - 2px); }
+.kal-d header { display: flex; align-items: center; gap: 6px; padding: 14px 12px 6px 18px; } .kal-d h2 { font-size: 16px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.kal-d-titel { padding: 0 18px 14px; border-bottom: 1px solid var(--border); } .kal-d-titel p { color: var(--text-2); margin-top: 3px; }
+.kal-d-inhalt { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px; overflow-y: auto; }
+.kal-d footer { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border); } .kal-d footer form { display: flex; flex-wrap: wrap; } .kal-d footer .btn-ghost { padding: 0 8px; margin-left: -8px; } .kal-d footer .btn-ghost + .btn-ghost { margin-left: 0; }
+.kal-i { display: flex; gap: 10px; align-items: flex-start; } .kal-i > .i { margin-top: 1px; color: var(--text-3); } .kal-i > div { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; } .kal-i small { display: block; font-size: 12px; font-weight: 400; color: var(--text-2); } .kal-i > div.pre { font-weight: 400; } .kal-i div > a:hover { text-decoration: underline; }
+.kal-karte-seite { max-width: 600px; padding: 0; }
+.kal-zeiten { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; } .kal-zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.kal-d-inhalt > .hint { margin-top: -6px; }
+.kal-erinnern { margin: 0; min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-app); display: flex; flex-direction: column; gap: 10px; }
+.kal-erinnern legend { float: left; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 0; font-weight: 600; } .kal-erinnern legend .i { color: var(--gold-strong); } .kal-erinnern legend .hint { font-weight: 400; }
+.kal-eigene { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 12.5px; } .kal-eigene span { white-space: nowrap; } .kal-eigene input { width: 70px; } .kal-eigene select { width: 110px; }
+.kal-streifen { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0 -8px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.kal-streifen a { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: var(--text-2); } .kal-streifen b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: 15px; font-weight: 600; color: var(--text); }
+.kal-streifen .heute b { color: var(--gold-strong); } .kal-streifen .gewaehlt b { background: var(--ink); color: #fff; }
+@media (max-width: 1180px) { .kal-woche-rahmen { grid-template-columns: 196px minmax(0, 1fr); } .kal-plan { padding: 12px 10px; } }
+@media (max-width: 900px) {
+  .nur-breitbild { display: none; } .nur-handy { display: block; } .kal-filter-zeile, .kal-filter-zeile.nur-handy { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .kal-f { white-space: nowrap; min-height: 32px; }
+  .kal-leiste { flex-wrap: wrap; } .kal-leiste .segmented { flex: 1 1 100%; } .kal-leiste .seg { flex: 1; justify-content: center; height: 34px; } .kal-leiste .btn-sm { height: 36px; } .kal-leiste .icon-btn { width: 36px; height: 36px; }
+  .kal-titel { order: -1; flex: 1 1 100%; font-size: 14px; }
+  .kal-mt { min-height: 58px; align-items: center; padding: 4px 2px; } .kal-mt .kal-e, .kal-mehr { display: none; } .kal-mt .kal-punkte { display: flex; } .kal-mt-nr { align-self: center; min-width: 36px; height: 36px; border-radius: 18px; } .kal-mk { text-align: center; padding: 8px 0; }
+  .kal-zeile-e { padding: 11px 8px; } .kal-tage .row-title { font-size: 15px; }
+  .kal-d footer .btn-ghost + .btn-ghost { margin-left: -8px; } .kal-eigene input { width: 60px; } .kal-eigene select { width: 100px; }
+  .kal-d .input { height: 42px; font-size: 16px; } .kal-d textarea.input { height: auto; } .kal-d .check-pill span { height: 36px; border-radius: 18px; } .kal-d footer .btn { height: 44px; } .kal-d .icon-btn { width: 40px; height: 40px; } .kal-i .link { min-height: 32px; font-size: 14px; }
+}
+@media (max-width: 480px) { .kal-zeiten { grid-template-columns: 1fr 1fr; } .kal-zeiten .field:first-child { grid-column: span 2; } .kal-zwei { grid-template-columns: minmax(0, 1fr); } }

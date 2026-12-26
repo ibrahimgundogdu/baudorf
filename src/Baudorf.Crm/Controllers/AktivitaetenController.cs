@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Baudorf.Crm.Controllers;
 
 /// <summary>Notizen, Aufgaben und Termine — dürfen alle CRM-Rollen anlegen.</summary>
-public class AktivitaetenController(CrmDbContext db) : CrmController
+public class AktivitaetenController(CrmDbContext db, KalenderService kalender) : CrmController
 {
     [HttpGet("/aufgaben")]
     public async Task<IActionResult> Index(string filter = "meine")
@@ -52,7 +52,7 @@ public class AktivitaetenController(CrmDbContext db) : CrmController
 
     [HttpPost("/aktivitaeten/neu")]
     public async Task<IActionResult> Neu(string typ, string? titel, string? beschreibung, int? kontaktId, int? objektId, int? dealId,
-        DateOnly? faelligAm, TimeOnly? uhrzeit, int? kategorieId, string? zustaendig, string? returnUrl)
+        DateOnly? faelligAm, TimeOnly? uhrzeit, int? kategorieId, string? zustaendig, TimeOnly? uhrzeitBis, int? erinnerung, string? returnUrl)
     {
         typ = typ is AktivitaetTypen.Aufgabe or AktivitaetTypen.Termin ? typ : AktivitaetTypen.Notiz;
         titel = Leer(titel);
@@ -61,6 +61,11 @@ public class AktivitaetenController(CrmDbContext db) : CrmController
         {
             Fehler(typ == AktivitaetTypen.Notiz ? "Die Notiz ist leer." : "Bitte einen Titel eingeben.");
             return Zurueck(returnUrl, "/aufgaben");
+        }
+        if (typ == AktivitaetTypen.Termin && (faelligAm is null || (uhrzeitBis is not null && (uhrzeit is null || uhrzeitBis <= uhrzeit))))
+        {
+            Fehler(faelligAm is null ? "Bitte ein Datum wählen." : "Das Ende muss nach dem Beginn liegen.");
+            return Zurueck(returnUrl, "/kalender");
         }
         // Notizen ohne Titel: erste Zeile als Titel
         if (titel is null)
@@ -85,11 +90,13 @@ public class AktivitaetenController(CrmDbContext db) : CrmController
             KategorieId = kategorieId,
             FaelligAm = typ == AktivitaetTypen.Aufgabe ? faellig : null,
             Beginn = typ == AktivitaetTypen.Termin ? faellig : null,
+            Ende = typ == AktivitaetTypen.Termin && uhrzeitBis is { } ende ? faelligAm!.Value.ToDateTime(ende) : null,
             Erledigt = typ == AktivitaetTypen.Notiz,
             Zustaendig = typ == AktivitaetTypen.Notiz ? null : Leer(zustaendig) ?? Ich,
             ErstelltVon = Ich,
             ErstelltAm = Zeit.Jetzt
         };
+        if (typ == AktivitaetTypen.Termin && erinnerung is { } vorher) KalenderService.Erinnern(a, [vorher]);
         db.Aktivitaeten.Add(a);
 
         if (typ == AktivitaetTypen.Notiz && kontaktId is not null)
@@ -98,6 +105,7 @@ public class AktivitaetenController(CrmDbContext db) : CrmController
             if (k is not null) k.LetzterKontaktAm = Zeit.Heute;
         }
         await db.SaveChangesAsync();
+        if (a.Erinnerungen.Count > 0) await kalender.MerkenAsync(User);
         Hinweis(typ switch { AktivitaetTypen.Aufgabe => "Aufgabe angelegt.", AktivitaetTypen.Termin => "Termin angelegt.", _ => "Notiz gespeichert." });
         return Zurueck(returnUrl, "/aufgaben");
     }

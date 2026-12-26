@@ -23,6 +23,11 @@
     </select>
     <input class="input input-sm" type="date" name="faelligAm" aria-label="@T("Datum")" data-only="Aufgabe Termin" hidden />
     <input class="input input-sm" type="time" name="uhrzeit" aria-label="@T("Uhrzeit")" data-only="Aufgabe Termin" hidden />
+    <input class="input input-sm" type="time" name="uhrzeitBis" aria-label="@T("Bis")" title="@T("Bis")" data-only="Termin" hidden />
+    <select class="input input-sm" name="erinnerung" aria-label="@T("Erinnerung")" data-only="Termin" hidden>
+      <option value="">@T("Keine Erinnerung")</option>
+      @foreach (var m in KalenderService.Vorschlaege) { <option value="@m" selected="@(m == 60)">@KalenderService.VorherText(m)</option> }
+    </select>
     <span class="grow"></span>
     <button class="btn btn-primary btn-sm" type="submit">@T("Speichern")</button>
   </div>

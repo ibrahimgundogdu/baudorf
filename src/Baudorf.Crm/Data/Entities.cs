@@ -341,6 +341,9 @@ public class Aktivitaet
     public string? Zustaendig { get; set; }
     public string? ErstelltVon { get; set; }
     public DateTime? ErstelltAm { get; set; }
+    /// <summary>Gemeinsame Kennung wiederkehrender Termine. Jeder Termin ist trotzdem ein eigener Eintrag.</summary>
+    public Guid? SerieId { get; set; }
+    public List<Erinnerung> Erinnerungen { get; set; } = [];
     public string? AltQuelle { get; set; }
     public int? AltId { get; set; }
 }

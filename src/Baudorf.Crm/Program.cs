@@ -35,6 +35,17 @@ builder.Services.AddScoped<FeedService>();
 builder.Services.AddScoped<EingangService>();
 builder.Services.AddScoped<WiderrufBestaetigung>();
 builder.Services.AddHostedService<WiderrufBestaetiger>();
+builder.Services.AddScoped<KalenderService>();
+builder.Services.AddScoped<TerminErinnerung>();
+builder.Services.AddHostedService<TerminErinnerer>();
+
+// --- E-Mail und eigene Adresse für Links (Erinnerungen, Bestätigungen, Property Care)
+builder.Services.Configure<CareOptions>(config.GetSection(CareOptions.SectionName));
+builder.Services.Configure<EmailOptions>(config.GetSection(EmailOptions.SectionName));
+if (string.IsNullOrWhiteSpace(config["Email:Host"]) && builder.Environment.IsDevelopment())
+    builder.Services.AddSingleton<IEmailService, LoggingEmailService>();
+else
+    builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
 
 // --- Arbeitsbereich Property Care: eigene Datenbank (Migrationen wendet nur die Website an),
 //     derselbe private R2-Bucket wie die Website. Ohne CARE_DB_CONNECTION bleibt er ausgeblendet.
@@ -44,12 +55,6 @@ builder.Services.AddSingleton(new CareStatus(careAktiv));
 if (careAktiv)
 {
     builder.Services.AddDbContext<PcDbContext>(o => o.UseNpgsql(careConnection));
-    builder.Services.Configure<CareOptions>(config.GetSection(CareOptions.SectionName));
-    builder.Services.Configure<EmailOptions>(config.GetSection(EmailOptions.SectionName));
-    if (string.IsNullOrWhiteSpace(config["Email:Host"]) && builder.Environment.IsDevelopment())
-        builder.Services.AddSingleton<IEmailService, LoggingEmailService>();
-    else
-        builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
     var careOrdner = config["Care:StoragePath"];
     if (string.IsNullOrWhiteSpace(careOrdner)) careOrdner = Path.Combine(builder.Environment.ContentRootPath, "..", "Baudorf.PropertyCare", "storage");
     builder.Services.AddDateiSpeicher(config, careOrdner, r2Pflicht: !builder.Environment.IsDevelopment(), abschnitt: "CareR2");
@@ -129,13 +134,15 @@ builder.Services.AddAuthentication(o =>
             ctx.ProtocolMessage.UiLocales = Sprache.Code; // Anmeldeseite in derselben Sprache
             return Task.CompletedTask;
         };
-        o.Events.OnTokenValidated = ctx =>
+        o.Events.OnTokenValidated = async ctx =>
         {
             // id_token für die Abmeldung (id_token_hint) im Cookie behalten — sonst nichts.
             var idToken = ctx.TokenEndpointResponse?.IdToken ?? ctx.ProtocolMessage?.IdToken;
             if (!string.IsNullOrEmpty(idToken))
                 ctx.Properties!.StoreTokens([new AuthenticationToken { Name = "id_token", Value = idToken }]);
-            return Task.CompletedTask;
+            // Adresse für Erinnerungen merken. Ein Fehler hier darf die Anmeldung nie verhindern.
+            try { if (ctx.Principal is { } wer) await ctx.HttpContext.RequestServices.GetRequiredService<KalenderService>().MerkenAsync(wer); }
+            catch (Exception ex) { ctx.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>().LogWarning(ex, "Benutzer für Erinnerungen nicht gespeichert."); }
         };
         o.Events.OnRemoteFailure = ctx =>
         {

@@ -1,0 +1,161 @@
+@model KalenderVm
+@{
+    ViewData["Title"] = T("Kalender");
+    ViewData["Nav"] = "kalender";
+    var ich = User.Anzeigename();
+    var hier = Model.Link();
+    var rueck = Uri.EscapeDataString(hier);
+    var k = Kultur;
+    string Tm(DateOnly d, bool jahr) => d.ToString((IstEn ? "d MMMM" : "d. MMMM") + (jahr ? " yyyy" : ""), k);
+    string Kurztag(DateOnly d) => k.DateTimeFormat.GetAbbreviatedDayName(d.DayOfWeek).TrimEnd('.');
+    var erster = Model.Tage[0];
+    var letzter = Model.Tage[^1];
+    var titel = Model.Ansicht == "monat" ? Model.Datum.ToString("MMMM yyyy", k)
+        : TF("{0} bis {1}", erster.Year != letzter.Year ? Tm(erster, true) : erster.Month != letzter.Month ? Tm(erster, false) : IstEn ? erster.Day.ToString() : erster.Day + ".", Tm(letzter, true));
+    var woche = Model.Ansicht == "woche";
+    var jetzt = Zeit.Jetzt;
+    string Url(KalenderEintrag e) => e.Beweglich ? $"{e.Link}?returnUrl={rueck}" : e.Link;
+    string Neu(string typ) => $"/kalender/neu?typ={typ}&datum={(Model.Datum < Model.Heute || (Model.Heute >= erster && Model.Heute <= letzter && Model.Datum.Month == Model.Heute.Month) ? Model.Heute : Model.Datum):yyyy-MM-dd}&returnUrl={rueck}";
+}
+<div class="kal-seite" data-kalender="@Model.Ansicht" data-hier="@hier">
+@Html.AntiForgeryToken()
+<header class="page-head">
+  <div class="title-row"><span class="rec rec-blue rec-lg"><svg class="i"><use href="#i-calendar" /></svg></span><h1 class="title">@T("Kalender")</h1></div>
+  <div class="head-actions">
+    <a class="btn btn-secondary" href="/kalender/neu?typ=Aufgabe&returnUrl=@rueck" data-kal-dialog-link><svg class="i"><use href="#i-plus" /></svg>@T("Aufgabe")</a>
+    <a class="btn btn-primary" href="@Neu("Termin")" data-kal-dialog-link><svg class="i"><use href="#i-plus" /></svg>@T("Neuer Termin")</a>
+  </div>
+</header>
+
+<div class="kal-leiste">
+  <a class="btn btn-secondary btn-sm" href="@Model.Link(datum: Model.Heute)">@T("Heute")</a>
+  <span class="kal-blaettern">
+    <a class="icon-btn" href="@Model.Link(datum: Model.Zurueck)" aria-label="@T("Zurück")"><svg class="i"><use href="#i-chevron-left" /></svg></a>
+    <a class="icon-btn" href="@Model.Link(datum: Model.Weiter)" aria-label="@T("Weiter")"><svg class="i"><use href="#i-chevron-right" /></svg></a>
+  </span>
+  <h2 class="kal-titel">@titel @if (woche) { <span class="muted">@TF("KW {0}", ISOWeek.GetWeekOfYear(erster.ToDateTime(default)))</span> }</h2>
+  <span class="grow"></span>
+  <details class="dropdown">
+    <summary class="btn btn-secondary btn-sm">@if (Model.Person == "alle") { <svg class="i"><use href="#i-users" /></svg><span>@T("Alle im Team")</span> }
+      else { var wer = Model.Person == "" ? ich : Model.Person; <span class="av av-20 av-@Fmt.Farbe(wer)">@Fmt.Initialen(wer)</span><span>@wer.Split(' ')[0]</span> }
+      <svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+    <div class="menu menu-rechts">
+      @foreach (var p in Model.Personen) { var wert = p == ich ? "" : p; <a class="@(Model.Person == wert ? "on" : "")" href="@Model.Link(person: wert)">@(p == ich ? TF("{0} (ich)", p) : p)</a> }
+      <a class="@(Model.Person == "alle" ? "on" : "")" href="@Model.Link(person: "alle")">@T("Alle im Team")</a>
+    </div>
+  </details>
+  <div class="segmented">
+    <a class="seg @(woche ? "active" : "")" href="@Model.Link("woche")">@T("Woche")</a>
+    <a class="seg @(Model.Ansicht == "monat" ? "active" : "")" href="@Model.Link("monat")">@T("Monat")</a>
+    <a class="seg @(Model.Ansicht == "liste" ? "active" : "")" href="@Model.Link("liste")">@T("Liste")</a>
+  </div>
+</div>
+
+<div class="kal-filter kal-filter-zeile @(woche ? "nur-handy" : "")"><partial name="_Filter" model="Model.MitCare" /></div>
+
+@if (woche)
+{
+  <div class="kal-woche-rahmen nur-breitbild">
+    <aside class="kal-plan">
+      <h2>@T("Zu planen") <span class="muted">@(Model.UeberfaelligGesamt + Model.OhneDatumGesamt)</span></h2>
+      <p class="hint">@T("In die Woche ziehen, um eine Zeit zu setzen.")</p>
+      <div class="kal-plan-liste">
+        @if (Model.Ueberfaellig.Count + Model.OhneDatum.Count == 0) { <p class="hint">@T("Alles eingeplant.")</p> }
+        @foreach (var (name, liste, gesamt) in new[] { ("Überfällig", Model.Ueberfaellig, Model.UeberfaelligGesamt), ("Ohne Datum", Model.OhneDatum, Model.OhneDatumGesamt) })
+        {
+          if (liste.Count == 0) { continue; }
+          <h3 class="@(name == "Überfällig" ? "warn" : "")">@T(name)</h3>
+          @foreach (var a in liste)
+          {
+            var tage = a.FaelligAm is { } f ? (jetzt.Date - f.Date).Days : 0;
+            <a class="kal-karte" href="/kalender/@a.Id?returnUrl=@rueck" draggable="true" data-id="@a.Id" data-dauer="30" data-kal-dialog-link>
+              <span class="truncate">@KalenderService.Titel(a)</span>
+              <span class="row-sub"><span class="truncate">@KalenderService.Bezug(a)</span>@if (tage > 0) { <span class="warn">@(tage == 1 ? T("1 Tag") : TF("{0} Tage", tage))</span> }</span>
+            </a>
+          }
+          @if (gesamt > liste.Count) { <a class="link" href="/aufgaben@(Model.Person == "" ? "" : "?filter=alle")">@TF("Alle {0} anzeigen", gesamt)</a> }
+        }
+      </div>
+      <div class="kal-filter"><h3>@T("Anzeigen")</h3><partial name="_Filter" model="Model.MitCare" /></div>
+    </aside>
+
+    <div class="kal-woche" data-kal-scroll tabindex="0" aria-label="@titel">
+      <div class="kal-kopf">
+        <div class="kal-zeile"><span></span>
+          @foreach (var d in Model.Tage) { <span class="kal-kt @(d == Model.Heute ? "heute" : "")">@Kurztag(d) <b>@d.Day</b></span> }
+        </div>
+        <div class="kal-zeile kal-ganztags"><span class="kal-std">@T("Tag")</span>
+          @foreach (var d in Model.Tage)
+          {
+            <div class="kal-gt @(d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "we" : "")" data-ganztags="@d.ToString("yyyy-MM-dd")">
+              @foreach (var e in Model.Eintraege[d].Where(e => e.Ganztags))
+              {
+                <a class="kal-e kal-@KalenderArten.Ton(e.Art) @(e.Erledigt ? "fertig-e" : "")" href="@Url(e)" title="@e.Titel@(e.Info is null ? "" : ", " + e.Info)" data-art="@e.Art" data-id="@e.Id" data-dauer="@(e.Art == KalenderArten.Aufgabe ? 30 : 60)"
+                   draggable="@(e.Beweglich ? "true" : "false")" data-kal-dialog-link="@(e.Beweglich ? "" : null)"><b>@e.Titel</b></a>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      <div class="kal-raster">
+        <div class="kal-stunden">@for (var h = 1; h < 24; h++) { <span class="kal-std" style="top:@(h * 60)px">@h.ToString("00"):00</span> }</div>
+        @foreach (var d in Model.Tage)
+        {
+          <div class="kal-tag @(d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "we" : "")" data-tag="@d.ToString("yyyy-MM-dd")">
+            @foreach (var p in KalenderService.Anordnen(Model.Eintraege[d].Where(e => !e.Ganztags)))
+            {
+              var e = p.Eintrag;
+              var breite = 100m / p.Spalten;
+              <a class="kal-e kal-@KalenderArten.Ton(e.Art) @(e.Dauer < 45 ? "kurz" : "") @(e.Erledigt ? "fertig-e" : "")" href="@Url(e)" title="@e.Titel, @e.Zeitraum@(e.Info is null ? "" : ", " + e.Info)"
+                 style="top:@(e.VonMinute)px;height:@(e.Dauer - 2)px;left:@((p.Spalte * breite).ToString("0.##", CultureInfo.InvariantCulture))%;width:@(breite.ToString("0.##", CultureInfo.InvariantCulture))%"
+                 data-art="@e.Art" data-id="@e.Id" data-dauer="@e.Dauer" data-zeit="@e.Von.ToString("HH:mm", CultureInfo.InvariantCulture)" draggable="@(e.Beweglich ? "true" : "false")" data-kal-dialog-link="@(e.Beweglich ? "" : null)">
+                <b>@e.Titel</b><span>@e.Zeitraum</span>@if (e.Info is not null) { <span>@e.Info</span> }
+              </a>
+            }
+            @if (d == Model.Heute) { <div class="kal-jetzt" data-kal-jetzt="@(jetzt.Hour * 60 + jetzt.Minute)" style="top:@(jetzt.Hour * 60 + jetzt.Minute)px"></div> }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="nur-handy">
+    <nav class="kal-streifen" aria-label="@T("Woche")">
+      @foreach (var d in Model.Tage)
+      {
+        <a class="@(d == Model.Datum ? "gewaehlt" : "") @(d == Model.Heute ? "heute" : "")" href="@Model.Link(datum: d)" aria-current="@(d == Model.Datum ? "date" : "false")">
+          <span>@Kurztag(d)</span><b>@d.Day</b>
+          <span class="kal-punkte">@foreach (var art in Model.Eintraege[d].Select(e => e.Art).Distinct().Take(4)) { <i class="dot dot-@KalenderArten.Ton(art)" data-art="@art"></i> }</span>
+        </a>
+      }
+    </nav>
+    <partial name="_Tage" model="Model" />
+  </div>
+}
+else if (Model.Ansicht == "monat")
+{
+  <div class="kal-monat">
+    @foreach (var d in Model.Tage.Take(7)) { <span class="kal-mk">@Kurztag(d)</span> }
+    @foreach (var d in Model.Tage)
+    {
+      var liste = Model.Eintraege[d].ToList();
+      <div class="kal-mt @(d.Month != Model.Datum.Month ? "fremd" : "") @(d == Model.Heute ? "heute" : "")" data-monat="@d.ToString("yyyy-MM-dd")">
+        <a class="kal-mt-nr" href="@Model.Link("woche", d)" aria-label="@CareFmt.Tag(d.ToDateTime(default))">@d.Day</a>
+        @foreach (var e in liste.Take(liste.Count > 4 ? 3 : 4))
+        {
+          <a class="kal-e kal-@KalenderArten.Ton(e.Art) @(e.Erledigt ? "fertig-e" : "")" href="@Url(e)" title="@e.Titel, @e.Zeitraum@(e.Info is null ? "" : ", " + e.Info)" data-art="@e.Art" data-id="@e.Id"
+             data-zeit="@(e.Ganztags ? null : e.Von.ToString("HH:mm", CultureInfo.InvariantCulture))" draggable="@(e.Beweglich ? "true" : "false")" data-kal-dialog-link="@(e.Beweglich ? "" : null)">@if (!e.Ganztags) { <span>@CareFmt.Uhr(e.Von)</span> }<b>@e.Titel</b></a>
+        }
+        @if (liste.Count > 4) { <a class="kal-mehr" href="@Model.Link("woche", d)">@TF("{0} weitere", liste.Count - 3)</a> }
+        <span class="kal-punkte">@foreach (var art in liste.Select(e => e.Art).Distinct().Take(4)) { <i class="dot dot-@KalenderArten.Ton(art)" data-art="@art"></i> }</span>
+      </div>
+    }
+  </div>
+}
+else
+{
+  <partial name="_Tage" model="Model" />
+}
+</div>
+<dialog class="kal-dialog" data-kal-dialog></dialog>
+@section Skripte { <script src="~/js/kalender.js" asp-append-version="true"></script> }

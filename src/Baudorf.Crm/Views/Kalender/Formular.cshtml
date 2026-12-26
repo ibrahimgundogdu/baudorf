@@ -1,0 +1,8 @@
+@model TerminForm
+@{
+    ViewData["Title"] = T(Model.Id is null ? (Model.Typ == AktivitaetTypen.Termin ? "Neuer Termin" : "Neue Aufgabe") : "Bearbeiten");
+    ViewData["Nav"] = "kalender";
+}
+<nav class="crumbs"><a href="/kalender">@T("Kalender")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
+<div class="card kal-karte-seite"><partial name="_Formular" model="Model" /></div>
+@section Skripte { <script src="~/js/kalender.js" asp-append-version="true"></script> }

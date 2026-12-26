@@ -1,0 +1,29 @@
+@model KalenderVm
+@{
+    var woche = Model.Ansicht == "woche";
+    var rueck = Uri.EscapeDataString(Model.Link());
+    var tage = woche ? Model.ListenTage : Model.ListenTage.Where(d => Model.Eintraege[d].Any()).ToList();
+}
+<div class="kal-tage">
+  @if (tage.Count == 0) { <div class="card empty empty-lg"><svg class="i"><use href="#i-calendar" /></svg><p>@T("In diesem Zeitraum steht nichts an.")</p></div> }
+  @foreach (var d in tage)
+  {
+    var tag = d.ToDateTime(default);
+    var rel = d == Model.Heute ? T("Heute") : d == Model.Heute.AddDays(1) ? T("Morgen") : null;
+    <section>
+      <h2>@if (rel is not null) { @rel <span class="muted">@CareFmt.Tag(tag)</span> } else { @CareFmt.Tag(tag) }</h2>
+      <div class="card rows">
+        @foreach (var e in Model.Eintraege[d])
+        {
+          <a class="row-link kal-zeile-e @(e.Erledigt ? "fertig-e" : "")" href="@(e.Beweglich ? $"{e.Link}?returnUrl={rueck}" : e.Link)" data-art="@e.Art" data-kal-dialog-link="@(e.Beweglich ? "" : null)">
+            <span class="kal-zeit">@(e.Ganztags ? T("Tag") : CareFmt.Uhr(e.Von))</span><i class="kal-strich kal-@KalenderArten.Ton(e.Art)"></i>
+            <span class="row-main"><span class="row-title">@e.Titel</span><span class="row-sub">@(e.Info ?? KalenderArten.Name(e.Art))</span></span>
+            @if (e.Erinnert) { <svg class="i muted" role="img" aria-label="@T("Mit Erinnerung")"><use href="#i-bell" /></svg> }
+            <svg class="i muted"><use href="#i-chevron-right" /></svg>
+          </a>
+        }
+        @if (!Model.Eintraege[d].Any()) { <p class="hint kal-leer">@T("Nichts geplant.")</p> }
+      </div>
+    </section>
+  }
+</div>

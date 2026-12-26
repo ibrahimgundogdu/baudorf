@@ -1,0 +1,53 @@
+@model TerminVm
+@{
+    var a = Model.A;
+    var termin = a.Typ == AktivitaetTypen.Termin;
+    var z = KalenderService.Zeitpunkt(a);
+    var rueck = Uri.EscapeDataString(Model.ReturnUrl);
+    var ganztags = z?.TimeOfDay == TimeSpan.Zero && a.Ende is null;
+    var zeit = z is not { } t ? T("Ohne Datum") : CareFmt.TagJahr(t) + (ganztags ? "" : ", " + (a.Ende is { } e ? TF("{0} bis {1}", CareFmt.Uhr(t), e.Date == t.Date ? CareFmt.Uhr(e) : Fmt.DatumZeit(e)) : CareFmt.UhrText(t)));
+}
+<div class="kal-d">
+  <header>
+    <span class="tag tag-dot tag-@(termin ? "blue" : "amber")">@T(a.Typ)</span>
+    @if (a.Erledigt) { <span class="tag tag-green">@T("Erledigt")</span> }
+    <span class="grow"></span>
+    <a class="icon-btn" href="/kalender/@a.Id/bearbeiten?returnUrl=@rueck" data-kal-dialog-link title="@T("Bearbeiten")" aria-label="@T("Bearbeiten")"><svg class="i"><use href="#i-edit" /></svg></a>
+    <a class="icon-btn" href="@Model.ReturnUrl" data-kal-zu aria-label="@T("Schließen")"><svg class="i"><use href="#i-x" /></svg></a>
+  </header>
+  <div class="kal-d-titel"><h2>@KalenderService.Titel(a)</h2><p>@zeit</p></div>
+  <div class="kal-d-inhalt">
+    @if (a.Kontakt is not null)
+    {
+      <div class="kal-i"><svg class="i"><use href="#i-user" /></svg><div><a href="/kontakte/@a.KontaktId">@a.Kontakt.Anzeigename</a>@if (Model.Telefon is not null) { <small>@Model.Telefon</small> }</div>
+        @if (Model.Telefon is not null) { <a class="link" href="tel:@TerminErinnerung.TelLink(Model.Telefon)">@T("Anrufen")</a> }</div>
+    }
+    @if (a.Objekt is not null)
+    {
+      <div class="kal-i"><svg class="i"><use href="#i-building" /></svg><div><a href="/objekte/@a.ObjektId">@a.Objekt.Anzeigename</a>@if (a.Objekt.Ort is not null) { <small>@a.Objekt.Ort</small> }</div><a class="link" href="/objekte/@a.ObjektId">@T("Öffnen")</a></div>
+    }
+    @if (a.DealId is not null) { <div class="kal-i"><svg class="i"><use href="#i-kanban" /></svg><div>@T("Gehört zu einem Deal")</div><a class="link" href="/deals">@T("Deals")</a></div> }
+    @if (a.Ort is not null) { <div class="kal-i"><svg class="i"><use href="#i-pin" /></svg><div>@a.Ort</div><a class="link" href="@TerminErinnerung.Route(a.Ort)" target="_blank" rel="noopener">@T("Route")</a></div> }
+    <div class="kal-i"><svg class="i"><use href="#i-bell" /></svg><div>
+      @if (a.Erinnerungen.Count == 0) { <span class="muted">@T("Keine Erinnerung")</span> }
+      else { @string.Join(", ", a.Erinnerungen.OrderByDescending(x => x.MinutenVorher).Select(x => KalenderService.VorherText(x.MinutenVorher))) <small>@T("Per E-Mail")@(a.Erinnerungen.All(x => x.GesendetAm is not null) ? ", " + T("bereits vorbei") : "")</small> }</div></div>
+    @if (!string.IsNullOrEmpty(a.Zustaendig)) { <div class="kal-i"><svg class="i"><use href="#i-users" /></svg><div>@a.Zustaendig<small>@T("Zuständig")</small></div></div> }
+    @if (a.SerieId is not null) { <div class="kal-i"><svg class="i"><use href="#i-clock" /></svg><div>@T("Teil einer Serie")<small>@(Model.Folgende == 0 ? T("Der letzte Termin der Serie") : Model.Folgende == 1 ? T("Danach folgt noch 1 Termin") : TF("Danach folgen noch {0} Termine", Model.Folgende))</small></div></div> }
+    @if (a.Beschreibung is not null) { <div class="kal-i"><svg class="i"><use href="#i-note" /></svg><div class="pre">@a.Beschreibung</div></div> }
+  </div>
+  <footer>
+    @if (Model.DarfLoeschen)
+    {
+      <form method="post" asp-antiforgery="true" action="/kalender/@a.Id/loeschen">
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <button class="btn btn-ghost danger" type="submit" data-confirm="@T(termin ? "Diesen Termin löschen?" : "Diese Aufgabe löschen?")">@T(Model.Folgende > 0 ? "Nur diesen löschen" : "Löschen")</button>
+        @if (Model.Folgende > 0) { <button class="btn btn-ghost danger" type="submit" name="folgende" value="true" data-confirm="@T("Diesen und alle folgenden Termine der Serie löschen?")">@T("Diesen und folgende")</button> }
+      </form>
+    }
+    <span class="grow"></span>
+    <form method="post" asp-antiforgery="true" action="/aktivitaeten/@a.Id/erledigt">
+      <input type="hidden" name="erledigt" value="@(a.Erledigt ? "false" : "true")" /><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+      <button class="btn @(a.Erledigt ? "btn-secondary" : "btn-primary")" type="submit"><svg class="i"><use href="#i-check-square" /></svg>@T(a.Erledigt ? "Wieder öffnen" : "Erledigt")</button>
+    </form>
+  </footer>
+</div>

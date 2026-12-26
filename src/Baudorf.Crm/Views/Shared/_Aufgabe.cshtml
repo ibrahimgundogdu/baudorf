@@ -13,7 +13,7 @@
     </button>
   </form>
   <div class="task-body">
-    <div class="task-title">@(Model.Titel == Model.Kategorie?.Name ? T(Model.Titel) : Model.Titel)</div>
+    <div class="task-title"><a href="/kalender/@Model.Id?returnUrl=@Uri.EscapeDataString(returnUrl)">@KalenderService.Titel(Model)</a></div>
     <div class="task-meta">
       @if (zeigeBezug && Model.Kontakt is not null) { <a href="/kontakte/@Model.KontaktId">@Model.Kontakt.Anzeigename</a> }
       else if (zeigeBezug && Model.Objekt is not null) { <a href="/objekte/@Model.ObjektId">@Model.Objekt.Anzeigename</a> }

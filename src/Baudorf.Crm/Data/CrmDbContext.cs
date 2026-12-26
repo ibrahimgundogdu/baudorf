@@ -31,6 +31,8 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
     public DbSet<ObjektMerkmal> ObjektMerkmale => Set<ObjektMerkmal>();
     public DbSet<Deal> Deals => Set<Deal>();
     public DbSet<Aktivitaet> Aktivitaeten => Set<Aktivitaet>();
+    public DbSet<Erinnerung> Erinnerungen => Set<Erinnerung>();
+    public DbSet<Benutzer> Benutzer => Set<Benutzer>();
     public DbSet<Datei> Dateien => Set<Datei>();
     public DbSet<Eingang> Eingaenge => Set<Eingang>();
     public DbSet<Verlauf> Verlauf => Set<Verlauf>();
@@ -161,6 +163,12 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
             e.HasOne(x => x.Objekt).WithMany().HasForeignKey(x => x.ObjektId);
             e.HasOne(x => x.Deal).WithMany().HasForeignKey(x => x.DealId);
         });
+        b.Entity<Erinnerung>(e =>
+        {
+            e.ToTable("Erinnerung", "crm");
+            e.HasOne(x => x.Aktivitaet).WithMany(x => x.Erinnerungen).HasForeignKey(x => x.AktivitaetId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<Benutzer>().ToTable("Benutzer", "crm");
         b.Entity<Datei>().ToTable("Datei", "crm");
         b.Entity<Verlauf>().ToTable("Verlauf", "crm");
         b.Entity<Eingang>(e =>

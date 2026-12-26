@@ -35,6 +35,21 @@ public class SucheController(CrmDbContext db) : CrmController
         return Json(await KontaktSuche("%" + Escape(q) + "%", art).Take(10).ToListAsync());
     }
 
+    /// <summary>Für die Objektauswahl im Termin, mit Adresse für das Feld "Ort".</summary>
+    [HttpGet("/suche/objekte")]
+    public async Task<IActionResult> Objekte(string? q)
+    {
+        q = Leer(q);
+        if (q is null || q.Length < 2) return Json(Array.Empty<object>());
+        var muster = "%" + Escape(q) + "%";
+        return Json((await db.Objekte.AsNoTracking()
+                .Where(o => EF.Functions.ILike(o.Titel ?? "", muster) || EF.Functions.ILike(o.Bezeichnung ?? "", muster)
+                         || EF.Functions.ILike(o.Ort ?? "", muster) || EF.Functions.ILike(o.Objektnummer ?? "", muster)
+                         || EF.Functions.ILike(o.Strasse ?? "", muster))
+                .OrderByDescending(o => o.Id).Take(10).ToListAsync())
+            .Select(o => new { id = o.Id, name = o.Anzeigename, sub = o.Ort, adresse = KalenderService.Adresse(o) }));
+    }
+
     private IQueryable<object> KontaktSuche(string muster, string? art)
     {
         var unternehmen = Sprache.T(Kontaktarten.Unternehmen);

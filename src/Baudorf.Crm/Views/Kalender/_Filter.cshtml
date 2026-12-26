@@ -1,0 +1,6 @@
+@model bool
+@foreach (var (art, name) in new[] { ("termin", "Termine"), ("aufgabe", "Aufgaben"), ("besuch", "Besuche Property Care"), ("wartung", "Wartung"), ("schluessel", "Schlüsselrückgabe") })
+{
+  if (!Model && art is not ("termin" or "aufgabe")) { continue; }
+  <label class="kal-f kal-@KalenderArten.Ton(art)"><input type="checkbox" checked data-kal-filter="@art" /><span class="check"><svg class="i"><use href="#i-check" /></svg></span>@T(name)</label>
+}

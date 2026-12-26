@@ -1,0 +1,7 @@
+@model TerminVm
+@{
+    ViewData["Title"] = KalenderService.Titel(Model.A);
+    ViewData["Nav"] = "kalender";
+}
+<nav class="crumbs"><a href="/kalender">@T("Kalender")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@KalenderService.Titel(Model.A)</span></nav>
+<div class="card kal-karte-seite"><partial name="_Termin" model="Model" /></div>

@@ -14,6 +14,7 @@
 </div>
 <div class="card sprache-karte"><span>@T("Sprache")</span><partial name="_Sprache" /></div>
 <nav class="card list-nav">
+  <a href="/kalender"><svg class="i"><use href="#i-calendar" /></svg>@T("Kalender")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   @if (Care.Aktiv && User.DarfCare()) { <a href="/care"><svg class="i"><use href="#i-key" /></svg>Property Care<svg class="i chev"><use href="#i-chevron-right" /></svg></a> }
   @if (Web.Aktiv && User.DarfWeb()) { <a href="/web/immobilien"><svg class="i"><use href="#i-globe" /></svg>@T("Immobilien auf baudorf.de")<svg class="i chev"><use href="#i-chevron-right" /></svg></a> }
   <a href="/eingang"><svg class="i"><use href="#i-inbox" /></svg>@T("Posteingang")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>

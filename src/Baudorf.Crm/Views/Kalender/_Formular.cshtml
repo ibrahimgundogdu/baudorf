@@ -1,0 +1,79 @@
+@model TerminForm
+@{
+    var neu = Model.Id is null;
+    var termin = Model.Typ == AktivitaetTypen.Termin;
+    var arten = new[] { "Besichtigung", "Bewertung", "Notar", "Telefonat", "Sonstiges" };
+    var standard = neu && termin && Model.KategorieId is null && Context.Response.StatusCode == 200 ? Model.Kategorien.FirstOrDefault(k => k.Name == "Besichtigung")?.Id : Model.KategorieId;
+    var minuten = KalenderService.Vorschlaege.Union(Model.Erinnerungen).Order().ToList();
+    var zurueck = !string.IsNullOrEmpty(Model.ReturnUrl) && Url.IsLocalUrl(Model.ReturnUrl) ? Model.ReturnUrl : "/kalender";
+}
+<form class="kal-d" method="post" asp-antiforgery="true" action="/kalender/speichern" data-kal-form>
+  <header>
+    <h2 data-kal-ueberschrift data-termin="@T("Neuer Termin")" data-aufgabe="@T("Neue Aufgabe")">@T(neu ? (termin ? "Neuer Termin" : "Neue Aufgabe") : termin ? "Termin bearbeiten" : "Aufgabe bearbeiten")</h2>
+    <span class="grow"></span>
+    <a class="icon-btn" href="@zurueck" data-kal-zu aria-label="@T("Schließen")"><svg class="i"><use href="#i-x" /></svg></a>
+  </header>
+  <div class="kal-d-inhalt">
+    @if (!neu) { <input type="hidden" name="Id" value="@Model.Id" /> <input type="hidden" name="Typ" value="@Model.Typ" /> }
+    <input type="hidden" name="DealId" value="@Model.DealId" /><input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+    @if (neu)
+    {
+      <div class="segmented seg-voll" data-kal-typ>
+        <label class="seg"><input type="radio" name="Typ" value="Termin" checked="@termin" />@T("Termin")</label>
+        <label class="seg"><input type="radio" name="Typ" value="Aufgabe" checked="@(!termin)" />@T("Aufgabe")</label>
+      </div>
+    }
+    <fieldset class="checks">
+      <legend>@T("Art")</legend>
+      <label class="check-pill" data-only="Aufgabe" hidden="@termin"><input type="radio" name="KategorieId" value="" checked="@(standard is null)" /><span>@T("Ohne Kategorie")</span></label>
+      @foreach (var k in Model.Kategorien.OrderBy(k => Array.IndexOf(arten, k.Name) is var i && i < 0 ? 99 : i))
+      {
+        var immer = arten.Contains(k.Name) || k.Id == Model.KategorieId;
+        <label class="check-pill" data-only="@(immer ? null : "Aufgabe")" hidden="@(!immer && termin)"><input type="radio" name="KategorieId" value="@k.Id" checked="@(k.Id == standard)" /><span>@T(k.Name)</span></label>
+      }
+    </fieldset>
+    <label class="field"><span>@T("Titel")</span>
+      <input class="input" name="Titel" value="@Model.Titel" maxlength="300" placeholder="@T(termin ? "Leer lassen: Art und Objekt werden zum Titel" : "Was ist zu tun?")" data-termin="@T("Leer lassen: Art und Objekt werden zum Titel")" data-aufgabe="@T("Was ist zu tun?")" data-kal-titel />
+      <span class="err" asp-validation-for="Titel"></span></label>
+    <div class="kal-zeiten">
+      <label class="field"><span>@T("Datum")</span><input class="input" type="date" name="Datum" value="@Model.Datum?.ToString("yyyy-MM-dd")" /></label>
+      <label class="field"><span>@T("Von")</span><input class="input" type="time" name="Von" value="@Model.Von?.ToString("HH\\:mm")" data-kal-von /></label>
+      <label class="field" data-only="Termin" hidden="@(!termin)"><span>@T("Bis")</span><input class="input" type="time" name="Bis" value="@Model.Bis?.ToString("HH\\:mm")" data-kal-bis /></label>
+    </div>
+    <span class="err" asp-validation-for="Datum"></span><span class="err" asp-validation-for="Von"></span><span class="err" asp-validation-for="Bis"></span>
+    <p class="hint">@T("Ohne Uhrzeit gilt der Eintrag für den ganzen Tag.")</p>
+    <div class="kal-zwei">
+      <div class="field"><span id="kal-kontakt">@T("Kontakt")</span>
+        <div class="picker" data-picker="/suche/kontakte"><input class="input" type="text" name="KontaktName" value="@Model.KontaktName" placeholder="@T("Name eingeben …")" autocomplete="off" aria-labelledby="kal-kontakt" data-picker-text />
+          <input type="hidden" name="KontaktId" value="@Model.KontaktId" data-picker-id /><div class="picker-list" data-picker-list hidden></div></div>
+        <span class="err" asp-validation-for="KontaktId"></span></div>
+      <div class="field"><span id="kal-objekt">@T("Objekt")</span>
+        <div class="picker" data-picker="/suche/objekte" data-kal-objekt><input class="input" type="text" name="ObjektName" value="@Model.ObjektName" placeholder="@T("Titel, Ort oder Nummer …")" autocomplete="off" aria-labelledby="kal-objekt" data-picker-text />
+          <input type="hidden" name="ObjektId" value="@Model.ObjektId" data-picker-id /><div class="picker-list" data-picker-list hidden></div></div>
+        <span class="err" asp-validation-for="ObjektId"></span></div>
+    </div>
+    <label class="field"><span>@T("Ort des Termins")</span><input class="input" name="Ort" value="@Model.Ort" maxlength="200" placeholder="@T("Wird aus dem Objekt übernommen")" data-kal-ort /></label>
+    <div class="kal-zwei">
+      <label class="field"><span>@T("Zuständig")</span><select class="input" name="Zustaendig">
+        <option value="" selected="@(Model.Zustaendig is null)">@T("Alle im Team")</option>
+        @foreach (var p in Model.Personen) { <option value="@p" selected="@(p == Model.Zustaendig)">@p</option> }</select></label>
+      @if (neu)
+      {
+        <label class="field"><span>@T("Wiederholen")</span><select class="input" name="Wiederholung" data-kal-wdh>
+          @foreach (var (wert, name) in new[] { ("", "Nie"), ("woche", "Jede Woche"), ("woche2", "Alle 2 Wochen"), ("monat", "Jeden Monat"), ("jahr", "Jedes Jahr") }) { <option value="@wert" selected="@(wert == (Model.Wiederholung ?? ""))">@T(name)</option> }</select></label>
+      }
+    </div>
+    @if (neu) { <label class="field" data-kal-wdh-bis><span>@T("Wiederholen bis")</span><input class="input" type="date" name="WiederholungBis" value="@Model.WiederholungBis?.ToString("yyyy-MM-dd")" /><span class="err" asp-validation-for="WiederholungBis"></span></label> }
+    <fieldset class="kal-erinnern">
+      <legend><svg class="i"><use href="#i-bell" /></svg>@T("Erinnerung") <span class="hint">@T("Per E-Mail an die zuständige Person")</span></legend>
+      <div class="checks">
+        @foreach (var m in minuten) { <label class="check-pill"><input type="checkbox" name="Erinnerungen" value="@m" checked="@Model.Erinnerungen.Contains(m)" /><span>@KalenderService.VorherText(m)</span></label> }
+      </div>
+      <div class="kal-eigene"><span>@T("Eigene Zeit")</span><input class="input input-sm" type="number" name="EigeneZahl" min="1" max="999" value="@Model.EigeneZahl" aria-label="@T("Eigene Zeit")" />
+        <select class="input input-sm" name="EigeneEinheit" aria-label="@T("Einheit")">@foreach (var (wert, name) in new[] { (1, "Minuten"), (60, "Stunden"), (1440, "Tage") }) { <option value="@wert" selected="@(wert == Model.EigeneEinheit)">@T(name)</option> }</select><span>@T("vorher")</span></div>
+      <span class="err" asp-validation-for="Erinnerungen"></span><span class="err" asp-validation-for="EigeneZahl"></span>
+    </fieldset>
+    <label class="field"><span>@T("Notiz")</span><textarea class="input" name="Beschreibung" rows="3">@Model.Beschreibung</textarea></label>
+  </div>
+  <footer><p class="err" data-kal-fehler role="alert"></p><span class="grow"></span><a class="btn btn-secondary" href="@zurueck" data-kal-zu>@T("Abbrechen")</a><button class="btn btn-primary" type="submit"><svg class="i"><use href="#i-check" /></svg>@T("Speichern")</button></footer>
+</form>

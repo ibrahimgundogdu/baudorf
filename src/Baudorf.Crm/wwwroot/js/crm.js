@@ -50,6 +50,7 @@
       text.placeholder = t === "Notiz" ? T("Notiz schreiben … (Gesprächsinhalt, nächste Schritte)") : T("Beschreibung (optional)");
       const titel = $(".composer-title", form);
       titel.required = t !== "Notiz";
+      $('input[name="faelligAm"]', form).required = t === "Termin"; // ohne Datum stünde der Termin nirgends im Kalender
     };
     $$(".composer-tabs .seg", form).forEach((b) => b.addEventListener("click", () => { setze(b.dataset.typ); (t => t.hidden ? text : t)($(".composer-title", form)).focus(); }));
     text.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") form.requestSubmit(); });
@@ -71,7 +72,7 @@
   });
 
   // ---------- Kontakt-Auswahl (Autocomplete)
-  $$("[data-picker]").forEach((p) => {
+  const auswahlfelder = (wurzel) => $$("[data-picker]", wurzel).forEach((p) => {
     const text = $("[data-picker-text]", p), id = $("[data-picker-id]", p), list = $("[data-picker-list]", p);
     let items = [], idx = -1;
     const render = () => {
@@ -81,7 +82,7 @@
         : `<div class="picker-empty">${T("Keine Treffer")}</div>`;
       list.hidden = false;
     };
-    const waehle = (k) => { id.value = k.id; text.value = k.name; list.hidden = true; };
+    const waehle = (k) => { id.value = k.id; text.value = k.name; list.hidden = true; p.dispatchEvent(new CustomEvent("picker:wahl", { bubbles: true, detail: k })); };
     const suche = debounce(async () => {
       const q = text.value.trim();
       if (q.length < 2) { list.hidden = true; return; }
@@ -101,6 +102,8 @@
     list.addEventListener("mousedown", (e) => { const b = e.target.closest("[data-i]"); if (b) { e.preventDefault(); waehle(items[+b.dataset.i]); } });
     text.addEventListener("blur", () => setTimeout(() => { list.hidden = true; }, 120));
   });
+  auswahlfelder(document);
+  window.crmAuswahlfelder = auswahlfelder; // für nachgeladene Formulare (kalender.js)
 
   // ---------- Befehlspalette (Strg/⌘ + K)
   const scrim = $("[data-palette]");

@@ -28,6 +28,7 @@ sqlcmd -S "localhost\SQL2025" -E -C -b -I -f 65001 -W -s "|" -i 03_pruefung.sql
 | `07_eingang.sql` | Tabelle `crm."Eingang"` für die Formulare der Websites. Mehrfach ausführbar, Aufruf steht im Skript. |
 | `08_eingang_bestaetigung.sql` | Zwei Spalten: wann und von wem ein Widerruf bestätigt wurde. Mehrfach ausführbar. |
 | `09_alte_anfragen.sql` | Läuft in der Datenbank der Website: übergibt Anfragen aus der Zeit vor der CRM-Anbindung an den Posteingang. |
+| `10_kalender.sql` | Kalender im CRM: Benutzer (E-Mail für Erinnerungen), Erinnerungen, Serien. Vor dem Deploy ausführen. |
 
 ```powershell
 .\05_export_postgres.ps1 -Ziel C:\Temp\crm-export
