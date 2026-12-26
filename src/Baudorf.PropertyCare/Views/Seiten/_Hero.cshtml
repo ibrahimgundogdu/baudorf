@@ -1,0 +1,91 @@
+@model IReadOnlyList<Baudorf.PropertyCare.Data.Banner>
+@{
+    var s = SiteOpt.Value;
+    var hatFilm = !string.IsNullOrWhiteSpace(s.Film);
+    var mehrere = Model.Count > 1;
+    bool Video(Baudorf.PropertyCare.Data.Banner b) => b.BildId is null && b.Standardbild == "hero" && !string.IsNullOrWhiteSpace(s.HeroVideo);
+    var hatVideo = Model.Any(Video);
+}
+<section class="hero @(mehrere ? "hero--slides" : "")" aria-label="@T("Einleitung", "Introduction")">
+  <div class="hero__media">
+    @for (var i = 0; i < Model.Count; i++)
+    {
+      var b = Model[i];
+      <div class="hero__bild @(i == 0 ? "is-on" : "")" data-slide-bild>
+        @if (Video(b))
+        {
+          <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="@Bilder.Url("hero-1672.webp")" aria-hidden="true">
+            <source src="@s.HeroVideo" type="video/mp4" />
+          </video>
+        }
+        else
+        {
+          <img src="@HeroBanner.Src(b)" srcset="@HeroBanner.Srcset(b)" sizes="100vw" alt="" fetchpriority="@(i == 0 ? "high" : "low")" style="object-position:@(b.FokusX)% @(b.FokusY)%" />
+        }
+      </div>
+    }
+  </div>
+  <div class="wrap hero__in">
+    <div class="hero__stapel">
+      @for (var i = 0; i < Model.Count; i++)
+      {
+        var b = Model[i];
+        var (zeilen, anfang, gold) = HeroBanner.Titel(b);
+        var knopf = HeroBanner.T(b.KnopfDe, b.KnopfEn);
+        var zusatz = HeroBanner.T(b.KnopfZusatzDe, b.KnopfZusatzEn);
+        <div class="hero__content @(i == 0 ? "is-on" : "")" id="hero-@(i + 1)" data-slide inert="@(i == 0 ? null : "")">
+          <span class="over gold-lt">@HeroBanner.T(b.OberzeileDe, b.OberzeileEn)</span>
+          @if (i == 0) { <h1 class="h1">@foreach (var z in zeilen) { @z<br /> }@anfang <em>@gold</em></h1> }
+          else { <h2 class="h1">@foreach (var z in zeilen) { @z<br /> }@anfang <em>@gold</em></h2> }
+          <p class="lead">@HeroBanner.T(b.TextDe, b.TextEn)</p>
+          <div class="hero__ctas">
+            <a class="btn btn--gold" href="~/kontakt">@T("Erstgespräch vereinbaren", "Book a first consultation")<svg class="i"><use href="#i-arrow" /></svg></a>
+            @if (hatFilm && b.Standardbild == "hero")
+            {
+              <button class="btn btn--glass" type="button" data-film-open>
+                <span class="play"><svg class="i"><use href="#i-play" /></svg></span>
+                <span>@T("Film ansehen", "Watch the film")<small>@T("So arbeiten wir", "How we work")@(s.FilmDauer is null ? "" : " · " + s.FilmDauer)</small></span>
+              </button>
+            }
+            else if (knopf != "" && !string.IsNullOrEmpty(b.KnopfZiel))
+            {
+              var anker = b.KnopfZiel[0] == '#';
+              <a class="btn btn--glass" href="@(anker ? b.KnopfZiel : Url.Content("~" + b.KnopfZiel))">
+                <span class="play"><svg class="i"><use href="@(anker ? "#i-down" : "#i-arrow")" /></svg></span>
+                <span>@knopf@if (zusatz != "") { <small>@zusatz</small> }</span>
+              </a>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <div class="hero__foot">
+      <span class="hero__cap"><svg class="i"><use href="#i-pin" /></svg>@T("Großraum Essen · Düsseldorf · Wuppertal", "Greater Essen · Düsseldorf · Wuppertal")</span>
+      <a class="hero__scroll" href="#beweis">@T("SCROLLEN", "SCROLL")<svg class="i"><use href="#i-down" /></svg></a>
+      @if (mehrere)
+      {
+        <div class="hero__tabs @(Model.Count > 2 ? "hero__tabs--viele" : "")" role="group" aria-label="@T("Banner wechseln", "Switch banner")">
+          @for (var i = 0; i < Model.Count; i++)
+          {
+            <button class="hero__tab @(i == 0 ? "is-on" : "")" type="button" data-slide-tab aria-controls="hero-@(i + 1)" aria-pressed="@(i == 0 ? "true" : "false")">
+              <span class="hero__fort" aria-hidden="true"></span>
+              <span class="hero__nr">@((i + 1).ToString("00"))</span><span class="hero__name">@HeroBanner.T(Model[i].ReiterDe, Model[i].ReiterEn)</span>
+            </button>
+          }
+          <button class="hero__pause" type="button" data-slide-pause data-play="@T("Automatischen Wechsel starten", "Start automatic rotation")" data-pause="@T("Automatischen Wechsel anhalten", "Pause automatic rotation")" aria-label="@T("Automatischen Wechsel anhalten", "Pause automatic rotation")"><svg class="i"><use href="#i-pause" /></svg></button>
+        </div>
+      }
+      else if (hatVideo)
+      {
+        <span class="hero__ctrl">
+          <button type="button" data-hero-toggle data-play="@T("Video abspielen", "Play video")" data-pause="@T("Video anhalten", "Pause video")" aria-label="@T("Video anhalten", "Pause video")"><svg class="i"><use href="#i-pause" /></svg></button>
+          <span class="bar" style="display:block;width:150px;height:3px;border-radius:2px;background:rgba(251,250,246,.25)"><span data-hero-bar style="display:block;height:3px;width:0;border-radius:2px;background:#E1C38E"></span></span>
+        </span>
+      }
+      else
+      {
+        <span></span>
+      }
+    </div>
+  </div>
+</section>

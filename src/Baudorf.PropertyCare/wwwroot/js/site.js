@@ -41,6 +41,33 @@
     sync();
   }
 
+  // Mehrere Banner: Wechsel, sobald der Fortschrittsbalken voll ist. Eigene Auswahl oder Pause hält an (WCAG 2.2.2)
+  var hero = document.querySelector(".hero--slides");
+  if (hero) {
+    var texte = hero.querySelectorAll("[data-slide]"), bilder = hero.querySelectorAll("[data-slide-bild]"), tabs = hero.querySelectorAll("[data-slide-tab]");
+    var pauseBtn = hero.querySelector("[data-slide-pause]");
+    var zeige = function (n) {
+      tabs.forEach(function (t, i) {
+        var an = i === n;
+        t.classList.toggle("is-on", an); t.setAttribute("aria-pressed", String(an));
+        texte[i].classList.toggle("is-on", an); texte[i].inert = !an;
+        bilder[i].classList.toggle("is-on", an);
+      });
+    };
+    var halte = function (an, fest) {
+      hero.classList.toggle("is-pause", an); hero.classList.toggle("is-fest", !!fest);
+      pauseBtn.querySelector("use").setAttribute("href", an ? "#i-play" : "#i-pause");
+      pauseBtn.setAttribute("aria-label", pauseBtn.getAttribute(an ? "data-play" : "data-pause"));
+      if (video && !reduce) { if (an && !fest) video.pause(); else video.play(); }
+    };
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { zeige(i); halte(true, true); });
+      t.addEventListener("animationend", function (e) { if (e.animationName === "hero-fort") zeige((i + 1) % tabs.length); });
+    });
+    pauseBtn.addEventListener("click", function () { halte(!hero.classList.contains("is-pause")); });
+    if (reduce) pauseBtn.hidden = true;
+  }
+
   // Film (Overlay)
   var film = document.querySelector("[data-film]");
   if (film) {

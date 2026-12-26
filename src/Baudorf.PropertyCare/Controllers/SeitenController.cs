@@ -5,14 +5,14 @@ using Microsoft.Extensions.Options;
 
 namespace Baudorf.PropertyCare.Controllers;
 
-/// <summary>Öffentliche Seiten. Inhalte kommen aus <see cref="Inhalte"/>.</summary>
-public class SeitenController(IOptions<SiteOptions> site, IOptions<Baudorf.Shared.Security.TurnstileOptions> turnstile) : Controller
+/// <summary>Öffentliche Seiten. Inhalte kommen aus <see cref="Inhalte"/>, die Banner der Startseite aus der Datenbank.</summary>
+public class SeitenController(IOptions<SiteOptions> site, IOptions<Baudorf.Shared.Security.TurnstileOptions> turnstile, HeroBanner banner) : Controller
 {
     [HttpGet("/")]
-    public IActionResult Start()
+    public async Task<IActionResult> Start()
     {
         ViewData["TurnstileSiteKey"] = turnstile.Value.Enabled ? turnstile.Value.SiteKey : null;
-        return View();
+        return View(await banner.AktiveAsync());
     }
 
     [HttpGet("/leistungen")] public IActionResult Leistungen() => View();

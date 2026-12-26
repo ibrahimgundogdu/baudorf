@@ -107,3 +107,28 @@ public sealed class CareHinweiseVm
     public int Beantwortet { get; init; }
     public List<CareHinweisZeile> Zeilen { get; init; } = [];
 }
+
+public sealed class CareBannerForm
+{
+    public int Id { get; set; }
+    [Required(ErrorMessage = "Bitte einen kurzen Namen angeben."), StringLength(24, ErrorMessage = "Der Name darf höchstens 24 Zeichen haben.")] public string ReiterDe { get; set; } = "";
+    [StringLength(24, ErrorMessage = "Der englische Name darf höchstens 24 Zeichen haben.")] public string? ReiterEn { get; set; }
+    [Required(ErrorMessage = "Bitte die kleine Zeile über dem Titel ausfüllen."), StringLength(80)] public string OberzeileDe { get; set; } = "";
+    [StringLength(80)] public string? OberzeileEn { get; set; }
+    [Required(ErrorMessage = "Bitte einen Titel angeben."), StringLength(80, ErrorMessage = "Der Titel darf höchstens 80 Zeichen haben.")] public string TitelDe { get; set; } = "";
+    [StringLength(80, ErrorMessage = "Der englische Titel darf höchstens 80 Zeichen haben.")] public string? TitelEn { get; set; }
+    [Required(ErrorMessage = "Bitte einen Text angeben."), StringLength(220, ErrorMessage = "Der Text darf höchstens 220 Zeichen haben.")] public string TextDe { get; set; } = "";
+    [StringLength(220, ErrorMessage = "Der englische Text darf höchstens 220 Zeichen haben.")] public string? TextEn { get; set; }
+    [StringLength(40)] public string? KnopfDe { get; set; }
+    [StringLength(40)] public string? KnopfEn { get; set; }
+    [StringLength(50)] public string? KnopfZusatzDe { get; set; }
+    [StringLength(50)] public string? KnopfZusatzEn { get; set; }
+    [StringLength(100)] public string? KnopfZiel { get; set; }
+    [Range(0, 100)] public int FokusX { get; set; } = 50;
+    [Range(0, 100)] public int FokusY { get; set; } = 50;
+    public bool Aktiv { get; set; }
+    // Nur Anzeige
+    public string? BildUrl { get; set; }
+    public bool EigenesBild { get; set; }
+    public bool HatStandard { get; set; }
+}

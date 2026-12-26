@@ -1,10 +1,11 @@
+@model IReadOnlyList<Baudorf.PropertyCare.Data.Banner>
 @{
     ViewData["HeroNav"] = true;
     var s = SiteOpt.Value;
     var hatFilm = !string.IsNullOrWhiteSpace(s.Film);
 }
 @section Head {
-  <link rel="preload" as="image" href="@Bilder.Url("hero-1672.webp")" imagesrcset="@Bilder.Srcset("hero")" imagesizes="100vw" />
+  <link rel="preload" as="image" href="@HeroBanner.Src(Model[0])" imagesrcset="@HeroBanner.Srcset(Model[0])" imagesizes="100vw" />
   <script type="application/ld+json">
   {
     "@@context": "https://schema.org",
@@ -22,59 +23,7 @@
   </script>
 }
 
-<section class="hero" aria-label="@T("Einleitung", "Introduction")">
-  <div class="hero__media">
-    @if (!string.IsNullOrWhiteSpace(s.HeroVideo))
-    {
-      <video data-hero-video autoplay muted loop playsinline preload="metadata" poster="@Bilder.Url("hero-1672.webp")" aria-hidden="true">
-        <source src="@s.HeroVideo" type="video/mp4" />
-      </video>
-    }
-    else
-    {
-      <img src="@Bilder.Url("hero-1672.webp")" srcset="@Bilder.Srcset("hero")" sizes="100vw" width="1672" height="941" alt="" fetchpriority="high" />
-    }
-  </div>
-  <div class="wrap hero__in">
-    <div class="hero__content">
-      <span class="over gold-lt">@T("Ihre persönliche Immobilienrepräsentanz · Ruhrgebiet", "Your personal property representation · Ruhr region")</span>
-      <h1 class="h1">@T("Ihr Eigentum.", "Your property.")<br />@T("Unsere", "Our") <em>@T("Verantwortung.", "responsibility.")</em></h1>
-      <p class="lead">@T("Wir sind vor Ort, wenn Sie es nicht sein können. Persönlich, diskret und mit dem geschulten Blick einer Architektin.", "We are there when you cannot be. Personal, discreet and with the trained eye of an architect.")</p>
-      <div class="hero__ctas">
-        <a class="btn btn--gold" href="~/kontakt">@T("Erstgespräch vereinbaren", "Book a first consultation")<svg class="i"><use href="#i-arrow" /></svg></a>
-        @if (hatFilm)
-        {
-          <button class="btn btn--glass" type="button" data-film-open>
-            <span class="play"><svg class="i"><use href="#i-play" /></svg></span>
-            <span>@T("Film ansehen", "Watch the film")<small>@T("So arbeiten wir", "How we work")@(s.FilmDauer is null ? "" : " · " + s.FilmDauer)</small></span>
-          </button>
-        }
-        else
-        {
-          <a class="btn btn--glass" href="#leistungen">
-            <span class="play"><svg class="i"><use href="#i-down" /></svg></span>
-            <span>@T("Leistungen entdecken", "Discover our services")<small>@T("Fünf Bereiche, ein Ansprechpartner", "Five areas, one contact")</small></span>
-          </a>
-        }
-      </div>
-    </div>
-    <div class="hero__foot">
-      <span class="hero__cap"><svg class="i"><use href="#i-pin" /></svg>@T("Großraum Essen · Düsseldorf · Wuppertal", "Greater Essen · Düsseldorf · Wuppertal")</span>
-      <a class="hero__scroll" href="#beweis">@T("SCROLLEN", "SCROLL")<svg class="i"><use href="#i-down" /></svg></a>
-      @if (!string.IsNullOrWhiteSpace(s.HeroVideo))
-      {
-        <span class="hero__ctrl">
-          <button type="button" data-hero-toggle data-play="@T("Video abspielen", "Play video")" data-pause="@T("Video anhalten", "Pause video")" aria-label="@T("Video anhalten", "Pause video")"><svg class="i"><use href="#i-pause" /></svg></button>
-          <span class="bar" style="display:block;width:150px;height:3px;border-radius:2px;background:rgba(251,250,246,.25)"><span data-hero-bar style="display:block;height:3px;width:0;border-radius:2px;background:#E1C38E"></span></span>
-        </span>
-      }
-      else
-      {
-        <span></span>
-      }
-    </div>
-  </div>
-</section>
+<partial name="_Hero" model="Model" />
 
 @if (hatFilm)
 {

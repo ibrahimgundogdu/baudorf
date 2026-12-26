@@ -22,6 +22,7 @@ public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(opti
     public DbSet<Einladung> Einladungen => Set<Einladung>();
     public DbSet<Zugangsanfrage> Zugangsanfragen => Set<Zugangsanfrage>();
     public DbSet<ZugangsProtokoll> ZugangsProtokolle => Set<ZugangsProtokoll>();
+    public DbSet<Banner> Banner => Set<Banner>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -52,6 +53,7 @@ public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(opti
         b.Entity<Einladung>().HasIndex(x => x.TokenHash).IsUnique();
         b.Entity<Einladung>().HasIndex(x => new { x.ObjektId, x.Email });
         b.Entity<Zugangsanfrage>().HasIndex(x => new { x.Status, x.ErstelltAm });
+        b.Entity<Banner>().HasIndex(x => x.BildId);
         b.Entity<ZugangsProtokoll>().HasIndex(x => x.Zeitpunkt);
     }
 }

@@ -339,3 +339,48 @@ public class ZugangsProtokoll
     [MaxLength(200)] public string Von { get; set; } = "";
     [MaxLength(500)] public string? Details { get; set; }
 }
+
+// ---------------------------------------------------------------------------
+// Startseite: Hero-Banner. Andrea pflegt Foto und Texte selbst im CRM (/care/banner),
+// die Website zeigt die aktiven Banner in dieser Reihenfolge.
+// ---------------------------------------------------------------------------
+
+public class Banner
+{
+    public const int MaxAnzahl = 4;
+    /// <summary>Bildgrößen im Speicher; die größte Datei kann schmaler sein (siehe BildBreite).</summary>
+    public static readonly int[] Groessen = [800, 1280, 2000];
+    public static string BildPfad(Guid bild, int groesse) => $"banner/{bild:N}/{groesse}.jpg";
+
+    public int Id { get; set; }
+    public int Reihenfolge { get; set; }
+    public bool Aktiv { get; set; }
+    /// <summary>Kurzer Name im Umschalter, z. B. "Wohnen".</summary>
+    [MaxLength(24)] public string ReiterDe { get; set; } = "";
+    [MaxLength(24)] public string? ReiterEn { get; set; }
+    [MaxLength(80)] public string OberzeileDe { get; set; } = "";
+    [MaxLength(80)] public string? OberzeileEn { get; set; }
+    /// <summary>Höchstens zwei Zeilen; das letzte Wort erscheint in Gold.</summary>
+    [MaxLength(80)] public string TitelDe { get; set; } = "";
+    [MaxLength(80)] public string? TitelEn { get; set; }
+    [MaxLength(220)] public string TextDe { get; set; } = "";
+    [MaxLength(220)] public string? TextEn { get; set; }
+    /// <summary>Zweiter Knopf neben "Erstgespräch vereinbaren"; ohne Ziel wird er nicht gezeigt.</summary>
+    [MaxLength(40)] public string? KnopfDe { get; set; }
+    [MaxLength(40)] public string? KnopfEn { get; set; }
+    [MaxLength(50)] public string? KnopfZusatzDe { get; set; }
+    [MaxLength(50)] public string? KnopfZusatzEn { get; set; }
+    [MaxLength(100)] public string? KnopfZiel { get; set; }
+    /// <summary>Mitgeliefertes Bild der Website ("hero"), solange kein eigenes Foto hochgeladen ist.</summary>
+    [MaxLength(20)] public string? Standardbild { get; set; }
+    /// <summary>Eigenes Foto. Jede neue Datei bekommt eine neue Id, damit Browser sie sofort neu laden.</summary>
+    public Guid? BildId { get; set; }
+    public int BildBreite { get; set; }
+    /// <summary>Bildausschnitt in Prozent (0 = links/oben, 100 = rechts/unten).</summary>
+    public int FokusX { get; set; } = 50;
+    public int FokusY { get; set; } = 50;
+    public DateTime GeaendertAm { get; set; } = DateTime.UtcNow;
+    [MaxLength(120)] public string? GeaendertVon { get; set; }
+
+    public bool HatBild => BildId is not null || Standardbild is not null;
+}

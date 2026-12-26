@@ -1,0 +1,29 @@
+@using Baudorf.Crm.Controllers
+@model List<PC.Banner>
+@{
+    ViewData["Title"] = "Banner";
+    ViewData["Nav"] = "care-banner";
+}
+<header class="page-head">
+  <div><h1 class="title">Banner</h1><p class="row-sub">Großes Bild oben auf der Startseite von baudorf-propertycare.de. Bei mehreren sichtbaren Bannern wechseln sie automatisch.</p></div>
+  @if (Model.Count < PC.Banner.MaxAnzahl) { <a class="btn btn-primary" href="/care/banner/neu"><svg class="i"><use href="#i-plus" /></svg>Neues Banner</a> }
+</header>
+<div class="care-liste">
+  @for (var i = 0; i < Model.Count; i++)
+  {
+    var b = Model[i];
+    var bild = CareBannerController.BildUrl(b, 800);
+    <div class="mrow banner-zeile">
+      <a class="banner-link" href="/care/banner/@b.Id">
+        @if (bild is not null) { <img class="banner-mini" src="@bild" alt="" style="object-position:@(b.FokusX)% @(b.FokusY)%" /> } else { <span class="banner-mini banner-leer"><svg class="i"><use href="#i-image" /></svg></span> }
+        <span class="row-main"><span class="row-title">@b.ReiterDe</span><span class="row-sub">@b.TitelDe.Replace("\n", " ")</span>
+          @if (b.Aktiv) { <span class="tag tag-green">Auf der Website</span> } else if (!b.HatBild) { <span class="tag tag-amber">Foto fehlt</span> } else { <span class="tag tag-gray">Ausgeblendet</span> }</span>
+      </a>
+      <form method="post" asp-antiforgery="true" action="/care/banner/@b.Id/verschieben" class="banner-ordnen">
+        <button class="icon-btn" name="hoch" value="true" disabled="@(i == 0)" aria-label="@b.ReiterDe nach oben" title="Nach oben"><svg class="i hoch"><use href="#i-chevron-down" /></svg></button>
+        <button class="icon-btn" name="hoch" value="false" disabled="@(i == Model.Count - 1)" aria-label="@b.ReiterDe nach unten" title="Nach unten"><svg class="i"><use href="#i-chevron-down" /></svg></button>
+      </form>
+    </div>
+  }
+</div>
+@section Skripte { <partial name="_CareSkripte" /> }

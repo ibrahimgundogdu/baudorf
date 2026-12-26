@@ -23,6 +23,8 @@
       @if (Model.Entwuerfe > 0) { <span class="count" title="Entwürfe">@Model.Entwuerfe</span> }</a>
     <a class="@Cls("care-hinweise")" aria-current="@Aria("care-hinweise")" href="/care/hinweise"><svg class="i"><use href="#i-message" /></svg><span>Hinweise</span>
       @if (Model.Antworten > 0) { <span class="badge" title="Antworten von Kunden">@Model.Antworten</span> }</a>
+    <div class="nav-label">Website</div>
+    <a class="@Cls("care-banner")" aria-current="@Aria("care-banner")" href="/care/banner"><svg class="i"><use href="#i-image" /></svg><span>Banner</span></a>
   </nav>
 
   <div class="me">

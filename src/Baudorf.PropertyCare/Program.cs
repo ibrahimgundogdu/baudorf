@@ -34,6 +34,8 @@ if (string.IsNullOrWhiteSpace(lokalerSpeicher)) lokalerSpeicher = Path.Combine(b
 builder.Services.AddDateiSpeicher(config, lokalerSpeicher, r2Pflicht: !builder.Environment.IsDevelopment());
 builder.Services.AddScoped<Kundenzugang>();
 builder.Services.AddScoped<Zugaenge>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<HeroBanner>();
 builder.Services.AddHttpContextAccessor();
 
 // --- Kundenbereich: Anmeldung ausschließlich über Baudorf ID (auth.baudorf.de)
