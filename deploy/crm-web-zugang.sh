@@ -4,7 +4,7 @@
 #   sudo ./crm-web-zugang.sh
 #
 # - baudorf veritabanında kısıtlı rol baudorf_crm_web: yalnızca ilanlar, fotoğraf bağlantıları,
-#   medya listesi, seçenek listesi ve blog. Kullanıcılara, taleplere ve ayarlara erişemez.
+#   medya listesi, seçenek listesi, blog ve ekip. Kullanıcılara, taleplere ve ayarlara erişemez.
 # - Bağlantıyı ve R2 değerlerini /etc/baudorf/baudorf-crm.env'e ekler (değerler ekrana yazılmaz).
 # - Tekrar çalıştırılırsa yalnızca izinleri günceller (yeni bölüm eklendiğinde gerekir).
 # ==========================================================================
@@ -17,7 +17,7 @@ rechte() {
   psql_pg -d "$DB" --single-transaction <<SQL
 GRANT CONNECT ON DATABASE "$DB" TO $ROLE;
 GRANT USAGE ON SCHEMA public TO $ROLE;
-GRANT SELECT, INSERT, UPDATE, DELETE ON "Properties", "PropertyMedia", "BlogPosts" TO $ROLE;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "Properties", "PropertyMedia", "BlogPosts", "TeamMembers" TO $ROLE;
 GRANT SELECT, INSERT ON "MediaAssets" TO $ROLE;
 GRANT SELECT ON "LookupOptions" TO $ROLE;
 SQL

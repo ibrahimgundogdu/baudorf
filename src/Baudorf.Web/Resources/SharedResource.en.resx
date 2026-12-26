@@ -73,4 +73,7 @@
   <data name="Beiträge können jetzt auch im CRM bearbeitet werden:" xml:space="preserve">
     <value>Posts can now also be edited in the CRM:</value>
   </data>
+  <data name="Das Team kann jetzt auch im CRM bearbeitet werden:" xml:space="preserve">
+    <value>The team can now also be edited in the CRM:</value>
+  </data>
 </root>

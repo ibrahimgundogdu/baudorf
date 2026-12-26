@@ -4,7 +4,6 @@
     ViewData["Title"] = neu ? T("Neuer Beitrag") : Model.Titel;
     ViewData["Nav"] = "web-blog";
     var action = neu ? "/web/blog/neu" : $"/web/blog/{Model.Id}";
-    var hatBild = !string.IsNullOrEmpty(Model.CoverUrl);
 }
 <link rel="stylesheet" href="~/lib/quill/quill.snow.css" asp-append-version="true" />
 <nav class="crumbs"><a href="/web/blog">Blog</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>
@@ -12,7 +11,7 @@
   <h1 class="title web-titel">@ViewData["Title"]</h1>
   @if (Model.Seite is not null) { <div class="head-actions"><a class="btn btn-secondary" href="@Model.Seite" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg>@T("Auf der Website ansehen")</a></div> }
 </header>
-<form method="post" asp-antiforgery="true" action="@action" class="form web-form" data-beitrag>
+<form method="post" asp-antiforgery="true" action="@action" class="form web-form" data-web-formular>
   <input type="hidden" asp-for="Stand" />
   @if (!ViewData.ModelState.IsValid)
   {
@@ -29,22 +28,14 @@
     <label class="field"><span>@T("Titel")</span><input class="input" asp-for="Titel" maxlength="200" /><span asp-validation-for="Titel" class="err"></span></label>
     <label class="field"><span>@T("Einleitung")</span><textarea class="input" asp-for="Excerpt" rows="3" maxlength="400"></textarea><span asp-validation-for="Excerpt" class="err"></span></label>
     <div data-editor></div>
-    <textarea class="input" asp-for="Body" rows="14" aria-labelledby="text"></textarea>
+    <textarea class="input" asp-for="Body" rows="14" data-text aria-labelledby="text"></textarea>
     <label class="field"><span>@T("Kategorie")</span><input class="input" asp-for="Kategorie" list="kategorien" autocomplete="off" /><span asp-validation-for="Kategorie" class="err"></span></label>
     <datalist id="kategorien">@foreach (var k in Model.Kategorien) { <option value="@k"></option> }</datalist>
   </section>
 
   <section class="card form-sec">
     <h2>@T("Titelbild")</h2>
-    <input type="hidden" asp-for="CoverUrl" />
-    <img class="web-titelbild" src="@(hatBild ? Web.Bild(Model.CoverUrl!) : null)" alt="@T("Titelbild")" hidden="@(!hatBild)" data-bild />
-    <p class="err" role="alert" data-foto-fehler>@(ViewData.ModelState["CoverUrl"]?.Errors.FirstOrDefault()?.ErrorMessage)</p>
-    <div class="banner-foto">
-      <label class="btn btn-secondary"><svg class="i"><use href="#i-upload" /></svg><span data-foto-text>@T("Foto hochladen")</span><input type="file" accept="image/*" hidden data-foto-datei /></label>
-      <button type="button" class="btn btn-ghost" data-mediathek><svg class="i"><use href="#i-image" /></svg>@T("Aus Mediathek wählen")</button>
-      <button type="button" class="btn btn-ghost danger" hidden="@(!hatBild)" data-bild-weg>@T("Entfernen")</button>
-    </div>
-    <p class="hint">@T("Das Bild erscheint oben im Beitrag und in der Übersicht. Es gilt erst nach dem Speichern.")</p>
+    <partial name="_WebBild" model="@(new WebBild("CoverUrl", Model.CoverUrl, "Titelbild", "Das Bild erscheint oben im Beitrag und in der Übersicht. Es gilt erst nach dem Speichern."))" />
   </section>
 
   <section class="card form-sec">
@@ -67,5 +58,5 @@
 @section Skripte {
   <script src="~/lib/quill/quill.js" asp-append-version="true"></script>
   <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
-  <script src="~/js/web-blog.js" asp-append-version="true"></script>
+  <script src="~/js/web-formular.js" asp-append-version="true"></script>
 }

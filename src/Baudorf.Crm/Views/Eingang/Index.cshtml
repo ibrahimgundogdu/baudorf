@@ -1,12 +1,14 @@
 @model EingaengeVm
 @{
     ViewData["Title"] = T("Posteingang");
-    ViewData["Nav"] = Model.Quelle == "care" ? "care-eingang" : "eingang";
+    var basis = (string)ViewData["Basis"]!;
+    ViewData["Nav"] = basis switch { "/web/eingang" => "web-eingang", "/care/eingang" => "care-eingang", _ => "eingang" };
+    var alle = basis == "/eingang";
     string Url(string? filter = null, string? quelle = "", int? seite = null)
     {
         var f = filter ?? Model.Filter;
         var q = quelle == "" ? Model.Quelle : quelle;
-        return "/eingang" + QueryString.Create(new Dictionary<string, string?> { ["filter"] = f == "offen" ? null : f, ["quelle"] = q, ["seite"] = seite?.ToString() }.Where(x => x.Value is not null));
+        return basis + QueryString.Create(new Dictionary<string, string?> { ["filter"] = f == "offen" ? null : f, ["quelle"] = q, ["seite"] = seite?.ToString() }.Where(x => x.Value is not null));
     }
 }
 <header class="page-head">
@@ -21,7 +23,7 @@
     <a class="seg @(Model.Filter == "neu" ? "active" : "")" href="@Url("neu")">@T("Neu") <span class="seg-n">@Model.Neu</span></a>
     <a class="seg @(Model.Filter == "erledigt" ? "active" : "")" href="@Url("erledigt")">@T("Erledigt")</a>
   </div>
-  @if (Model.DarfCare)
+  @if (alle && Model.DarfCare)
   {
     <div class="chips">
       <a class="chip @(Model.Quelle is null ? "chip-on" : "")" href="@Url(quelle: null)">@T("Alle")</a>
@@ -38,15 +40,15 @@ else
 {
   <div class="table-wrap">
     <table class="grid">
-      <thead><tr><th class="col-name">@T("Name")</th><th>@T("Art")</th><th>@T("Betreff")</th><th>@T("Website")</th><th>@T("Status")</th><th>@T("Zuständig")</th><th>@T("Gesendet")</th></tr></thead>
+      <thead><tr><th class="col-name">@T("Name")</th><th>@T("Art")</th><th>@T("Betreff")</th>@if (alle) { <th>@T("Website")</th> }<th>@T("Status")</th><th>@T("Zuständig")</th><th>@T("Gesendet")</th></tr></thead>
       <tbody>
         @foreach (var e in Model.Zeilen)
         {
-          <tr data-href="/eingang/@e.Id">
-            <td class="col-name"><a class="cell-name" href="/eingang/@e.Id"><span class="av av-20 av-@Fmt.Farbe(e.Name)">@Fmt.Initialen(e.Name)</span><span class="truncate">@e.Name</span></a></td>
+          <tr data-href="@basis/@e.Id">
+            <td class="col-name"><a class="cell-name" href="@basis/@e.Id"><span class="av av-20 av-@Fmt.Farbe(e.Name)">@Fmt.Initialen(e.Name)</span><span class="truncate">@e.Name</span></a></td>
             <td><partial name="_EingangArt" model="e.Art" /></td>
             <td><span class="truncate eingang-betreff">@(e.Betreff ?? e.Nachricht)</span></td>
-            <td class="nowrap">@e.Quelle</td>
+            @if (alle) { <td class="nowrap">@e.Quelle</td> }
             <td><partial name="_EingangStatus" model="e.Status" /></td>
             <td class="nowrap muted">@e.Zustaendig</td>
             <td class="nowrap muted" title="@Fmt.DatumZeit(e.ErstelltAm)">@Fmt.Relativ(e.ErstelltAm)</td>

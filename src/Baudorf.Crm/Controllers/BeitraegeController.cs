@@ -1,7 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using Baudorf.Crm.Models;
 using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.Web;
@@ -75,7 +72,7 @@ public class BeitraegeController(ApplicationDbContext db, WebStatus web, ILogger
         b.Slug = await FreierSlugAsync(Leer(f.Slug) ?? b.Titel, id);
         b.Excerpt = Leer(f.Excerpt); b.CoverUrl = bild; b.Kategorie = Leer(f.Kategorie); b.Tags = Leer(f.Tags);
         // Unverändert abgeschickter Text bleibt Zeichen für Zeichen, wie er ist.
-        if (Zeilen(f.Body) != Zeilen(b.Body)) b.Body = WebHtml.Saeubern(f.Body);
+        if (!WebHtml.Gleich(f.Body, b.Body)) b.Body = WebHtml.Saeubern(f.Body);
         b.MetaTitle = Leer(f.MetaTitle); b.MetaDescription = Leer(f.MetaDescription);
         b.IstVeroeffentlicht = f.IstVeroeffentlicht;
         // Die Website zeigt das Datum in UTC: Mittag, damit überall derselbe Tag steht.
@@ -103,11 +100,8 @@ public class BeitraegeController(ApplicationDbContext db, WebStatus web, ILogger
 
     private static DateOnly? Tag(BlogPost b) => b.PublishedAt is { } p ? DateOnly.FromDateTime(p.UtcDateTime) : null;
 
-    /// <summary>Fingerabdruck des gespeicherten Inhalts: Beiträge haben kein Änderungsdatum.</summary>
-    private static string Stand(BlogPost b) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
-        new object?[] { b.Titel, b.Slug, b.Excerpt, b.Body, b.CoverUrl, b.Kategorie, b.Tags, b.MetaTitle, b.MetaDescription, b.IstVeroeffentlicht, b.PublishedAt?.UtcTicks }))))[..16];
-
-    private static string Zeilen(string? s) => (s ?? "").Replace("\r\n", "\n").Trim();
+    private static string Stand(BlogPost b) =>
+        WebStand.Von(b.Titel, b.Slug, b.Excerpt, b.Body, b.CoverUrl, b.Kategorie, b.Tags, b.MetaTitle, b.MetaDescription, b.IstVeroeffentlicht, b.PublishedAt?.UtcTicks);
 
     private async Task<string> FreierSlugAsync(string aus, int id)
     {

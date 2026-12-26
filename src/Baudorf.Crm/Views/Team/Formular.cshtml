@@ -1,0 +1,51 @@
+@model TeamForm
+@{
+    var neu = Model.Id == 0;
+    ViewData["Title"] = neu ? T("Neue Person") : Model.Name;
+    ViewData["Nav"] = "web-team";
+    var action = neu ? "/web/team/neu" : $"/web/team/{Model.Id}";
+}
+<link rel="stylesheet" href="~/lib/quill/quill.snow.css" asp-append-version="true" />
+<nav class="crumbs"><a href="/web/team">Team</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@ViewData["Title"]</span></nav>
+<header class="page-head">
+  <h1 class="title web-titel">@ViewData["Title"]</h1>
+  @if (!neu && Model.IstSichtbar) { <div class="head-actions"><a class="btn btn-secondary" href="@Web.BaseUrl/#ueber" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg>@T("Auf der Website ansehen")</a></div> }
+</header>
+<form method="post" asp-antiforgery="true" action="@action" class="form web-form" data-web-formular>
+  <input type="hidden" asp-for="Stand" />
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@(ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage ?? T("Bitte die markierten Felder prüfen."))</span></div>
+  }
+  <section class="card form-sec">
+    <h2>@T("Person")</h2>
+    <label class="switch"><input type="checkbox" asp-for="IstSichtbar" /><span class="switch-ui"></span><span>@T("Auf der Website zeigen")</span></label>
+    <label class="field"><span>@T("Name")</span><input class="input" asp-for="Name" autocomplete="off" /><span asp-validation-for="Name" class="err"></span></label>
+    <label class="field"><span>@T("Funktion")</span><textarea class="input" asp-for="Rolle" rows="2" maxlength="160"></textarea><span asp-validation-for="Rolle" class="err"></span></label>
+    <p class="hint">@T("Mehrere Funktionen mit · trennen. Bei der ersten Person steht die erste Funktion auch unter dem großen Foto.")</p>
+  </section>
+
+  <section class="card form-sec">
+    <h2 id="text">@T("Vorstellung")</h2>
+    <div data-editor></div>
+    <textarea class="input" asp-for="Bio" rows="10" aria-labelledby="text" data-text></textarea>
+  </section>
+
+  <section class="card form-sec">
+    <h2>@T("Foto")</h2>
+    <partial name="_WebBild" model="@(new WebBild("FotoUrl", Model.FotoUrl, "Foto", "Die Website schneidet das Foto quadratisch zu. Es gilt erst nach dem Speichern.", true))" />
+  </section>
+
+  <div class="form-actions">
+    @if (!neu) { <button class="btn btn-ghost banner-weg" type="submit" form="loeschen" aria-label="@T("Löschen")"><svg class="i"><use href="#i-trash" /></svg><span class="hide-sm">@T("Löschen")</span></button> }
+    <a class="btn btn-ghost" href="/web/team">@T("Abbrechen")</a>
+    <button class="btn btn-primary" type="submit" data-speichern>@T(neu ? "Anlegen" : "Speichern")</button>
+  </div>
+</form>
+@if (!neu) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Diese Person endgültig löschen? Wenn sie nur nicht mehr sichtbar sein soll, reicht es, „Auf der Website zeigen“ auszuschalten.")"></form> }
+<partial name="_WebMediathek" />
+@section Skripte {
+  <script src="~/lib/quill/quill.js" asp-append-version="true"></script>
+  <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
+  <script src="~/js/web-formular.js" asp-append-version="true"></script>
+}

@@ -64,6 +64,21 @@ public sealed class InseratForm
     public string? Seite { get; set; }
 }
 
+/// <summary>Bildauswahl in einem Formular (_WebBild).</summary>
+public sealed record WebBild(string Feld, string? Url, string Titel, string Hinweis, bool Quadrat = false);
+
+public sealed class TeamForm
+{
+    public int Id { get; set; }
+    public string? Stand { get; set; }
+
+    [Required(ErrorMessage = "Bitte einen Namen eingeben."), StringLength(120)] public string? Name { get; set; }
+    [StringLength(160)] public string? Rolle { get; set; }
+    public string? Bio { get; set; }
+    [StringLength(500)] public string? FotoUrl { get; set; }
+    public bool IstSichtbar { get; set; } = true;
+}
+
 public sealed class BeitragForm
 {
     public int Id { get; set; }

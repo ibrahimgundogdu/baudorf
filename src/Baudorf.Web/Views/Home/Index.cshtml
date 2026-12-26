@@ -273,24 +273,24 @@
     </section>
 }
 
-@{ var ueber = Model.Sec("ueber-uns"); var andrea = Model.Team.FirstOrDefault(); var ayla = Model.Team.Skip(1).FirstOrDefault(); }
-@if (ueber is not null && andrea is not null)
+@{ var ueber = Model.Sec("ueber-uns"); var erste = Model.Team.FirstOrDefault(); }
+@if (ueber is not null && erste is not null)
 {
     <section id="ueber" class="hx-sec hx-sec--surface">
         <div class="hx-wrap">
             <div class="hx-split hx-split--rev">
                 <div class="hx-ueber__intro" data-reveal>
                     <div class="hx-eyebrow"><span>@ueber.Overline</span></div>
-                    <h2>@andrea.Name</h2>
-                    @if (!string.IsNullOrWhiteSpace(andrea.Rolle)) { <p class="hx-ueber__role">@andrea.Rolle.RoleLines()</p> }
+                    <h2>@erste.Name</h2>
+                    @if (!string.IsNullOrWhiteSpace(erste.Rolle)) { <p class="hx-ueber__role">@erste.Rolle.RoleLines()</p> }
                     <div class="hx-ueber__bio hx-prose">
-                        @if ((andrea.Bio ?? "").Contains('<'))
+                        @if ((erste.Bio ?? "").Contains('<'))
                         {
-                            @Html.Raw(andrea.Bio)
+                            @Html.Raw(erste.Bio)
                         }
                         else
                         {
-                            @foreach (var para in (andrea.Bio ?? "").Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+                            @foreach (var para in (erste.Bio ?? "").Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
                             {
                                 <p>@para</p>
                             }
@@ -312,22 +312,22 @@
                     </div>
                 </div>
                 <div class="hx-ueber__photo" data-reveal>
-                    @if (!string.IsNullOrWhiteSpace(andrea.FotoUrl)) { <img src="@andrea.FotoUrl" alt="@andrea.Name" /> }
+                    @if (!string.IsNullOrWhiteSpace(erste.FotoUrl)) { <img src="@erste.FotoUrl" alt="@erste.Name" /> }
                     <span class="hx-ueber__photo-veil"></span>
-                    <div class="hx-ueber__photo-cap"><b>@andrea.Name</b><small>Geschäftsführerin</small></div>
+                    <div class="hx-ueber__photo-cap"><b>@erste.Name</b>@if (erste.Rolle.ErsteFunktion() is { } funktion) { <small>@funktion</small> }</div>
                 </div>
             </div>
 
-            @if (ayla is not null)
+            @foreach (var person in Model.Team.Skip(1))
             {
                 <div class="hx-ayla" data-reveal>
-                    @if (!string.IsNullOrWhiteSpace(ayla.FotoUrl)) { <img src="@ayla.FotoUrl" alt="@ayla.Name" /> }
+                    @if (!string.IsNullOrWhiteSpace(person.FotoUrl)) { <img src="@person.FotoUrl" alt="@person.Name" /> }
                     <div class="hx-ayla__body">
-                        <span>@ayla.Rolle.RoleLines()</span>
-                        <h3>@ayla.Name</h3>
-                        @if (!string.IsNullOrWhiteSpace(ayla.Bio))
+                        <span>@person.Rolle.RoleLines()</span>
+                        <h3>@person.Name</h3>
+                        @if (!string.IsNullOrWhiteSpace(person.Bio))
                         {
-                            <div class="hx-prose">@(ayla.Bio.Contains('<') ? Html.Raw(ayla.Bio) : Html.Raw("<p>" + System.Net.WebUtility.HtmlEncode(ayla.Bio).Replace("\n\n", "</p><p>") + "</p>"))</div>
+                            <div class="hx-prose">@(person.Bio.Contains('<') ? Html.Raw(person.Bio) : Html.Raw("<p>" + System.Net.WebUtility.HtmlEncode(person.Bio).Replace("\n\n", "</p><p>") + "</p>"))</div>
                         }
                     </div>
                 </div>

@@ -117,6 +117,10 @@ public static class DisplayHelpers
         return new Microsoft.AspNetCore.Html.HtmlString(enc);
     }
 
+    /// <summary>"Geschäftsführerin · Dipl.-Ing. Architektin" → "Geschäftsführerin" (Bildunterschrift).</summary>
+    public static string? ErsteFunktion(this string? rolle) =>
+        rolle?.Split(['·', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+
     /// <summary>Cover-URL oder null (View rendert dann einen Marken-Platzhalter).</summary>
     public static string? CoverUrl(this Property p)
     {

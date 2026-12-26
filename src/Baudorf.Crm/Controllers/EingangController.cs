@@ -2,26 +2,52 @@ using Baudorf.Crm.Data;
 using Baudorf.Crm.Models;
 using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.Care;
+using Baudorf.Crm.Services.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 
 namespace Baudorf.Crm.Controllers;
 
-/// <summary>Eingang: alle Formulare von baudorf.de und baudorf-propertycare.de.</summary>
+/// <summary>Eingang der Formulare. /eingang zeigt beide Websites, /web/eingang und /care/eingang nur die des Arbeitsbereichs.</summary>
 [Route("eingang")]
-public class EingangController(CrmDbContext db, EingangService eingang) : CrmController
+[Route("{bereich:regex(^(web|care)$)}/eingang")]
+public class EingangController(CrmDbContext db, EingangService eingang, CareStatus care, WebStatus web) : CrmController
 {
     private const int ProSeite = 50;
+
+    private string? Bereich => RouteData.Values["bereich"] as string;
+    private string Basis => Bereich is { } b ? $"/{b.ToLowerInvariant()}/eingang" : "/eingang";
+
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        if (Bereich is { } b)
+        {
+            var istCare = b.Equals("care", StringComparison.OrdinalIgnoreCase);
+            if (!(istCare ? care.Aktiv : web.Aktiv)) context.Result = NotFound();
+            else if (!(istCare ? User.DarfCare() : User.DarfWeb())) context.Result = Forbid();
+        }
+        ViewData["Basis"] = Basis;
+        base.OnActionExecuting(context);
+    }
+
+    /// <summary>Was die Person sehen darf, im Arbeitsbereich nur dessen Website.</summary>
+    private IQueryable<Eingang> Sichtbar() => Basis switch
+    {
+        "/web/eingang" => eingang.Sichtbar(User).Where(e => e.Quelle == EingangQuellen.Web),
+        "/care/eingang" => eingang.Sichtbar(User).Where(e => e.Quelle == EingangQuellen.Care),
+        _ => eingang.Sichtbar(User),
+    };
 
     [HttpGet("")]
     public async Task<IActionResult> Index(string filter = "offen", string? quelle = null, int seite = 1)
     {
         var darfCare = User.DarfCare();
-        if (quelle is not ("web" or "care") || (quelle == "care" && !darfCare)) quelle = null;
+        if (Bereich is not null || quelle is not ("web" or "care") || (quelle == "care" && !darfCare)) quelle = null;
         if (filter is not ("neu" or "erledigt")) filter = "offen";
 
-        var basis = eingang.Sichtbar(User).AsNoTracking();
+        var basis = Sichtbar().AsNoTracking();
         if (quelle is not null)
         {
             var name = quelle == "care" ? EingangQuellen.Care : EingangQuellen.Web;
@@ -49,16 +75,16 @@ public class EingangController(CrmDbContext db, EingangService eingang) : CrmCon
     [HttpGet("{schluessel:guid}")]
     public async Task<IActionResult> AusMail(Guid schluessel)
     {
-        var id = await eingang.Sichtbar(User).Where(e => e.Schluessel == schluessel).Select(e => (int?)e.Id).FirstOrDefaultAsync();
-        return id is null ? View("NochNicht") : Redirect($"/eingang/{id}");
+        var id = await Sichtbar().Where(e => e.Schluessel == schluessel).Select(e => (int?)e.Id).FirstOrDefaultAsync();
+        return id is null ? View("NochNicht") : Redirect($"{Basis}/{id}");
     }
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Details(int id)
     {
-        var e = await eingang.Sichtbar(User).AsNoTracking().Include(x => x.Kontakt).FirstOrDefaultAsync(x => x.Id == id);
+        var e = await Sichtbar().AsNoTracking().Include(x => x.Kontakt).FirstOrDefaultAsync(x => x.Id == id);
         if (e is null) return NotFound();
-        var weitere = e.KontaktId is null ? [] : await eingang.Sichtbar(User).AsNoTracking()
+        var weitere = e.KontaktId is null ? [] : await Sichtbar().AsNoTracking()
             .Where(x => x.KontaktId == e.KontaktId && x.Id != id).OrderByDescending(x => x.ErstelltAm).Take(10).ToListAsync();
         return View(new EingangVm(e, weitere));
     }
@@ -75,7 +101,7 @@ public class EingangController(CrmDbContext db, EingangService eingang) : CrmCon
         if (status != EingangStatus.Neu) e.Zustaendig ??= Ich;
         await db.SaveChangesAsync();
         Hinweis(fertig ? "Als erledigt markiert." : "Änderungen gespeichert.");
-        return Redirect($"/eingang/{id}");
+        return Redirect($"{Basis}/{id}");
     }
 
     [HttpPost("{id:int}/notiz"), Authorize(Policy = CrmRollen.PolicyBearbeiten)]
@@ -86,7 +112,7 @@ public class EingangController(CrmDbContext db, EingangService eingang) : CrmCon
         e.Zustaendig = Leer(zustaendig) is { } z ? z[..Math.Min(z.Length, 100)] : null;
         await db.SaveChangesAsync();
         Hinweis("Änderungen gespeichert.");
-        return Redirect($"/eingang/{id}");
+        return Redirect($"{Basis}/{id}");
     }
 
     /// <summary>Automatische Zuordnung korrigieren. Der Feed-Eintrag wandert mit.</summary>
@@ -97,7 +123,7 @@ public class EingangController(CrmDbContext db, EingangService eingang) : CrmCon
         if (kontaktId is null || !await db.Kontakte.AnyAsync(k => k.Id == kontaktId && !k.Archiviert))
         {
             Fehler("Bitte einen Kontakt aus der Liste wählen.");
-            return Redirect($"/eingang/{id}");
+            return Redirect($"{Basis}/{id}");
         }
         if (e.KontaktId != kontaktId)
         {
@@ -107,7 +133,7 @@ public class EingangController(CrmDbContext db, EingangService eingang) : CrmCon
             await db.SaveChangesAsync();
         }
         Hinweis("Kontakt zugeordnet.");
-        return Redirect($"/eingang/{id}");
+        return Redirect($"{Basis}/{id}");
     }
 
     [HttpPost("{id:int}/loeschen"), Authorize(Policy = CrmRollen.PolicyAdmin)]
@@ -115,8 +141,8 @@ public class EingangController(CrmDbContext db, EingangService eingang) : CrmCon
     {
         if (await LadenAsync(id) is not { } e) return NotFound();
         Hinweis(await eingang.LoeschenAsync(e) ? "Eingang und neu angelegter Kontakt gelöscht." : "Eingang gelöscht.");
-        return Redirect("/eingang");
+        return Redirect(Basis);
     }
 
-    private Task<Eingang?> LadenAsync(int id) => eingang.Sichtbar(User).FirstOrDefaultAsync(e => e.Id == id);
+    private Task<Eingang?> LadenAsync(int id) => Sichtbar().FirstOrDefaultAsync(e => e.Id == id);
 }

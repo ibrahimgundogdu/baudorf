@@ -1,15 +1,15 @@
-// baudorf.de: Blogbeitrag bearbeiten. Das Titelbild kommt sofort in die Mediathek und gilt für den Beitrag erst nach dem Speichern.
+// baudorf.de: Formular mit Texteditor und einem Bild (Blog, Team). Das Bild kommt sofort in die Mediathek und gilt erst nach dem Speichern.
 (() => {
   "use strict";
-  const form = document.querySelector("[data-beitrag]");
+  const form = document.querySelector("[data-web-formular]");
   if (!form) return;
-  const el = form.elements, token = el.__RequestVerificationToken.value;
+  const token = form.elements.__RequestVerificationToken.value;
   Web.beobachten(form);
-  Web.editor(el.Body, form.querySelector("[data-editor]"));
+  Web.editor(form.querySelector("[data-text]"), form.querySelector("[data-editor]"));
 
-  const bild = form.querySelector("[data-bild]"), weg = form.querySelector("[data-bild-weg]"), fehler = form.querySelector("[data-foto-fehler]");
+  const feld = form.querySelector("[data-bild-url]"), bild = form.querySelector("[data-bild]"), weg = form.querySelector("[data-bild-weg]"), fehler = form.querySelector("[data-foto-fehler]");
   const datei = form.querySelector("[data-foto-datei]"), fotoText = form.querySelector("[data-foto-text]"), knopf = form.querySelector("[data-speichern]"), textVorher = fotoText.textContent;
-  const setzen = (url, anzeige) => { el.CoverUrl.value = url; bild.hidden = weg.hidden = !url; if (url) bild.src = anzeige; Web.schutz.an(); };
+  const setzen = (url, anzeige) => { feld.value = url; bild.hidden = weg.hidden = !url; if (url) bild.src = anzeige; Web.schutz.an(); };
   weg.addEventListener("click", () => setzen("", ""));
   datei.addEventListener("change", async () => {
     const d = datei.files[0]; datei.value = "";

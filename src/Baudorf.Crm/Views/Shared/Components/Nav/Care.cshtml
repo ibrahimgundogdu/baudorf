@@ -10,7 +10,7 @@
   <nav class="nav">
     <a class="@Cls("care-heute")" aria-current="@Aria("care-heute")" href="/care"><svg class="i"><use href="#i-calendar" /></svg><span>@T("Heute")</span>
       @if (Model.Heute > 0) { <span class="badge">@Model.Heute</span> }</a>
-    <a class="@Cls("care-eingang")" aria-current="@Aria("care-eingang")" href="/eingang?quelle=care"><svg class="i"><use href="#i-inbox" /></svg><span>@T("Posteingang")</span>
+    <a class="@Cls("care-eingang")" aria-current="@Aria("care-eingang")" href="/care/eingang"><svg class="i"><use href="#i-inbox" /></svg><span>@T("Posteingang")</span>
       @if (Model.Eingang > 0) { <span class="badge" title="@T("Neue Anfragen")">@Model.Eingang</span> }</a>
     <div class="nav-label">@T("Betreuung")</div>
     <a class="@Cls("care-objekte")" aria-current="@Aria("care-objekte")" href="/care/objekte"><svg class="i"><use href="#i-building" /></svg><span>@T("Objekte")</span></a>

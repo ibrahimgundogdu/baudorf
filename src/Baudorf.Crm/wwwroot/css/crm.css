@@ -955,3 +955,5 @@ summary.btn::-webkit-details-marker { display: none; }
   .page-head:has(p.row-sub) { flex-wrap: nowrap; }
 }
 .web-titelbild { width: 100%; max-width: 420px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r); background: var(--bg-subtle); }
+.web-titelbild.quadrat { max-width: 260px; aspect-ratio: 1; object-position: center top; }
+.web-liste .banner-mini.person { width: 70px; object-position: center top; }

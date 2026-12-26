@@ -299,3 +299,8 @@
        ist der Hinweis ohnehin entbehrlich — das schafft zusätzlich Platz. */
     .hx-hero__scroll { display: none; }
 }
+
+.hx-ayla + .hx-ayla { margin-top: 24px; }
+/* .hx-prose bringt den Seitenabstand der Rechtsseiten mit, im Team-Abschnitt zu viel */
+.hx-ueber__bio.hx-prose, .hx-ayla .hx-prose { padding: 0; }
+.hx-ayla .hx-prose p + p { margin-top: 12px; }

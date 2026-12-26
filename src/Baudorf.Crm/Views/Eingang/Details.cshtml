@@ -3,7 +3,8 @@
     var e = Model.Eingang;
     var care = e.Quelle == EingangQuellen.Care;
     ViewData["Title"] = e.Name;
-    ViewData["Nav"] = care ? "care-eingang" : "eingang";
+    var basis = (string)ViewData["Basis"]!;
+    ViewData["Nav"] = basis switch { "/web/eingang" => "web-eingang", "/care/eingang" => "care-eingang", _ => "eingang" };
     var bearbeiten = User.KannBearbeiten();
     var tel = e.Telefon is null ? null : new string(e.Telefon.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray());
     var wa = EingangService.Ziffern(e.Telefon) is ['0', '1', '5' or '6' or '7', ..] z ? "49" + z[1..] : null;
@@ -11,7 +12,7 @@
 }
 <div class="record">
   <div class="record-main">
-    <nav class="crumbs"><a href="/eingang@(care ? "?quelle=care" : "")">@T("Posteingang")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@e.Name</span></nav>
+    <nav class="crumbs"><a href="@basis">@T("Posteingang")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@e.Name</span></nav>
     <header class="record-head">
       <span class="av av-56 av-@Fmt.Farbe(e.Name)">@Fmt.Initialen(e.Name)</span>
       <div class="record-title">
@@ -44,7 +45,7 @@
 
     @if (bearbeiten)
     {
-      <form method="post" asp-antiforgery="true" action="/eingang/@e.Id/status" class="eingang-aktionen">
+      <form method="post" asp-antiforgery="true" action="@basis/@e.Id/status" class="eingang-aktionen">
         @if (e.Status == EingangStatus.Neu) { <button class="btn btn-secondary" name="status" value="In Bearbeitung" type="submit">@T("Ich kümmere mich")</button> }
         @if (e.Status != EingangStatus.Erledigt) { <button class="btn btn-primary" name="status" value="Erledigt" type="submit"><svg class="i"><use href="#i-check" /></svg>@T("Erledigt")</button> }
         else { <button class="btn btn-secondary" name="status" value="In Bearbeitung" type="submit">@T("Wieder öffnen")</button> }
@@ -52,7 +53,7 @@
 
       <section class="card">
         <div class="card-head"><h2>@T("Interne Notiz")</h2></div>
-        <form method="post" asp-antiforgery="true" action="/eingang/@e.Id/notiz" class="stack-sm">
+        <form method="post" asp-antiforgery="true" action="@basis/@e.Id/notiz" class="stack-sm">
           <textarea class="input" name="notiz" rows="3" maxlength="2000" aria-label="@T("Interne Notiz")" placeholder="@T("Zum Beispiel: Rückruf am Montag vereinbart")">@e.Notiz</textarea>
           <input class="input" name="zustaendig" value="@e.Zustaendig" maxlength="100" placeholder="@T("Zuständig")" aria-label="@T("Zuständig")" />
           <div><button class="btn btn-secondary btn-sm" type="submit">@T("Speichern")</button></div>
@@ -77,7 +78,7 @@
       {
         <details class="eingang-zuordnen">
           <summary class="link">@T("Anderen Kontakt zuordnen")</summary>
-          <form method="post" asp-antiforgery="true" action="/eingang/@e.Id/kontakt" class="stack-sm">
+          <form method="post" asp-antiforgery="true" action="@basis/@e.Id/kontakt" class="stack-sm">
             <div class="picker" data-picker="/suche/kontakte">
               <input class="input" type="text" placeholder="@T("Kontakt suchen …")" autocomplete="off" aria-label="@T("Kontakt suchen …")" data-picker-text />
               <input type="hidden" name="kontaktId" data-picker-id />
@@ -104,13 +105,13 @@
     {
       <section class="panel-sec">
         <h3 class="panel-h">@T("Weitere Anfragen")</h3>
-        @foreach (var w in Model.Weitere) { <a class="mini" href="/eingang/@w.Id"><span class="truncate">@T(w.Art)</span><span class="muted">@Fmt.Datum(w.ErstelltAm)</span></a> }
+        @foreach (var w in Model.Weitere) { <a class="mini" href="@basis/@w.Id"><span class="truncate">@T(w.Art)</span><span class="muted">@Fmt.Datum(w.ErstelltAm)</span></a> }
       </section>
     }
     @if (User.IsInRole(CrmRollen.Admin))
     {
       <section class="panel-sec">
-        <form method="post" asp-antiforgery="true" action="/eingang/@e.Id/loeschen" data-confirm="@T(e.KontaktNeu ? "Diesen Eingang löschen? Der dafür neu angelegte Kontakt wird mitgelöscht, sofern er sonst nicht verwendet wird." : "Diesen Eingang löschen? Der Kontakt bleibt bestehen.")">
+        <form method="post" asp-antiforgery="true" action="@basis/@e.Id/loeschen" data-confirm="@T(e.KontaktNeu ? "Diesen Eingang löschen? Der dafür neu angelegte Kontakt wird mitgelöscht, sofern er sonst nicht verwendet wird." : "Diesen Eingang löschen? Der Kontakt bleibt bestehen.")">
           <button class="btn btn-ghost btn-sm danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Löschen (Spam)")</button>
         </form>
       </section>

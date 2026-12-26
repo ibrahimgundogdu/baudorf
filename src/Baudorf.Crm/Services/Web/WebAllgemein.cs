@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Baudorf.Crm.Services.Care;
 using Baudorf.Web.Models;
 using Baudorf.Web.Models.Entities;
@@ -69,6 +72,12 @@ public static class WebFmt
         (p.Medien.Where(m => m.Typ == MediaType.Image).OrderByDescending(m => m.IstCover).ThenBy(m => m.Reihenfolge).FirstOrDefault())?.Url;
 }
 
+/// <summary>Fingerabdruck des gespeicherten Inhalts, für Tabellen ohne Änderungsdatum: erkennt Änderungen an anderer Stelle.</summary>
+public static class WebStand
+{
+    public static string Von(params object?[] werte) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(werte))))[..16];
+}
+
 /// <summary>Beschreibungen erscheinen als HTML auf der öffentlichen Website: nur die Formate des Editors bleiben übrig.</summary>
 public static class WebHtml
 {
@@ -85,6 +94,13 @@ public static class WebHtml
             AllowedClasses = new HashSet<string>(StringComparer.Ordinal) { "ql-ui", "ql-indent-1", "ql-indent-2", "ql-indent-3", "ql-align-center", "ql-align-right", "ql-align-justify" },
         });
     }
+
+    /// <summary>Gleicher Text, unabhängig von der Schreibweise der Zeilenenden (Browser schicken immer CRLF).</summary>
+    public static bool Gleich(string? a, string? b) => (a ?? "").Replace("\r\n", "\n").Trim() == (b ?? "").Replace("\r\n", "\n").Trim();
+
+    /// <summary>Älterer Text ohne Formatierung als Absätze, so wie ihn die Website anzeigt.</summary>
+    public static string? AlsHtml(string? text) => string.IsNullOrWhiteSpace(text) || text.Contains('<') ? text
+        : string.Concat(text.Replace("\r\n", "\n").Split("\n\n", StringSplitOptions.RemoveEmptyEntries).Select(a => $"<p>{a.Trim().Replace("&", "&amp;").Replace(">", "&gt;")}</p>"));
 
     public static string? Saeubern(string? html)
     {

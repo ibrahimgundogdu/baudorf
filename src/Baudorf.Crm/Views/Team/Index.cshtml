@@ -1,0 +1,39 @@
+@model List<TeamMember>
+@{
+    ViewData["Title"] = "Team";
+    ViewData["Nav"] = "web-team";
+    var gross = Model.FirstOrDefault(t => t.IstSichtbar)?.Id;
+}
+<header class="page-head">
+  <div><div class="title-row"><h1 class="title">Team</h1><span class="muted">@Model.Count</span></div>
+    <p class="row-sub">@T("Abschnitt „Über uns“ auf der Startseite von baudorf.de. Die erste sichtbare Person steht dort groß, alle weiteren darunter.")</p></div>
+  <div class="head-actions"><a class="btn btn-primary" href="/web/team/neu" aria-label="@T("Neue Person")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neue Person")</span></a></div>
+</header>
+@if (Model.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-users" /></svg><p>@T("Noch keine Personen.")</p></div>
+}
+else
+{
+  <div class="care-liste web-liste">
+    @for (var i = 0; i < Model.Count; i++)
+    {
+      var t = Model[i];
+      <div class="mrow">
+        <a class="banner-link" href="/web/team/@t.Id">
+          @if (!string.IsNullOrEmpty(t.FotoUrl)) { <img class="banner-mini person" src="@Web.Bild(t.FotoUrl)" alt="" loading="lazy" /> } else { <span class="banner-mini banner-leer person"><svg class="i"><use href="#i-user" /></svg></span> }
+          <span class="row-main">
+            <span class="row-title">@t.Name</span>
+            <span class="row-sub">@t.Rolle?.Replace("\n", " ")</span>
+            <span class="tags">@if (t.IstSichtbar) { <span class="tag tag-green">@T("Auf der Website")</span> } else { <span class="tag tag-gray">@T("Ausgeblendet")</span> }
+              @if (t.Id == gross) { <span class="tag tag-blue">@T("Großes Foto")</span> }</span>
+          </span>
+        </a>
+        <form method="post" asp-antiforgery="true" action="/web/team/@t.Id/verschieben" class="banner-ordnen">
+          <button class="icon-btn" name="hoch" value="true" disabled="@(i == 0)" aria-label="@TF("{0} nach oben", t.Name)" title="@T("Nach oben")"><svg class="i hoch"><use href="#i-chevron-down" /></svg></button>
+          <button class="icon-btn" name="hoch" value="false" disabled="@(i == Model.Count - 1)" aria-label="@TF("{0} nach unten", t.Name)" title="@T("Nach unten")"><svg class="i"><use href="#i-chevron-down" /></svg></button>
+        </form>
+      </div>
+    }
+  </div>
+}
