@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using static Baudorf.PropertyCare.Services.Sprache;
 
 namespace Baudorf.PropertyCare.Controllers;
 
@@ -65,9 +66,9 @@ public class VerwaltungController(PcDbContext db, Zugaenge zugaenge, ILogger<Ver
     public async Task<IActionResult> Einladen(int objektId, string? email, string? name, ZugangsRolle rolle, string? sprache, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(email) || !new EmailAddressAttribute().IsValid(email.Trim()))
-            return Zurueck("Bitte eine gültige E-Mail-Adresse angeben.", true);
+            return Zurueck(T("Bitte eine gültige E-Mail-Adresse angeben.", "Please enter a valid email address."), true);
         var (ok, fehler) = await zugaenge.EinladenAsync(objektId, email, name, rolle, sprache ?? "de", Von, null, ct);
-        return ok ? Zurueck($"Einladung an {email.Trim()} verschickt.") : Zurueck(fehler!, true);
+        return ok ? Zurueck(T($"Einladung an {email.Trim()} verschickt.", $"Invitation sent to {email.Trim()}.")) : Zurueck(fehler!, true);
     }
 
     [HttpPost("zugaenge/anfrage/{id:int}/freigeben")]
@@ -76,9 +77,9 @@ public class VerwaltungController(PcDbContext db, Zugaenge zugaenge, ILogger<Ver
     public async Task<IActionResult> Freigeben(int id, int objektId, ZugangsRolle rolle, string? notiz, CancellationToken ct)
     {
         var a = await db.Zugangsanfragen.FirstOrDefaultAsync(x => x.Id == id && x.Status == ZugangsanfrageStatus.Neu, ct);
-        if (a is null) return Zurueck("Anfrage nicht gefunden oder bereits bearbeitet.", true);
+        if (a is null) return Zurueck(T("Anfrage nicht gefunden oder bereits bearbeitet.", "Request not found or already handled."), true);
         var (ok, fehler) = await zugaenge.EinladenAsync(objektId, a.Email, a.Name, rolle, a.Sprache, Von, a.Id, ct);
-        if (!ok && fehler is not null && !fehler.StartsWith("Einladung gespeichert")) return Zurueck(fehler, true);
+        if (!ok && fehler is not null && fehler != Services.Zugaenge.MailFehler) return Zurueck(fehler, true);
 
         a.Status = ZugangsanfrageStatus.Freigegeben;
         a.BearbeitetAm = DateTime.UtcNow;
@@ -86,7 +87,7 @@ public class VerwaltungController(PcDbContext db, Zugaenge zugaenge, ILogger<Ver
         a.Notiz = Kuerzen(notiz);
         zugaenge.Protokollieren("freigegeben", a.Email, objektId, Von, a.Notiz);
         await db.SaveChangesAsync(ct);
-        return ok ? Zurueck($"{a.Name} freigegeben, Einladung verschickt.") : Zurueck(fehler!, true);
+        return ok ? Zurueck(T($"{a.Name} freigegeben, Einladung verschickt.", $"{a.Name} approved, invitation sent.")) : Zurueck(fehler!, true);
     }
 
     [HttpPost("zugaenge/anfrage/{id:int}/ablehnen")]
@@ -95,7 +96,7 @@ public class VerwaltungController(PcDbContext db, Zugaenge zugaenge, ILogger<Ver
     public async Task<IActionResult> Ablehnen(int id, string? notiz, bool mail, CancellationToken ct)
     {
         var a = await db.Zugangsanfragen.FirstOrDefaultAsync(x => x.Id == id && x.Status == ZugangsanfrageStatus.Neu, ct);
-        if (a is null) return Zurueck("Anfrage nicht gefunden oder bereits bearbeitet.", true);
+        if (a is null) return Zurueck(T("Anfrage nicht gefunden oder bereits bearbeitet.", "Request not found or already handled."), true);
         a.Status = ZugangsanfrageStatus.Abgelehnt;
         a.BearbeitetAm = DateTime.UtcNow;
         a.BearbeitetVon = Von;
@@ -108,10 +109,10 @@ public class VerwaltungController(PcDbContext db, Zugaenge zugaenge, ILogger<Ver
             catch (Exception ex)
             {
                 logger.LogError(ex, "Ablehnung zu Zugangsanfrage {Id} nicht versendet.", a.Id);
-                return Zurueck("Abgelehnt, aber die E-Mail konnte nicht versendet werden.", true);
+                return Zurueck(T("Abgelehnt, aber die E-Mail konnte nicht versendet werden.", "Declined, but the email could not be sent."), true);
             }
         }
-        return Zurueck($"Anfrage von {a.Name} abgelehnt{(mail ? ", Nachricht verschickt" : "")}.");
+        return Zurueck(T($"Anfrage von {a.Name} abgelehnt{(mail ? ", Nachricht verschickt" : "")}.", $"Request from {a.Name} declined{(mail ? ", message sent" : "")}."));
     }
 
     [HttpPost("zugaenge/einladung/{id:int}/erneut")]
@@ -120,9 +121,9 @@ public class VerwaltungController(PcDbContext db, Zugaenge zugaenge, ILogger<Ver
     public async Task<IActionResult> Erneut(int id, CancellationToken ct)
     {
         var e = await db.Einladungen.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.AngenommenAm == null, ct);
-        if (e is null) return Zurueck("Einladung nicht gefunden.", true);
+        if (e is null) return Zurueck(T("Einladung nicht gefunden.", "Invitation not found."), true);
         var (ok, fehler) = await zugaenge.EinladenAsync(e.ObjektId, e.Email, e.Name, e.Rolle, e.Sprache, Von, e.ZugangsanfrageId, ct);
-        return ok ? Zurueck($"Neue Einladung an {e.Email} verschickt, der alte Link ist ungültig.") : Zurueck(fehler!, true);
+        return ok ? Zurueck(T($"Neue Einladung an {e.Email} verschickt, der alte Link ist ungültig.", $"New invitation sent to {e.Email}, the old link no longer works.")) : Zurueck(fehler!, true);
     }
 
     [HttpPost("zugaenge/einladung/{id:int}/zurueckziehen")]
@@ -130,11 +131,11 @@ public class VerwaltungController(PcDbContext db, Zugaenge zugaenge, ILogger<Ver
     public async Task<IActionResult> Zurueckziehen(int id, CancellationToken ct)
     {
         var e = await db.Einladungen.FirstOrDefaultAsync(x => x.Id == id && x.AngenommenAm == null && x.ZurueckgezogenAm == null, ct);
-        if (e is null) return Zurueck("Einladung nicht gefunden.", true);
+        if (e is null) return Zurueck(T("Einladung nicht gefunden.", "Invitation not found."), true);
         e.ZurueckgezogenAm = DateTime.UtcNow;
         zugaenge.Protokollieren("zurueckgezogen", e.Email, e.ObjektId, Von);
         await db.SaveChangesAsync(ct);
-        return Zurueck($"Einladung an {e.Email} zurückgezogen.");
+        return Zurueck(T($"Einladung an {e.Email} zurückgezogen.", $"Invitation to {e.Email} withdrawn."));
     }
 
     [HttpPost("zugaenge/zugang/{id:int}/entfernen")]
@@ -142,11 +143,11 @@ public class VerwaltungController(PcDbContext db, Zugaenge zugaenge, ILogger<Ver
     public async Task<IActionResult> Entfernen(int id, CancellationToken ct)
     {
         var z = await db.Zugaenge.FirstOrDefaultAsync(x => x.Id == id, ct);
-        if (z is null) return Zurueck("Zugang nicht gefunden.", true);
+        if (z is null) return Zurueck(T("Zugang nicht gefunden.", "Access not found."), true);
         db.Zugaenge.Remove(z);
         zugaenge.Protokollieren("entfernt", z.Email, z.ObjektId, Von);
         await db.SaveChangesAsync(ct);
-        return Zurueck($"Zugang für {z.Email} entfernt.");
+        return Zurueck(T($"Zugang für {z.Email} entfernt.", $"Access for {z.Email} removed."));
     }
 
     private static string? Kuerzen(string? s) =>

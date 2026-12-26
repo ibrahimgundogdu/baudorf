@@ -18,6 +18,9 @@ public enum AnnahmeErgebnis { Ok, Ungueltig, Abgelaufen, BereitsAngenommen, Ande
 public class Zugaenge(PcDbContext db, IEmailService mail, IOptions<SiteOptions> site, IOptions<EmailOptions> emailOptions,
     ILogger<Zugaenge> logger)
 {
+    /// <summary>Einladung gespeichert, nur der Versand schlug fehl (kein harter Fehler).</summary>
+    public static string MailFehler => Sprache.T("Einladung gespeichert, aber die E-Mail konnte nicht versendet werden. Bitte erneut senden.", "Invitation saved, but the email could not be sent. Please resend.");
+
     public static readonly TimeSpan Gueltigkeit = TimeSpan.FromDays(7);
 
     public static string Normalisieren(string email) => email.Trim().ToLowerInvariant();
@@ -45,9 +48,9 @@ public class Zugaenge(PcDbContext db, IEmailService mail, IOptions<SiteOptions> 
     {
         email = Normalisieren(email);
         var objekt = await db.Objekte.FirstOrDefaultAsync(o => o.Id == objektId && o.Aktiv, ct);
-        if (objekt is null) return (false, "Objekt nicht gefunden.");
+        if (objekt is null) return (false, Sprache.T("Objekt nicht gefunden.", "Property not found."));
         if (await db.Zugaenge.AnyAsync(z => z.ObjektId == objektId && z.Email == email, ct))
-            return (false, "Diese Adresse hat für das Objekt bereits Zugang.");
+            return (false, Sprache.T("Diese Adresse hat für das Objekt bereits Zugang.", "This address already has access to the property."));
 
         var jetzt = DateTime.UtcNow;
         var alte = await db.Einladungen
@@ -73,7 +76,7 @@ public class Zugaenge(PcDbContext db, IEmailService mail, IOptions<SiteOptions> 
         catch (Exception ex)
         {
             logger.LogError(ex, "Einladung {Id} konnte nicht versendet werden.", einladung.Id);
-            return (false, "Einladung gespeichert, aber die E-Mail konnte nicht versendet werden. Bitte erneut senden.");
+            return (false, MailFehler);
         }
         return (true, null);
     }

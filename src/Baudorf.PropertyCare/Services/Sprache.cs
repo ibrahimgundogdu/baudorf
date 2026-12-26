@@ -13,7 +13,7 @@ public readonly record struct Txt(string De, string En)
 /// Sprachwahl über das URL-Präfix: "/en/..." ist Englisch, alles andere Deutsch.
 /// Die Middleware schneidet "/en" ab und setzt es als PathBase, dadurch erzeugen
 /// alle Links (~/, Url.Action, Tag-Helper) automatisch englische URLs.
-/// Ausgenommen sind Kundenbereich und Anmeldung (OIDC-Redirect-URIs sind fest registriert);
+/// Ausgenommen sind Kundenbereich, Verwaltung und Anmeldung (OIDC-Redirect-URIs sind fest registriert);
 /// dort gilt die zuletzt gewählte Sprache aus dem Cookie.
 /// </summary>
 public static class Sprache
@@ -27,7 +27,7 @@ public static class Sprache
 
     public static string T(string de, string en) => IstEn ? en : de;
 
-    private static readonly string[] OhnePraefix = ["/kundenbereich", "/konto", "/signin-oidc", "/signout-oidc", "/signout-callback-oidc", "/healthz", "/dateien"];
+    private static readonly string[] OhnePraefix = ["/kundenbereich", "/verwaltung", "/konto", "/signin-oidc", "/signout-oidc", "/signout-callback-oidc", "/healthz", "/dateien"];
 
     public static bool IstFesterPfad(PathString p) => OhnePraefix.Any(x => p.StartsWithSegments(x));
 

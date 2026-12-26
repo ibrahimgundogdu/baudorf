@@ -1,20 +1,20 @@
 @model ZugaengeVm
 @{
-    ViewData["Title"] = "Zugänge";
+    ViewData["Title"] = T("Zugänge", "Access");
     var jetzt = DateTime.UtcNow;
-    string Datum(DateTime d) => d.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
-    string Rolle(ZugangsRolle r) => r == ZugangsRolle.Eigentuemer ? "Auftraggebend" : "Berechtigt";
+    string Datum(DateTime d) => d.ToLocalTime().ToString(IstEn ? "d MMM yyyy, HH:mm" : "dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+    string Rolle(ZugangsRolle r) => r == ZugangsRolle.Eigentuemer ? T("Auftraggebend", "Client") : T("Berechtigt", "Authorised");
     string Aktion(string a) => a switch
     {
-        "einladung" => "Einladung verschickt", "angenommen" => "Einladung angenommen", "anfrage" => "Zugangsanfrage eingegangen",
-        "freigegeben" => "Anfrage freigegeben", "abgelehnt" => "Anfrage abgelehnt", "entfernt" => "Zugang entfernt",
-        "zurueckgezogen" => "Einladung zurückgezogen", _ => a,
+        "einladung" => T("Einladung verschickt", "Invitation sent"), "angenommen" => T("Einladung angenommen", "Invitation accepted"), "anfrage" => T("Zugangsanfrage eingegangen", "Access request received"),
+        "freigegeben" => T("Anfrage freigegeben", "Request approved"), "abgelehnt" => T("Anfrage abgelehnt", "Request declined"), "entfernt" => T("Zugang entfernt", "Access removed"),
+        "zurueckgezogen" => T("Einladung zurückgezogen", "Invitation withdrawn"), _ => a,
     };
 }
 <div class="p-head p-head--lead">
   <div>
-    <h1>Zugänge</h1>
-    <p>Wer den Kundenbereich sieht, entscheidet allein diese Liste. Einladungen sind sieben Tage gültig und funktionieren nur für die eingeladene Adresse.</p>
+    <h1>@T("Zugänge", "Access")</h1>
+    <p>@T("Wer den Kundenbereich sieht, entscheidet allein diese Liste. Einladungen sind sieben Tage gültig und funktionieren nur für die eingeladene Adresse.", "This list alone decides who sees the client area. Invitations are valid for seven days and only work for the invited address.")</p>
   </div>
 </div>
 @if (TempData["Fehler"] is string fehler)
@@ -24,10 +24,10 @@
 
 <div class="stack">
   <section class="panel">
-    <div class="panel__h"><h2>Offene Zugangsanfragen</h2><span class="pill @(Model.Offen.Count > 0 ? "pill--warn" : "pill--muted")">@Model.Offen.Count</span></div>
+    <div class="panel__h"><h2>@T("Offene Zugangsanfragen", "Open Access Requests")</h2><span class="pill @(Model.Offen.Count > 0 ? "pill--warn" : "pill--muted")">@Model.Offen.Count</span></div>
     @if (Model.Offen.Count == 0)
     {
-      <p class="small">Keine offenen Anfragen.</p>
+      <p class="small">@T("Keine offenen Anfragen.", "No open requests.")</p>
     }
     @foreach (var a in Model.Offen)
     {
@@ -35,32 +35,32 @@
         <div class="za-req__who">
           <strong>@a.Name</strong>
           <span>@a.Email · <a href="tel:@a.Telefon">@a.Telefon</a></span>
-          <span>@a.ObjektAngabe · @Zugaenge.BeziehungText(a.Beziehung).De</span>
+          <span>@a.ObjektAngabe · @Zugaenge.BeziehungText(a.Beziehung)</span>
           @if (a.Nachricht is not null) { <span class="za-req__msg">„@a.Nachricht“</span> }
-          <small>Eingegangen @Datum(a.ErstelltAm) · @(a.Sprache == "en" ? "englisch" : "deutsch")</small>
+          <small>@T("Eingegangen", "Received") @Datum(a.ErstelltAm) · @(a.Sprache == "en" ? T("englisch", "English") : T("deutsch", "German"))</small>
         </div>
-        <p class="za-req__rule"><svg class="i"><use href="#i-phone" /></svg>Vor der Freigabe zurückrufen und Vollmacht klären.</p>
+        <p class="za-req__rule"><svg class="i"><use href="#i-phone" /></svg>@T("Vor der Freigabe zurückrufen und Vollmacht klären.", "Call back and clarify authority before approving.")</p>
         <div class="za-req__acts">
           <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/anfrage/@a.Id/freigeben" class="za-form">
-            <label class="sr" for="o-@a.Id">Objekt</label>
+            <label class="sr" for="o-@a.Id">@T("Objekt", "Property")</label>
             <select id="o-@a.Id" name="objektId" required>
-              <option value="">Objekt wählen</option>
+              <option value="">@T("Objekt wählen", "Choose property")</option>
               @foreach (var o in Model.Objekte) { <option value="@o.Id">@o.Bezeichnung, @o.Ort</option> }
             </select>
-            <label class="sr" for="r-@a.Id">Rolle</label>
+            <label class="sr" for="r-@a.Id">@T("Rolle", "Role")</label>
             <select id="r-@a.Id" name="rolle">
-              <option value="@((int)ZugangsRolle.Berechtigter)">Berechtigt</option>
-              <option value="@((int)ZugangsRolle.Eigentuemer)">Auftraggebend</option>
+              <option value="@((int)ZugangsRolle.Berechtigter)">@T("Berechtigt", "Authorised")</option>
+              <option value="@((int)ZugangsRolle.Eigentuemer)">@T("Auftraggebend", "Client")</option>
             </select>
-            <label class="sr" for="n-@a.Id">Interne Notiz</label>
-            <input id="n-@a.Id" name="notiz" maxlength="1000" placeholder="Interne Notiz, z. B. Rückruf am ..." />
-            <button class="btn btn--sm btn--dark" type="submit"><svg class="i"><use href="#i-check" /></svg>Freigeben und einladen</button>
+            <label class="sr" for="n-@a.Id">@T("Interne Notiz", "Internal note")</label>
+            <input id="n-@a.Id" name="notiz" maxlength="1000" placeholder="@T("Interne Notiz, z. B. Rückruf am ...", "Internal note, e.g. called back on ...")" />
+            <button class="btn btn--sm btn--dark" type="submit"><svg class="i"><use href="#i-check" /></svg>@T("Freigeben und einladen", "Approve and invite")</button>
           </form>
           <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/anfrage/@a.Id/ablehnen" class="za-form za-form--no">
-            <label class="sr" for="an-@a.Id">Grund (intern)</label>
-            <input id="an-@a.Id" name="notiz" maxlength="1000" placeholder="Grund (intern)" />
-            <label class="za-check"><input type="checkbox" name="mail" value="true" checked /> Höfliche Absage senden</label>
-            <button class="btn btn--sm btn--ghost" type="submit">Ablehnen</button>
+            <label class="sr" for="an-@a.Id">@T("Grund (intern)", "Reason (internal)")</label>
+            <input id="an-@a.Id" name="notiz" maxlength="1000" placeholder="@T("Grund (intern)", "Reason (internal)")" />
+            <label class="za-check"><input type="checkbox" name="mail" value="true" checked /> @T("Höfliche Absage senden", "Send a polite decline")</label>
+            <button class="btn btn--sm btn--ghost" type="submit">@T("Ablehnen", "Decline")</button>
           </form>
         </div>
       </article>
@@ -68,32 +68,32 @@
   </section>
 
   <section class="panel">
-    <div class="panel__h"><h2>Person Einladen</h2></div>
+    <div class="panel__h"><h2>@T("Person Einladen", "Invite a Person")</h2></div>
     <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/einladen" class="za-form za-form--grid">
-      <div class="field"><label for="e-obj">Objekt</label>
+      <div class="field"><label for="e-obj">@T("Objekt", "Property")</label>
         <select id="e-obj" name="objektId" required>
-          <option value="">Objekt wählen</option>
+          <option value="">@T("Objekt wählen", "Choose property")</option>
           @foreach (var o in Model.Objekte) { <option value="@o.Id">@o.Bezeichnung, @o.Ort</option> }
         </select></div>
-      <div class="field"><label for="e-name">Name</label><input id="e-name" name="name" maxlength="120" /></div>
-      <div class="field"><label for="e-mail">E-Mail</label><input id="e-mail" name="email" type="email" maxlength="200" required /></div>
-      <div class="field"><label for="e-rolle">Rolle</label>
+      <div class="field"><label for="e-name">@T("Name", "Name")</label><input id="e-name" name="name" maxlength="120" /></div>
+      <div class="field"><label for="e-mail">@T("E-Mail", "Email")</label><input id="e-mail" name="email" type="email" maxlength="200" required /></div>
+      <div class="field"><label for="e-rolle">@T("Rolle", "Role")</label>
         <select id="e-rolle" name="rolle">
-          <option value="@((int)ZugangsRolle.Berechtigter)">Berechtigt</option>
-          <option value="@((int)ZugangsRolle.Eigentuemer)">Auftraggebend</option>
+          <option value="@((int)ZugangsRolle.Berechtigter)">@T("Berechtigt", "Authorised")</option>
+          <option value="@((int)ZugangsRolle.Eigentuemer)">@T("Auftraggebend", "Client")</option>
         </select></div>
-      <div class="field"><label for="e-spr">Sprache der Mail</label>
-        <select id="e-spr" name="sprache"><option value="de">Deutsch</option><option value="en">Englisch</option></select></div>
-      <div class="field za-form__go"><button class="btn btn--sm btn--dark" type="submit"><svg class="i"><use href="#i-send" /></svg>Einladung senden</button></div>
+      <div class="field"><label for="e-spr">@T("Sprache der Mail", "Email language")</label>
+        <select id="e-spr" name="sprache"><option value="de" selected="@(!IstEn)">@T("Deutsch", "German")</option><option value="en" selected="@IstEn">@T("Englisch", "English")</option></select></div>
+      <div class="field za-form__go"><button class="btn btn--sm btn--dark" type="submit"><svg class="i"><use href="#i-send" /></svg>@T("Einladung senden", "Send invitation")</button></div>
     </form>
   </section>
 
   @if (Model.Einladungen.Count > 0)
   {
     <section class="panel panel--flush">
-      <div class="panel__h panel__h--pad"><h2>Offene Einladungen</h2></div>
+      <div class="panel__h panel__h--pad"><h2>@T("Offene Einladungen", "Open Invitations")</h2></div>
       <table class="table table--log">
-        <thead><tr><th>E-Mail</th><th>Objekt</th><th>Verschickt</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>@T("E-Mail", "Email")</th><th>@T("Objekt", "Property")</th><th>@T("Verschickt", "Sent")</th><th>@T("Status", "Status")</th><th></th></tr></thead>
         <tbody>
           @foreach (var e in Model.Einladungen)
           {
@@ -102,10 +102,10 @@
               <td>@e.Email@if (e.Name is not null) { <br /><span class="small">@e.Name</span> }</td>
               <td>@(Model.ObjektNamen.GetValueOrDefault(e.ObjektId, "?"))</td>
               <td class="nowrap">@Datum(e.ErstelltAm)</td>
-              <td><span class="pill @(gueltig ? "pill--muted" : "pill--warn")">@(gueltig ? "gültig bis " + e.GueltigBis.ToLocalTime().ToString("dd.MM.") : "abgelaufen")</span></td>
+              <td><span class="pill @(gueltig ? "pill--muted" : "pill--warn")">@(gueltig ? T("gültig bis ", "valid until ") + e.GueltigBis.ToLocalTime().ToString(IstEn ? "d MMM" : "dd.MM.", System.Globalization.CultureInfo.CurrentCulture) : T("abgelaufen", "expired"))</span></td>
               <td class="za-acts">
-                <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/einladung/@e.Id/erneut"><button class="link" type="submit">Erneut senden</button></form>
-                <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/einladung/@e.Id/zurueckziehen"><button class="link" type="submit">Zurückziehen</button></form>
+                <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/einladung/@e.Id/erneut"><button class="link" type="submit">@T("Erneut senden", "Resend")</button></form>
+                <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/einladung/@e.Id/zurueckziehen"><button class="link" type="submit">@T("Zurückziehen", "Withdraw")</button></form>
               </td>
             </tr>
           }
@@ -115,15 +115,15 @@
   }
 
   <section class="panel panel--flush">
-    <div class="panel__h panel__h--pad"><h2>Zugänge Je Objekt</h2></div>
+    <div class="panel__h panel__h--pad"><h2>@T("Zugänge Je Objekt", "Access by Property")</h2></div>
     <table class="table table--log">
-      <thead><tr><th>Objekt</th><th>Person</th><th>Rolle</th><th>Konto</th><th></th></tr></thead>
+      <thead><tr><th>@T("Objekt", "Property")</th><th>@T("Person", "Person")</th><th>@T("Rolle", "Role")</th><th>@T("Konto", "Account")</th><th></th></tr></thead>
       <tbody>
         @foreach (var o in Model.Objekte)
         {
           if (o.Zugaenge.Count == 0)
           {
-            <tr><td>@o.Bezeichnung, @o.Ort</td><td colspan="4" class="small">Noch niemand freigegeben</td></tr>
+            <tr><td>@o.Bezeichnung, @o.Ort</td><td colspan="4" class="small">@T("Noch niemand freigegeben", "Nobody approved yet")</td></tr>
           }
           foreach (var z in o.Zugaenge.OrderBy(z => z.Rolle).ThenBy(z => z.Email))
           {
@@ -131,9 +131,9 @@
               <td>@o.Bezeichnung, @o.Ort</td>
               <td>@(z.Name ?? z.Email)@if (z.Name is not null) { <br /><span class="small">@z.Email</span> }</td>
               <td>@Rolle(z.Rolle)</td>
-              <td><span class="pill @(z.Sub is null ? "pill--muted" : "")">@(z.Sub is null ? "noch nicht angemeldet" : "verknüpft")</span></td>
+              <td><span class="pill @(z.Sub is null ? "pill--muted" : "")">@(z.Sub is null ? T("noch nicht angemeldet", "not signed in yet") : T("verknüpft", "linked"))</span></td>
               <td class="za-acts">
-                <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/zugang/@z.Id/entfernen" data-confirm="Zugang für @z.Email wirklich entfernen?"><button class="link" type="submit">Entfernen</button></form>
+                <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/zugang/@z.Id/entfernen" data-confirm="@T($"Zugang für {z.Email} wirklich entfernen?", $"Really remove access for {z.Email}?")"><button class="link" type="submit">@T("Entfernen", "Remove")</button></form>
               </td>
             </tr>
           }
@@ -145,16 +145,16 @@
   @if (Model.Bearbeitet.Count > 0)
   {
     <section class="panel panel--flush">
-      <div class="panel__h panel__h--pad"><h2>Zuletzt Bearbeitete Anfragen</h2></div>
+      <div class="panel__h panel__h--pad"><h2>@T("Zuletzt Bearbeitete Anfragen", "Recently Handled Requests")</h2></div>
       <table class="table table--log">
-        <thead><tr><th>Person</th><th>Objekt laut Anfrage</th><th>Ergebnis</th><th>Notiz</th></tr></thead>
+        <thead><tr><th>@T("Person", "Person")</th><th>@T("Objekt laut Anfrage", "Property as stated")</th><th>@T("Ergebnis", "Outcome")</th><th>@T("Notiz", "Note")</th></tr></thead>
         <tbody>
           @foreach (var a in Model.Bearbeitet)
           {
             <tr>
               <td>@a.Name<br /><span class="small">@a.Email</span></td>
               <td>@a.ObjektAngabe</td>
-              <td><span class="pill @(a.Status == ZugangsanfrageStatus.Abgelehnt ? "pill--muted" : "")">@(a.Status == ZugangsanfrageStatus.Freigegeben ? "freigegeben" : "abgelehnt")</span><br /><span class="small">@(a.BearbeitetAm is DateTime b ? Datum(b) : "") · @a.BearbeitetVon</span></td>
+              <td><span class="pill @(a.Status == ZugangsanfrageStatus.Abgelehnt ? "pill--muted" : "")">@(a.Status == ZugangsanfrageStatus.Freigegeben ? T("freigegeben", "approved") : T("abgelehnt", "declined"))</span><br /><span class="small">@(a.BearbeitetAm is DateTime b ? Datum(b) : "") · @a.BearbeitetVon</span></td>
               <td class="small">@a.Notiz</td>
             </tr>
           }
@@ -164,9 +164,9 @@
   }
 
   <section class="panel panel--flush">
-    <div class="panel__h panel__h--pad"><h2>Protokoll</h2></div>
+    <div class="panel__h panel__h--pad"><h2>@T("Protokoll", "Log")</h2></div>
     <table class="table table--log">
-      <thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>E-Mail</th><th>Objekt</th><th>Von</th></tr></thead>
+      <thead><tr><th>@T("Zeitpunkt", "Time")</th><th>@T("Aktion", "Action")</th><th>@T("E-Mail", "Email")</th><th>@T("Objekt", "Property")</th><th>@T("Von", "By")</th></tr></thead>
       <tbody>
         @foreach (var p in Model.Protokoll)
         {
