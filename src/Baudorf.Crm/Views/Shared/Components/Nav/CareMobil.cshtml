@@ -1,6 +1,6 @@
 @model CareNavZahlen
 @{
-    string Cls(string k) => Model.Aktiv == k || (k == "care-mehr" && Model.Aktiv is "care-eingang" or "care-zugaenge" or "care-dokumente" or "care-schluessel" or "care-wartung") ? "tab active" : "tab";
+    string Cls(string k) => Model.Aktiv == k || (k == "care-mehr" && Model.Aktiv is not ("care-heute" or "care-objekte" or "care-berichte" or "care-hinweise")) ? "tab active" : "tab";
 }
 <nav class="tabbar" aria-label="@T("Navigation")">
   <a class="@Cls("care-heute")" href="/care"><svg class="i"><use href="#i-calendar" /></svg><span>@T("Heute")</span></a>

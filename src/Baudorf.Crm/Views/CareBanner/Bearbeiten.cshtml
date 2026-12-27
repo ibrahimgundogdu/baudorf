@@ -36,7 +36,7 @@
       <p class="row-sub">@T("Der goldene Knopf „Erstgespräch vereinbaren“ ist immer dabei.")</p>
       <div class="fgrid">
         <label class="field span-2"><span>@T("Ziel")</span><select class="input" name="KnopfZiel"><option value="">@T("Kein zweiter Knopf")</option>
-          @foreach (var (pfad, name) in CareBannerController.Ziele) { <option value="@pfad" selected="@(pfad == Model.KnopfZiel)">@T(name)</option> }</select></label>
+          @foreach (var (pfad, name) in Model.Ziele) { <option value="@pfad" selected="@(pfad == Model.KnopfZiel)">@name</option> }</select></label>
         <label class="field"><span>@T("Beschriftung")</span><input class="input" name="KnopfDe" maxlength="40" value="@Model.KnopfDe" /></label>
         <label class="field"><span>@T("Kleine Zeile darunter")</span><input class="input" name="KnopfZusatzDe" maxlength="50" value="@Model.KnopfZusatzDe" /></label>
       </div>

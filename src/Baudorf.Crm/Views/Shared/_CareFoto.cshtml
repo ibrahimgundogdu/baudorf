@@ -1,0 +1,12 @@
+@using Baudorf.Crm.Services.Care
+@using Baudorf.PropertyCare.Data
+@model (Guid? Foto, string Standard)
+<div class="care-foto" data-foto-feld data-standard="@CareFotos.Url(null, Model.Standard)">
+  <input type="hidden" name="fotoId" value="@Model.Foto" data-foto-id />
+  <img class="web-titelbild" src="@CareFotos.Url(Model.Foto, Model.Standard)" alt="" data-foto-bild />
+  <div class="banner-foto">
+    <label class="btn btn-secondary datei-btn"><svg class="i"><use href="#i-upload" /></svg><span data-foto-text>@T(Model.Foto is null ? "Foto hochladen" : "Anderes Foto wählen")</span><input type="file" accept="image/*" data-foto-datei aria-label="@T("Foto hochladen")" /></label>
+    <button class="btn btn-ghost" type="button" data-foto-weg hidden="@(Model.Foto is null)">@T("Ursprüngliches Bild verwenden")</button>
+  </div>
+  <span class="err" role="alert" data-foto-fehler></span>
+</div>

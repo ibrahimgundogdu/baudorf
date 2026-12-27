@@ -1108,3 +1108,22 @@ summary.btn::-webkit-details-marker { display: none; }
   .kal-d .input { height: 42px; font-size: 16px; } .kal-d textarea.input { height: auto; } .kal-d .check-pill span { height: 36px; border-radius: 18px; } .kal-d footer .btn { height: 44px; } .kal-d .icon-btn { width: 40px; height: 40px; } .kal-i .link { min-height: 32px; font-size: 14px; }
 }
 @media (max-width: 480px) { .kal-zeiten { grid-template-columns: 1fr 1fr; } .kal-zeiten .field:first-child { grid-column: span 2; } .kal-zwei { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Website von Property Care: Deutsch und Englisch nebeneinander ---------- */
+.zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; align-items: start; padding-top: 14px; border-top: 1px solid var(--border); }
+.form-sec > h2 + .zwei { padding-top: 0; border-top: 0; }
+.zwei-titel { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 500; }
+.zwei-titel .hint { font-weight: 400; }
+.zwei .field { position: relative; min-width: 0; }
+.zwei .zwei-sprache { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--text-3); }
+.zwei-breit { grid-column: 1 / -1; }
+.zwei .ql-container.ql-snow { margin-top: 0; }
+.care-plaetze { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+.care-foto { display: grid; gap: 10px; justify-items: start; }
+.care-foto [hidden] { display: none; }
+.care-foto[aria-busy] img { opacity: .5; }
+.care-platz { display: grid; gap: 10px; }
+.care-platz > .btn { justify-self: start; }
+.care-platz > .btn:disabled { display: none; }
+@media (max-width: 760px) { .zwei { grid-template-columns: minmax(0, 1fr); } }
+.mehr-gruppe { margin: 0 0 8px; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--text-2); }

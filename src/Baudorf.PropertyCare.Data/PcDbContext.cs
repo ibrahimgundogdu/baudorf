@@ -24,6 +24,15 @@ public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(opti
     public DbSet<Zugangsanfrage> Zugangsanfragen => Set<Zugangsanfrage>();
     public DbSet<ZugangsProtokoll> ZugangsProtokolle => Set<ZugangsProtokoll>();
     public DbSet<Banner> Banner => Set<Banner>();
+    public DbSet<WebLeistung> WebLeistungen => Set<WebLeistung>();
+    public DbSet<WebMandat> WebMandate => Set<WebMandat>();
+    public DbSet<WebFrage> WebFragen => Set<WebFrage>();
+    public DbSet<WebArtikel> WebArtikel => Set<WebArtikel>();
+    public DbSet<WebText> WebTexte => Set<WebText>();
+    public DbSet<WebRecht> WebRecht => Set<WebRecht>();
+    public DbSet<WebFoto> WebFotos => Set<WebFoto>();
+    public DbSet<WebFotoPlatz> WebFotoPlaetze => Set<WebFotoPlatz>();
+    public DbSet<WebAngabe> WebAngaben => Set<WebAngabe>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -58,6 +67,7 @@ public class PcDbContext(DbContextOptions<PcDbContext> options) : DbContext(opti
         b.Entity<Einladung>().HasIndex(x => new { x.ObjektId, x.Email });
         b.Entity<Zugangsanfrage>().HasIndex(x => new { x.Status, x.ErstelltAm });
         b.Entity<Banner>().HasIndex(x => x.BildId);
+        b.AddWebInhalte();
         b.Entity<ZugangsProtokoll>().HasIndex(x => x.Zeitpunkt);
     }
 }

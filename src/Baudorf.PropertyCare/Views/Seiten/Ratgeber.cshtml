@@ -5,9 +5,9 @@
 <section class="pagehead" id="inhalt">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › @T("Ratgeber", "Guides")</nav>
-    <span class="over">@T("Wissen für Eigentümer", "Knowledge for owners")</span>
-    <h1 class="h1">@T("Ratgeber", "Guides")</h1>
-    <p class="lead" style="max-width:720px">@T("Praktische Hinweise rund um leerstehende, geerbte und unbewohnte Immobilien. Keine Rechts- oder Steuerberatung.", "Practical advice on vacant, inherited and unoccupied property. No legal or tax advice.")</p>
+    <span class="over">@S("ratgeber.kopf.over")</span>
+    <h1 class="h1">@S("ratgeber.kopf.titel")</h1>
+    <p class="lead" style="max-width:720px">@S("ratgeber.kopf.text")</p>
   </div>
 </section>
 <section class="sec">
@@ -19,7 +19,7 @@
         <button type="button" data-kat="@k">@k</button>
       }
     </div>
-    <partial name="_Artikelliste" />
+    <partial name="_Artikelliste" model="Ratgeber.AsEnumerable()" />
   </div>
 </section>
 <partial name="_Cta" />

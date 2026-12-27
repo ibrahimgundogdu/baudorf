@@ -1,0 +1,77 @@
+@using Baudorf.PropertyCare.Data
+@model WebeintragForm
+@{
+    var b = Model.Bereich;
+    var neu = Model.Id == 0;
+    var action = neu ? $"{b.Pfad}/neu" : $"{b.Pfad}/{Model.Id}";
+    var mitHtml = b.Felder.Any(f => f.Art == FeldArt.Html);
+    ViewData["Title"] = Model.Titel;
+    ViewData["Nav"] = b.Nav;
+}
+@if (mitHtml) { <link rel="stylesheet" href="~/lib/quill/quill.snow.css" asp-append-version="true" /> }
+<nav class="crumbs"><a href="@b.Pfad">@T(b.Titel)</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@Model.Titel</span></nav>
+<header class="page-head">
+  <h1 class="title web-titel">@Model.Titel</h1>
+  @if (Model.Seite is not null) { <div class="head-actions"><a class="btn btn-secondary" href="@Model.Seite" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg>@T("Auf der Website ansehen")</a></div> }
+</header>
+<form method="post" asp-antiforgery="true" action="@action" class="form web-form" data-care-formular>
+  <input type="hidden" name="stand" value="@Model.Stand" />
+  @if (Model.Meldung is not null) { <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@Model.Meldung</span></div> }
+  <section class="card form-sec">
+    <h2>@T("Sichtbarkeit")</h2>
+    <label class="switch"><input type="checkbox" name="aktiv" value="true" checked="@Model.Aktiv" /><span class="switch-ui"></span><span>@T("Auf der Website zeigen")</span></label>
+    @if (Model.Hervorgehoben is bool h) { <label class="switch"><input type="checkbox" name="hervorgehoben" value="true" checked="@h" /><span class="switch-ui"></span><span>@T("Dunkel hervorheben")</span></label> }
+  </section>
+  @if (b.MitFoto)
+  {
+    <section class="card form-sec">
+      <h2>@T("Foto")</h2>
+      <partial name="_CareFoto" model="@((Model.FotoId, Model.Standardbild))" />
+      <p class="hint">@TF("Mindestens {0} Pixel breit. Bitte nur eigene Fotos oder Fotos mit Nutzungsrecht, ohne erkennbare Personen oder Kundenadressen. Es gilt erst nach dem Speichern.", WebFoto.MinBreite)</p>
+      @if (Model.Fehler.TryGetValue("Foto", out var ff)) { <span class="err">@ff</span> }
+    </section>
+  }
+  <section class="card form-sec">
+    <h2>@T("Inhalt")</h2>
+    <p class="hint">@T("DE ist Deutsch, EN ist Englisch. Leere englische Felder zeigen auf der englischen Seite den deutschen Text.")</p>
+    @foreach (var f in b.Felder)
+    {
+      <div class="zwei @(f.Zweisprachig ? "" : "zwei-eins")" role="group" aria-label="@T(f.Titel)">
+        <div class="zwei-titel">@T(f.Titel)@if (f.Hinweis is not null) { <span class="hint">@T(f.Hinweis)</span> }</div>
+        @foreach (var n in f.Namen)
+        {
+          var en = f.Zweisprachig && n.EndsWith("En");
+          var wert = Model.Wert(n);
+          var id = "f-" + n;
+          var fehler = Model.Fehler.GetValueOrDefault(n);
+          <div class="field @(f.Art == FeldArt.Html ? "zwei-breit" : "")">
+            @if (f.Zweisprachig) { <span class="zwei-sprache" id="@id-l">@(en ? "EN" : "DE")</span> }
+            @switch (f.Art)
+            {
+              case FeldArt.Zahl:
+                <input class="input" type="number" min="1" max="@f.Max" name="f.@n" value="@wert" aria-label="@T(f.Titel)" />
+                break;
+              case FeldArt.Zeile:
+                <input class="input" name="f.@n" maxlength="@f.Max" value="@wert" lang="@(en ? "en" : "de")" aria-label="@T(f.Titel) @(en ? "EN" : "DE")" />
+                break;
+              case FeldArt.Html:
+                <div data-editor></div>
+                <textarea class="input" name="f.@n" rows="14" data-text lang="@(en ? "en" : "de")" aria-labelledby="@id-l">@CareHtml.FuerEditor(wert)</textarea>
+                break;
+              default:
+                <textarea class="input" name="f.@n" rows="@f.Zeilen" maxlength="@f.Max" lang="@(en ? "en" : "de")" aria-label="@T(f.Titel) @(en ? "EN" : "DE")">@wert</textarea>
+                break;
+            }
+            @if (fehler is not null) { <span class="err">@fehler</span> }
+          </div>
+        }
+      </div>
+    }
+  </section>
+  <partial name="_WebFormKnoepfe" model="@((neu, b.Pfad, !neu))" />
+</form>
+@if (!neu) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T(b.LoeschFrage)"></form> }
+@section Skripte {
+  @if (mitHtml) { <script src="~/lib/quill/quill.js" asp-append-version="true"></script> }
+  <partial name="_CareWebSkripte" />
+}

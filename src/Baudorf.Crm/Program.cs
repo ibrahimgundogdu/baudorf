@@ -60,6 +60,7 @@ if (careAktiv)
     builder.Services.AddDateiSpeicher(config, careOrdner, r2Pflicht: !builder.Environment.IsDevelopment(), abschnitt: "CareR2");
     builder.Services.AddScoped<BerichtService>();
     builder.Services.AddScoped<CareDokumente>();
+    builder.Services.AddScoped<CareFotos>();
     var careAngaben = config.GetSection(CareOptions.SectionName).Get<CareOptions>() ?? new();
     builder.Services.AddSingleton(new EinladungsKontakt(careAngaben.BaseUrl, careAngaben.Telefon));
     builder.Services.AddScoped<Einladungsdienst>();

@@ -5,21 +5,21 @@
 <section class="pagehead" id="inhalt">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="~/">@T("Startseite", "Home")</a> › @T("Leistungen", "Services")</nav>
-    <span class="over">@T("Fünf Bereiche, ein Ansprechpartner", "Five areas, one contact")</span>
-    <h1 class="h1">@T("Was wir für Sie übernehmen", "What we take care of for you")</h1>
-    <p class="lead" style="max-width:720px">@T("Jede Leistung ist ein eigener Auftrag mit klarem Umfang. Sie entscheiden, welche Aufgaben wir übernehmen und wer informiert wird.", "Each service is its own assignment with a clear scope. You decide which tasks we take on and who is kept informed.")</p>
+    <span class="over">@S("leistungen.kopf.over")</span>
+    <h1 class="h1">@S("leistungen.kopf.titel")</h1>
+    <p class="lead" style="max-width:720px">@S("leistungen.kopf.text")</p>
   </div>
 </section>
 <section class="sec">
   <div class="wrap">
-    <div class="cards d-only">
+    <div class="cards d-only" style="@Spalten(Leistungen.Length, 5)">
       @foreach (var l in Inhalte.Leistungen) { <partial name="_LeistungKarte" model="l" /> }
     </div>
     <div class="lcards m-only">
       @foreach (var l in Inhalte.Leistungen)
       {
         <a class="lcard" href="~/leistungen/@l.Slug">
-          <img src="@Bilder.Src(l.Bild, 800)" srcset="@Bilder.Srcset(l.Bild)" sizes="100vw" width="800" height="533" alt="" loading="lazy" />
+          <img src="@l.Bild.Src(800)" srcset="@l.Bild.Srcset()" sizes="100vw" width="800" height="533" alt="" loading="lazy" />
           <div class="lcard__body">
             <div class="lcard__top"><span>@l.Nummer</span><span class="lcard__tag">@l.Tag</span></div>
             <h2>@l.Titel</h2>

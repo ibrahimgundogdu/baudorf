@@ -1,0 +1,28 @@
+@model WebrechtForm
+@{
+    ViewData["Title"] = T(Model.Titel);
+    ViewData["Nav"] = "care-rechtstexte";
+}
+<link rel="stylesheet" href="~/lib/quill/quill.snow.css" asp-append-version="true" />
+<nav class="crumbs"><a href="/care/rechtstexte">@T("Rechtstexte")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@T(Model.Titel)</span></nav>
+<header class="page-head">
+  <div><h1 class="title web-titel">@T(Model.Titel)</h1>
+    <p class="row-sub">@TF("Zuletzt geändert am {0}", Fmt.DatumZeit(Ortszeit.Lokal(Model.GeaendertAm!.Value)))@(Model.GeaendertVon is null ? "" : ", " + Model.GeaendertVon)</p></div>
+  <div class="head-actions"><a class="btn btn-secondary" href="@Model.Seite" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg>@T("Auf der Website ansehen")</a></div>
+</header>
+<form method="post" asp-antiforgery="true" action="/care/rechtstexte/@Model.Slug" class="form web-form" data-care-formular>
+  <input type="hidden" asp-for="Stand" />
+  @if (!ViewData.ModelState.IsValid) { <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@ViewData.ModelState[""]?.Errors.FirstOrDefault()?.ErrorMessage</span></div> }
+  <section class="card form-sec">
+    <h2 id="text">@T("Text")</h2>
+    <p class="hint">@T("Dieser Text ist rechtlich verbindlich. Inhaltliche Änderungen bitte vorher fachlich prüfen lassen.")</p>
+    <p class="hint">@T("{Telefon} und {E-Mail} bitte stehen lassen: Die Website setzt dort die aktuellen Kontaktdaten ein. Das Zeichen ↵ macht eine neue Zeile ohne Abstand.")</p>
+    <div data-editor></div>
+    <textarea class="input" asp-for="Text" rows="22" data-text lang="de" aria-labelledby="text"></textarea>
+  </section>
+  <partial name="_WebFormKnoepfe" model="@((false, "/care/rechtstexte", false))" />
+</form>
+@section Skripte {
+  <script src="~/lib/quill/quill.js" asp-append-version="true"></script>
+  <partial name="_CareWebSkripte" />
+}

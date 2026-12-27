@@ -1,0 +1,21 @@
+@using Baudorf.PropertyCare.Data
+@model List<WebfotoZeile>
+@{
+    ViewData["Title"] = T("Fotos");
+    ViewData["Nav"] = "care-fotos";
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Fotos")</h1><p class="row-sub">@T("Fotos auf festen Plätzen von baudorf-propertycare.de. Das große Bild oben ändern Sie unter Banner, Fotos von Leistungen und Beiträgen direkt dort.")</p><p class="row-sub">@TF("Mindestens {0} Pixel breit. Bitte nur eigene Fotos oder Fotos mit Nutzungsrecht, ohne erkennbare Personen oder Kundenadressen. Es gilt erst nach dem Speichern.", WebFoto.MinBreite)</p></div>
+</header>
+<div class="care-plaetze">
+  @foreach (var z in Model)
+  {
+    <form method="post" asp-antiforgery="true" action="/care/fotos/platz/@z.Schluessel" class="card form-sec care-platz" data-care-formular>
+      <h2>@z.Name</h2>
+      <p class="hint">@z.Hinweis</p>
+      <partial name="_CareFoto" model="@((z.FotoId, z.Standardbild))" />
+      <button class="btn btn-primary" type="submit" data-speichern disabled data-erst-nach-aenderung>@T("Speichern")</button>
+    </form>
+  }
+</div>
+@section Skripte { <partial name="_CareWebSkripte" /> }

@@ -7,6 +7,16 @@ public readonly record struct Txt(string De, string En)
 {
     public override string ToString() => Sprache.IstEn ? En : De;
     public static implicit operator string(Txt t) => t.ToString();
+
+    /// <summary>Ohne Übersetzung gilt auch auf der englischen Seite der deutsche Text.</summary>
+    public static Txt Von(string? de, string? en) => new(de ?? "", string.IsNullOrWhiteSpace(en) ? de ?? "" : en);
+
+    /// <summary>Liste aus zwei Feldern, ein Eintrag je Zeile. Fehlt die englische Zeile, gilt die deutsche.</summary>
+    public static Txt[] Zeilen(string? de, string? en)
+    {
+        var e = (en ?? "").Replace("\r", "").Split('\n');
+        return (de ?? "").Replace("\r", "").Split('\n').Select((z, i) => Von(z.Trim(), i < e.Length ? e[i].Trim() : null)).Where(t => t.De != "").ToArray();
+    }
 }
 
 /// <summary>

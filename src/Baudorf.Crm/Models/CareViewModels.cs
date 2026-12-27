@@ -133,4 +133,5 @@ public sealed class CareBannerForm
     public string? BildUrl { get; set; }
     public bool EigenesBild { get; set; }
     public bool HatStandard { get; set; }
+    public List<(string Pfad, string Name)> Ziele { get; set; } = [];
 }

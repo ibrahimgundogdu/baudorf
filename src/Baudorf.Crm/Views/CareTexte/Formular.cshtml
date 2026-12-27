@@ -1,0 +1,43 @@
+@model WebtexteForm
+@{
+    var s = Model.Seite;
+    ViewData["Title"] = T(s.Name);
+    ViewData["Nav"] = "care-texte";
+}
+<nav class="crumbs"><a href="/care/texte">@T("Seitentexte")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span class="truncate">@T(s.Name)</span></nav>
+<header class="page-head">
+  <div><h1 class="title web-titel">@T(s.Name)</h1><p class="row-sub">@T("DE ist Deutsch, EN ist Englisch. Ein leeres deutsches Feld stellt den ursprünglichen Text wieder her.")</p></div>
+  <div class="head-actions"><a class="btn btn-secondary" href="@Model.Link" target="_blank" rel="noopener"><svg class="i"><use href="#i-external" /></svg>@T("Auf der Website ansehen")</a></div>
+</header>
+<form method="post" asp-antiforgery="true" action="/care/texte/@s.Schluessel" class="form web-form" data-care-formular>
+  <input type="hidden" name="stand" value="@Model.Stand" />
+  @if (Model.Meldung is not null) { <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@Model.Meldung</span></div> }
+  @foreach (var a in s.Abschnitte)
+  {
+    <section class="card form-sec">
+      <h2>@T(a.Name)</h2>
+      @foreach (var f in a.Felder)
+      {
+        var w = Model.Werte[f.Schluessel];
+        var name = f.Nummer > 0 ? TF(f.Name, f.Nummer) : T(f.Name);
+        var lang = Math.Max(f.De.Length, f.En.Length) > 70;
+        var max = CareTexteController.Max(f);
+        <div class="zwei" role="group" aria-label="@name">
+          <div class="zwei-titel">@name@if (w.Geaendert) { <span class="tag tag-amber">@T("geändert")</span> }</div>
+          @foreach (var (sprache, wert) in new[] { ("de", w.De), ("en", w.En) })
+          {
+            <div class="field">
+              <span class="zwei-sprache">@sprache.ToUpperInvariant()</span>
+              @if (lang) { <textarea class="input" name="@sprache.@f.Schluessel" rows="@(Math.Clamp(Math.Max(f.De.Length, wert.Length) / 60 + 1, 2, 8))" maxlength="@max" lang="@sprache" aria-label="@name @sprache.ToUpperInvariant()">@wert</textarea> }
+              else { <input class="input" name="@sprache.@f.Schluessel" maxlength="@max" value="@wert" lang="@sprache" aria-label="@name @sprache.ToUpperInvariant()" /> }
+              @if (w.Geaendert && sprache == "de") { <span class="hint">@TF("Original: {0}", f.De)</span> }
+            </div>
+          }
+          @if (Model.Fehler.TryGetValue(f.Schluessel, out var fehler)) { <span class="err zwei-breit">@fehler</span> }
+        </div>
+      }
+    </section>
+  }
+  <partial name="_WebFormKnoepfe" model="@((false, "/care/texte", false))" />
+</form>
+@section Skripte { <partial name="_CareWebSkripte" /> }

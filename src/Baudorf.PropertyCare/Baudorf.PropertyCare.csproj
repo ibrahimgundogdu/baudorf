@@ -31,4 +31,9 @@
     <None Remove="storage\**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Ursprüngliche Rechtstexte, einmalig in die Datenbank übernommen (Services/Startinhalte.cs) -->
+    <EmbeddedResource Include="Startinhalte\*.html" LogicalName="Startinhalte.%(Filename).html" />
+  </ItemGroup>
+
 </Project>

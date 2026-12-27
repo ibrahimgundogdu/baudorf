@@ -1,0 +1,24 @@
+@model List<(PC.Textseite Seite, int Geaendert)>
+@{
+    ViewData["Title"] = T("Seitentexte");
+    ViewData["Nav"] = "care-texte";
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Seitentexte")</h1><p class="row-sub">@T("Überschriften und Texte der Seiten von baudorf-propertycare.de. Leistungen, Fragen und Beiträge haben eigene Bereiche.")</p></div>
+</header>
+<div class="care-liste web-liste">
+  @foreach (var (s, n) in Model)
+  {
+    <div class="mrow">
+      <a class="banner-link" href="/care/texte/@s.Schluessel">
+        <span class="row-main">
+          <span class="row-title">@T(s.Name)</span>
+          <span class="row-sub">@string.Join(", ", s.Abschnitte.Select(a => T(a.Name)))</span>
+          @if (n > 0) { <span class="tags"><span class="tag tag-amber">@TF("{0} geändert", n)</span></span> }
+        </span>
+        <svg class="i chev"><use href="#i-chevron-right" /></svg>
+      </a>
+    </div>
+  }
+</div>
+@section Skripte { <partial name="_CareSkripte" /> }

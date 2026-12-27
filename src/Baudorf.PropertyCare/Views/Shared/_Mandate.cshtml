@@ -4,21 +4,21 @@
     @if (!seite)
     {
       <div class="sec__head sec__head--center">
-        <span class="over">@T("Ihr Betreuungsrahmen", "Your care framework")</span>
-        <h2 class="h2">@T("Fünf Leistungen.", "Five services.")<br />@T("Drei Betreuungsmodelle.", "Three care models.")</h2>
-        <p class="lead">@T("Die Leistungen beschreiben, was wir für Sie tun. Die Modelle bestimmen, wie umfassend und wie häufig. Die Vergütung erhalten Sie individuell auf Anfrage.", "The services describe what we do for you. The models define how comprehensively and how often. Fees are quoted individually on request.")</p>
+        <span class="over">@S("mandate.kopf.over")</span>
+        <h2 class="h2">@S("mandate.kopf.titel1")<br />@S("mandate.kopf.titel2")</h2>
+        <p class="lead">@S("mandate.kopf.text")</p>
       </div>
     }
     <nav class="mseg m-only" aria-label="@T("Betreuungsmodelle", "Care models")" data-mseg>
       @foreach (var m in Inhalte.Mandate)
       {
-        <a href="#modell-@m.Name.ToLowerInvariant().Replace(' ', '-')" class="@(m.Hervorgehoben ? "is-on" : "")">@m.Name</a>
+        <a href="#@m.Anker" class="@(m.Hervorgehoben ? "is-on" : "")">@m.Name</a>
       }
     </nav>
-    <div class="mandates">
+    <div class="mandates" style="@Spalten(Mandate.Length, 3)">
       @foreach (var m in Inhalte.Mandate)
       {
-        <article class="mandate @(m.Hervorgehoben ? "mandate--hl on-dark" : "")" id="modell-@m.Name.ToLowerInvariant().Replace(' ', '-')">
+        <article class="mandate @(m.Hervorgehoben ? "mandate--hl on-dark" : "")" id="@m.Anker">
           <span class="mandate__for">@m.Fuer</span>
           <h3>@m.Name</h3>
           <p class="d-only">@m.Text</p>
@@ -32,6 +32,6 @@
         </article>
       }
     </div>
-    <p class="center-note">@T("Auch einzelne Einsätze sind möglich. Vor Beauftragung erhalten Sie ein transparentes Angebot mit Leistungsumfang und Vergütung.", "One-off assignments are also possible. Before you commission us, you receive a transparent offer with scope and fee.")</p>
+    <p class="center-note">@S("mandate.fuss.text")</p>
   </div>
 </section>

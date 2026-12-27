@@ -7,19 +7,18 @@
 @section Head {
   <link rel="preload" as="image" href="@HeroBanner.Src(Model[0])" imagesrcset="@HeroBanner.Srcset(Model[0])" imagesizes="100vw" />
   <script type="application/ld+json">
+  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
   {
-    "@@context": "https://schema.org",
-    "@@type": "ProfessionalService",
-    "name": "BAUDORF PROPERTY CARE",
-    "parentOrganization": { "@@type": "Organization", "name": "BAUDORF Immobilien GmbH", "url": "https://baudorf.de" },
-    "url": "@s.BaseUrl",
-    "image": "@Bilder.Absolut("hero-1200.webp", s.BaseUrl)",
-    "telephone": "@s.TelefonLink",
-    "email": "@s.Email",
-    "address": { "@@type": "PostalAddress", "streetAddress": "Auf der Egge 68", "postalCode": "42555", "addressLocality": "Velbert", "addressCountry": "DE" },
-    "areaServed": ["Ruhrgebiet", "Essen", "Düsseldorf", "Wuppertal"],
-    "openingHours": "Mo-Su 09:00-18:00"
-  }
+      ["@context"] = "https://schema.org", ["@type"] = "ProfessionalService",
+      ["name"] = "BAUDORF PROPERTY CARE",
+      ["parentOrganization"] = new Dictionary<string, string> { ["@type"] = "Organization", ["name"] = "BAUDORF Immobilien GmbH", ["url"] = "https://baudorf.de" },
+      ["url"] = s.BaseUrl,
+      ["image"] = Bild.Platz("hero").Absolut(1200, s.BaseUrl),
+      ["telephone"] = s.TelefonLink, ["email"] = s.Email,
+      ["address"] = new Dictionary<string, string> { ["@type"] = "PostalAddress", ["streetAddress"] = s.Strasse, ["postalCode"] = s.Plz, ["addressLocality"] = s.Ort, ["addressCountry"] = "DE" },
+      ["areaServed"] = new[] { "Ruhrgebiet", "Essen", "Düsseldorf", "Wuppertal" },
+      ["openingHours"] = $"Mo-Su {s.ZeitVon}-{s.ZeitBis}"
+  }))
   </script>
 }
 
@@ -29,54 +28,54 @@
 {
   <div class="film" data-film hidden role="dialog" aria-modal="true" aria-label="@T("Film: So arbeiten wir", "Film: how we work")">
     <button class="film__close" type="button" data-film-close aria-label="@T("Schließen", "Close")"><svg class="i"><use href="#i-x" /></svg></button>
-    <video controls playsinline preload="none" poster="@Bilder.Url("hero-1200.webp")"><source src="@s.Film" type="video/mp4" /></video>
+    <video controls playsinline preload="none" poster="@Bild.Platz("hero").Src(1200)"><source src="@s.Film" type="video/mp4" /></video>
   </div>
 }
 
 <section class="sec" id="beweis">
   <div class="wrap proof">
     <div class="proof__copy">
-      <span class="over">@T("Ein Besuch, ein Bericht", "One visit, one report")</span>
-      <h2 class="h2">@T("Sie sehen,", "You see")<br /><span class="gold">@T("was wir sehen.", "what we see.")</span></h2>
-      <p class="lead">@T("Jeder Kontrollgang wird mit Uhrzeit, Fotos und Checkliste dokumentiert. Persönlich geprüft und direkt in Ihrem Kundenbereich.", "Every inspection is documented with time stamps, photos and a checklist. Personally reviewed and right in your client area.")</p>
+      <span class="over">@S("start.beweis.over")</span>
+      <h2 class="h2">@S("start.beweis.titel1")<br /><span class="gold">@S("start.beweis.titel2")</span></h2>
+      <p class="lead">@S("start.beweis.text")</p>
       <div class="proof__ctas">
-        <a class="btn btn--dark" href="#akte">@T("Beispielbericht ansehen", "View sample report")<svg class="i"><use href="#i-arrow" /></svg></a>
+        <a class="btn btn--dark" href="#akte">@S("start.beweis.knopf")<svg class="i"><use href="#i-arrow" /></svg></a>
         <a class="btn btn--ghost" href="/kundenbereich">@T("Zum Kundenbereich", "Go to client area")</a>
       </div>
       <div class="person">
-        <img src="@Bilder.Url("andrea-500.webp")" width="500" height="624" alt="" loading="lazy" />
-        <span><strong>Andrea Krüger, Dipl.-Ing. @T("Architektin", "Architect")</strong>@T("Ihre feste Ansprechpartnerin · seit 1994 im Immobilienbereich", "Your dedicated contact · in real estate since 1994")</span>
+        <img src="@Bild.Platz("andrea").Src(500)" width="500" height="624" alt="" loading="lazy" />
+        <span><strong>Andrea Krüger, @S("ueber.andrea.beruf")</strong>@S("start.beweis.person")</span>
       </div>
     </div>
     <div class="proof__visual">
-      <img src="@Bilder.Url("interior-1000.webp")" srcset="@Bilder.Srcset("interior")" sizes="(max-width: 960px) 100vw, 50vw" width="1536" height="1024" alt="@T("Wohnraum einer betreuten Immobilie (Beispielmotiv)", "Living room of a property in our care (illustrative image)")" loading="lazy" />
-      <div class="chip"><svg class="i"><use href="#i-calendar" /></svg><span><small>@T("Nächster Besuch", "Next visit")</small><b>@T("Do, 19. Dez · 10:00", "Thu, 19 Dec · 10:00")</b></span></div>
+      <img src="@Bild.Platz("interior").Src(1000)" srcset="@Bild.Platz("interior").Srcset()" sizes="(max-width: 960px) 100vw, 50vw" width="1536" height="1024" alt="@S("start.beweis.bild")" loading="lazy" />
+      <div class="chip"><svg class="i"><use href="#i-calendar" /></svg><span><small>@S("start.bericht.termin")</small><b>@S("start.bericht.datum")</b></span></div>
       <article class="report" aria-label="@T("Beispiel eines Kontrollberichts", "Example of an inspection report")">
-        <div class="report__top"><span>@T("Kontrollbericht · KW 51", "Inspection report · week 51")</span><span>@T("Beispiel", "Sample")</span></div>
-        <h3>@T("Einfamilienhaus, Essen-Bredeney", "Detached house, Essen-Bredeney")</h3>
-        <div class="report__meta">@T("Montag, 16. Dezember · 14:32 bis 15:14", "Monday, 16 December · 14:32 to 15:14")</div>
-        <span class="pill">@T("Alles in Ordnung", "All in order")</span>
+        <div class="report__top"><span>@S("start.bericht.kopf")</span><span>@S("start.bericht.marke")</span></div>
+        <h3>@S("start.bericht.titel")</h3>
+        <div class="report__meta">@S("start.bericht.zeit")</div>
+        <span class="pill">@S("start.bericht.ergebnis")</span>
         <div class="thumbs">
-          <figure><img src="@Bilder.Url("detail1-360.webp")" width="360" height="278" alt="" loading="lazy" /><figcaption>14:35</figcaption></figure>
-          <figure><img src="@Bilder.Url("detail2-360.webp")" width="360" height="278" alt="" loading="lazy" /><figcaption>14:48</figcaption></figure>
-          <figure><img src="@Bilder.Url("detail3-360.webp")" width="360" height="278" alt="" loading="lazy" /><figcaption>15:02</figcaption></figure>
+          <figure><img src="@Bild.Platz("detail1").Src(360)" width="360" height="278" alt="" loading="lazy" /><figcaption>14:35</figcaption></figure>
+          <figure><img src="@Bild.Platz("detail2").Src(360)" width="360" height="278" alt="" loading="lazy" /><figcaption>14:48</figcaption></figure>
+          <figure><img src="@Bild.Platz("detail3").Src(360)" width="360" height="278" alt="" loading="lazy" /><figcaption>15:02</figcaption></figure>
         </div>
         <ul class="checks">
-          <li><svg class="i"><use href="#i-check" /></svg>@T("Wasser abgesperrt", "Water shut off")<b>@T("geprüft", "checked")</b></li>
-          <li><svg class="i"><use href="#i-check" /></svg>@T("Heizung · Frostschutz", "Heating · frost protection")<b>12 °C</b></li>
-          <li><svg class="i"><use href="#i-check" /></svg>@T("Fenster & Türen", "Windows & doors")<b>@T("verschlossen", "locked")</b></li>
-          <li><svg class="i"><use href="#i-check" /></svg>@T("Briefkasten", "Mailbox")<b>@T("geleert", "emptied")</b></li>
+          <li><svg class="i"><use href="#i-check" /></svg>@S("start.bericht.p1t")<b>@S("start.bericht.p1x")</b></li>
+          <li><svg class="i"><use href="#i-check" /></svg>@S("start.bericht.p2t")<b>@S("start.bericht.p2x")</b></li>
+          <li><svg class="i"><use href="#i-check" /></svg>@S("start.bericht.p3t")<b>@S("start.bericht.p3x")</b></li>
+          <li><svg class="i"><use href="#i-check" /></svg>@S("start.bericht.p4t")<b>@S("start.bericht.p4x")</b></li>
         </ul>
-        <div class="report__foot"><span>@T("Geprüft von A. Krüger", "Reviewed by A. Krüger")</span><b>PDF · 14 @T("Fotos", "photos")</b></div>
+        <div class="report__foot"><span>@S("start.bericht.fuss1")</span><b>@S("start.bericht.fuss2")</b></div>
       </article>
     </div>
   </div>
   <div class="wrap">
     <div class="stats" style="margin-top:96px">
-      <div><strong>7 @T("Tage", "days")</strong><span>@T("erreichbar, täglich 9 bis 18 Uhr, auch am Wochenende", "available, daily 9 am to 6 pm, weekends included")</span></div>
-      <div><strong>&lt; 5 @T("Std.", "hrs")</strong><span>@T("persönliche Rückmeldung in der Regel, während der Servicezeiten", "personal reply as a rule, during service hours")</span></div>
-      <div><strong>1</strong><span>@T("Ansprechpartnerin. All-in-Service, persönlich koordiniert", "contact person. All-in service, personally coordinated")</span></div>
-      <div><strong>1994</strong><span>@T("BAUDORF im Immobilienbereich. Essen, Düsseldorf, Wuppertal", "BAUDORF in real estate. Essen, Düsseldorf, Wuppertal")</span></div>
+      <div><strong>@S("start.zahlen.z1t")</strong><span>@S("start.zahlen.z1x")</span></div>
+      <div><strong>@S("start.zahlen.z2t")</strong><span>@S("start.zahlen.z2x")</span></div>
+      <div><strong>@S("start.zahlen.z3t")</strong><span>@S("start.zahlen.z3x")</span></div>
+      <div><strong>@S("start.zahlen.z4t")</strong><span>@S("start.zahlen.z4x")</span></div>
     </div>
   </div>
 </section>
@@ -85,15 +84,15 @@
   <div class="wrap">
     <div class="sec__head sec__head--split">
       <div style="display:grid;gap:20px">
-        <span class="over">@T("Leistungen", "Services")</span>
-        <h2 class="h2">@T("Für jede Situation, in der Sie", "For every situation in which")<br />@T("nicht vor Ort sein können.", "you cannot be there yourself.")</h2>
+        <span class="over">@S("start.leistungen.over")</span>
+        <h2 class="h2">@S("start.leistungen.titel1")<br />@S("start.leistungen.titel2")</h2>
       </div>
       <div style="display:grid;gap:18px;justify-items:start">
-        <p class="lead">@T("Fünf klar umrissene Leistungsbereiche. Ein Ansprechpartner, ein Bericht, eine Verantwortung, vom ersten Termin bis zur Übergabe.", "Five clearly defined service areas. One contact, one report, one responsibility, from the first appointment to the handover.")</p>
+        <p class="lead">@S("start.leistungen.text")</p>
         <a class="link" href="~/leistungen">@T("Alle Leistungen", "All services")<svg class="i"><use href="#i-arrow" /></svg></a>
       </div>
     </div>
-    <div class="cards">
+    <div class="cards" style="@Spalten(Leistungen.Length, 5)">
       @foreach (var l in Inhalte.Leistungen) { <partial name="_LeistungKarte" model="l" /> }
     </div>
   </div>
@@ -104,35 +103,35 @@
 <section class="sec">
   <div class="wrap focus">
     <div class="focus__img">
-      <img src="@Bilder.Url("interior-1000.webp")" srcset="@Bilder.Srcset("interior")" sizes="(max-width: 960px) 100vw, 45vw" width="1536" height="1024" alt="@T("Wohnzimmer eines geerbten Hauses (Beispielmotiv)", "Living room of an inherited house (illustrative image)")" loading="lazy" />
+      <img src="@Bild.Platz("schwerpunkt").Src(1000)" srcset="@Bild.Platz("schwerpunkt").Srcset()" sizes="(max-width: 960px) 100vw, 45vw" width="1536" height="1024" alt="@S("start.schwerpunkt.bild")" loading="lazy" />
       <div class="chip">
-        <small>@T("Digitale Immobilienakte", "Digital property file")</small>
-        <span><svg class="i"><use href="#i-file" /></svg>@T("Grundrisse & Bauunterlagen", "Floor plans & building documents")</span>
-        <span><svg class="i"><use href="#i-file" /></svg>@T("Energieausweis", "Energy certificate")</span>
-        <span><svg class="i"><use href="#i-file" /></svg>@T("Wartungsnachweise", "Maintenance records")</span>
-        <span><svg class="i"><use href="#i-file" /></svg>@T("Gebäudeversicherung", "Building insurance")</span>
+        <small>@S("start.schwerpunkt.liste")</small>
+        <span><svg class="i"><use href="#i-file" /></svg>@S("start.schwerpunkt.l1")</span>
+        <span><svg class="i"><use href="#i-file" /></svg>@S("start.schwerpunkt.l2")</span>
+        <span><svg class="i"><use href="#i-file" /></svg>@S("start.schwerpunkt.l3")</span>
+        <span><svg class="i"><use href="#i-file" /></svg>@S("start.schwerpunkt.l4")</span>
       </div>
     </div>
     <div>
-      <span class="over">@T("Unser besonderer Schwerpunkt", "Our special focus")</span>
-      <h2 class="h2" style="margin:22px 0">@T("Ein Zuhause voller Erinnerungen.", "A home full of memories.")<br /><span class="gold">@T("In guten Händen.", "In good hands.")</span></h2>
-      <p class="lead">@T("Ein geerbtes Zuhause ist oft weit mehr als eine Immobilie. Wir kümmern uns persönlich und diskret ausschließlich um das Gebäude. Die übrigen Nachlassangelegenheiten bleiben bei den dafür zuständigen Personen.", "An inherited home is often far more than a property. We look after the building only, personally and discreetly. All other estate matters remain with the persons responsible for them.")</p>
+      <span class="over">@S("start.schwerpunkt.over")</span>
+      <h2 class="h2" style="margin:22px 0">@S("start.schwerpunkt.titel1")<br /><span class="gold">@S("start.schwerpunkt.titel2")</span></h2>
+      <p class="lead">@S("start.schwerpunkt.text")</p>
       <ol class="steps">
-        <li><strong>@T("Der erste Blick auf die Immobilie", "The first look at the property")</strong><span>@T("Zustand, Außenanlagen, Haustechnik, Schlüssel und Zählerstände dokumentiert.", "Condition, grounds, building services, keys and meter readings documented.")</span></li>
-        <li><strong>@T("Eine digitale Immobilienakte", "A digital property file")</strong><span>@T("Freigegebene Unterlagen gescannt, geordnet und geschützt übergeben.", "Approved documents scanned, organised and handed over securely.")</span></li>
-        <li><strong>@T("Werterhalt durch regelmäßige Präsenz", "Preserving value through regular presence")</strong><span>@T("Sichtkontrollen, Raumklima, Lüftung. Handlungsbedarf früh erkennen.", "Visual checks, indoor climate, ventilation. Spotting issues early.")</span></li>
-        <li><strong>@T("Transparenz auch aus der Ferne", "Transparency, even from afar")</strong><span>@T("Zustandsberichte und Fotos für berechtigte Auftraggeber.", "Condition reports and photos for authorised clients.")</span></li>
+        <li><strong>@S("start.schwerpunkt.p1t")</strong><span>@S("start.schwerpunkt.p1x")</span></li>
+        <li><strong>@S("start.schwerpunkt.p2t")</strong><span>@S("start.schwerpunkt.p2x")</span></li>
+        <li><strong>@S("start.schwerpunkt.p3t")</strong><span>@S("start.schwerpunkt.p3x")</span></li>
+        <li><strong>@S("start.schwerpunkt.p4t")</strong><span>@S("start.schwerpunkt.p4x")</span></li>
       </ol>
       <div class="limit">
-        <strong>@T("Klare Abgrenzung zur Nachlassverwaltung", "Clearly separate from estate administration")</strong>
+        <strong>@S("start.abgrenzung.titel")</strong>
         <ul>
-          <li><svg class="i"><use href="#i-minus" /></svg>@T("Keine Nachlassverwaltung", "No estate administration")</li>
-          <li><svg class="i"><use href="#i-minus" /></svg>@T("Keine Räumung persönlicher Gegenstände", "No clearance of personal belongings")</li>
-          <li><svg class="i"><use href="#i-minus" /></svg>@T("Keine Erbteilung", "No division of the estate")</li>
-          <li><svg class="i"><use href="#i-minus" /></svg>@T("Keine Rechts- oder Steuerberatung", "No legal or tax advice")</li>
+          <li><svg class="i"><use href="#i-minus" /></svg>@S("start.abgrenzung.p1")</li>
+          <li><svg class="i"><use href="#i-minus" /></svg>@S("start.abgrenzung.p2")</li>
+          <li><svg class="i"><use href="#i-minus" /></svg>@S("start.abgrenzung.p3")</li>
+          <li><svg class="i"><use href="#i-minus" /></svg>@S("start.abgrenzung.p4")</li>
         </ul>
       </div>
-      <a class="btn btn--dark" style="margin-top:28px" href="~/leistungen/nachlassbetreuung">@T("Vertraulich über Ihre Erbimmobilie sprechen", "Talk confidentially about your inherited property")<svg class="i"><use href="#i-arrow" /></svg></a>
+      <a class="btn btn--dark" style="margin-top:28px" href="~/leistungen@(Leistung("nachlassbetreuung") is null ? "" : "/nachlassbetreuung")">@S("start.abgrenzung.knopf")<svg class="i"><use href="#i-arrow" /></svg></a>
     </div>
   </div>
 </section>
@@ -145,12 +144,12 @@
   <div class="wrap">
     <div class="sec__head sec__head--split">
       <div style="display:grid;gap:20px">
-        <span class="over">@T("Ratgeber", "Guides")</span>
-        <h2 class="h2">@T("Wissen für Eigentümer,", "Knowledge for owners")<br />@T("die nicht vor Ort sind.", "who are not on site.")</h2>
+        <span class="over">@S("start.ratgeber.over")</span>
+        <h2 class="h2">@S("start.ratgeber.titel1")<br />@S("start.ratgeber.titel2")</h2>
       </div>
       <a class="link" style="justify-self:end" href="~/ratgeber">@T("Alle Beiträge", "All articles")<svg class="i"><use href="#i-arrow" /></svg></a>
     </div>
-    <partial name="_Artikelliste" />
+    <partial name="_Artikelliste" model="Ratgeber.Take(3)" />
   </div>
 </section>
 

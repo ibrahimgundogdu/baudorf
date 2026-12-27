@@ -32,3 +32,31 @@ public static class Bilder
 
     public static string Srcset(string name) => string.Join(", ", Breiten[name].Select(w => $"{Url($"{name}-{w}.webp")} {w}w"));
 }
+
+/// <summary>Ein Bild der Website: eigenes Foto aus dem CRM oder ein mitgeliefertes Bild.</summary>
+public sealed record Bild(string Standard, Guid? Foto = null, int Breite = 0)
+{
+    public static implicit operator Bild(string standard) => new(standard);
+
+    public static Bild Von(string standard, Data.WebFoto? f) => new(standard, f?.Id, f?.Breite ?? 0);
+
+    /// <summary>Foto eines festen Platzes (<see cref="Data.WebFotoPlatz"/>).</summary>
+    public static Bild Platz(string schluessel) => Inhalte.Stand.Bilder[schluessel];
+
+    private static string Url(Guid foto, int groesse) => $"/img/foto/{foto:N}/{groesse}.jpg";
+
+    public string Src(int? breite = null)
+    {
+        if (Foto is not Guid f) return Bilder.Src(Standard, breite);
+        var g = Data.WebFoto.Groessen;
+        return Url(f, breite is int x ? g.Where(v => v >= x).DefaultIfEmpty(g[^1]).First() : g[^1]);
+    }
+
+    public string Srcset() => Foto is Guid f
+        ? string.Join(", ", Data.WebFoto.Groessen.Select(g => (g, w: Math.Min(g, Breite))).DistinctBy(x => x.w).Select(x => $"{Url(f, x.g)} {x.w}w"))
+        : Bilder.Srcset(Standard);
+
+    /// <summary>Absolute URL (für og:image, JSON-LD).</summary>
+    public string Absolut(int breite, string siteUrl) =>
+        Src(breite) is var u && u.StartsWith('/') ? siteUrl.TrimEnd('/') + u : u;
+}

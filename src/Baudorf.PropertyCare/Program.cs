@@ -45,6 +45,8 @@ builder.Services.AddScoped<Einladungsdienst>();
 builder.Services.AddScoped<Zugaenge>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<HeroBanner>();
+builder.Services.AddSingleton<Inhaltsdienst>();
+builder.Services.AddSingleton<SiteAktuell>();
 builder.Services.AddHttpContextAccessor();
 
 // --- Kundenbereich: Anmeldung ausschließlich über Baudorf ID (auth.baudorf.de)
@@ -178,6 +180,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<PcDbContext>();
     await db.Database.MigrateAsync();
+    await Startinhalte.AnlegenAsync(db);
     if (app.Environment.IsDevelopment())
         await DemoDaten.AnlegenAsync(db, scope.ServiceProvider.GetRequiredService<IDateiSpeicher>(), app.Environment, config["Demo:Email"]);
 }
@@ -234,6 +237,12 @@ app.UseStaticFiles(new StaticFileOptions
         if (c.Context.Request.Path.StartsWithSegments("/img") || c.Context.Request.Path.StartsWithSegments("/media"))
             c.Context.Response.Headers.CacheControl = "public, max-age=2592000";
     }
+});
+// Im CRM gepflegte Inhalte bereitstellen (höchstens alle 30 Sekunden neu geladen)
+app.Use(async (ctx, next) =>
+{
+    await ctx.RequestServices.GetRequiredService<Inhaltsdienst>().AktuellAsync();
+    await next();
 });
 app.UseStatusCodePagesWithReExecute("/fehler", "?code={0}");
 app.UseRouting();

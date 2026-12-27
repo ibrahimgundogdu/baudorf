@@ -1,8 +1,9 @@
+@model IEnumerable<Artikel>
 <div class="articles">
-  @foreach (var a in Inhalte.Ratgeber)
+  @foreach (var a in Model)
   {
     <a class="article" href="~/ratgeber/@a.Slug" data-kat="@a.Kategorie">
-      <img src="@Bilder.Src(a.Bild, 800)" width="800" height="500" alt="" loading="lazy" />
+      <img src="@a.Bild.Src(800)" width="800" height="500" alt="" loading="lazy" />
       <div class="article__body">
         <div class="article__meta"><b>@a.Kategorie</b><span><svg class="i m-only"><use href="#i-clock" /></svg>@a.Minuten @T("Min. Lesezeit", "min read")</span></div>
         <h3>@a.Titel</h3>

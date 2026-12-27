@@ -15,14 +15,12 @@ namespace Baudorf.Crm.Controllers;
 [Route("care/banner")]
 public class CareBannerController(PcDbContext db, IDateiSpeicher speicher, ILogger<CareBannerController> logger) : CrmController
 {
-    /// <summary>Erlaubte Ziele des zweiten Knopfs (Seiten der Website Baudorf.PropertyCare).</summary>
-    public static readonly (string Pfad, string Name)[] Ziele =
+    /// <summary>Erlaubte Ziele des zweiten Knopfs: feste Seiten und die sichtbaren Leistungen der Website.</summary>
+    private async Task<List<(string Pfad, string Name)>> ZieleAsync() =>
     [
-        ("#leistungen", "Startseite, Abschnitt Leistungen"), ("/leistungen", "Alle Leistungen"),
-        ("/leistungen/nachlassbetreuung", "Immobilien-Nachlassbetreuung"), ("/leistungen/leerstand-abwesenheit", "Leerstand & Abwesenheit"),
-        ("/leistungen/angehoerige", "Immobilienfürsorge für Angehörige"), ("/leistungen/neubau-bautraeger", "Neubauwohnungen & Bauträger"),
-        ("/leistungen/auszug-express", "Wohnungsübergabe & Auszug Express"),
-        ("/mandate", "Mandate"), ("/ablauf", "Ablauf"), ("/ueber-uns", "Über uns"), ("/kontakt", "Kontakt"),
+        ("#leistungen", T("Startseite, Abschnitt Leistungen")), ("/leistungen", T("Alle Leistungen")),
+        .. (await db.WebLeistungen.Where(l => l.Aktiv).OrderBy(l => l.Reihenfolge).ToListAsync()).Select(l => ("/leistungen/" + l.Slug, IstEn && l.TitelEn is { Length: > 0 } en ? en : l.TitelDe)),
+        ("/mandate", T("Mandate")), ("/ablauf", T("Ablauf")), ("/ueber-uns", T("Über uns")), ("/kontakt", T("Kontakt")),
     ];
 
     [HttpGet("")]
@@ -35,7 +33,7 @@ public class CareBannerController(PcDbContext db, IDateiSpeicher speicher, ILogg
     [HttpGet("neu")]
     public async Task<IActionResult> Neu()
     {
-        if (await db.Banner.CountAsync() < Banner.MaxAnzahl) return View("Bearbeiten", new CareBannerForm());
+        if (await db.Banner.CountAsync() < Banner.MaxAnzahl) return View("Bearbeiten", new CareBannerForm { Ziele = await ZieleAsync() });
         Fehler(TF("Mehr als {0} Banner sind nicht möglich. Bitte zuerst eines löschen.", Banner.MaxAnzahl));
         return LocalRedirect("/care/banner");
     }
@@ -48,7 +46,7 @@ public class CareBannerController(PcDbContext db, IDateiSpeicher speicher, ILogg
         {
             Id = b.Id, ReiterDe = b.ReiterDe, ReiterEn = b.ReiterEn, OberzeileDe = b.OberzeileDe, OberzeileEn = b.OberzeileEn, TitelDe = b.TitelDe, TitelEn = b.TitelEn,
             TextDe = b.TextDe, TextEn = b.TextEn, KnopfDe = b.KnopfDe, KnopfEn = b.KnopfEn, KnopfZusatzDe = b.KnopfZusatzDe, KnopfZusatzEn = b.KnopfZusatzEn, KnopfZiel = b.KnopfZiel,
-            FokusX = b.FokusX, FokusY = b.FokusY, Aktiv = b.Aktiv, BildUrl = BildUrl(b, 1280), EigenesBild = b.BildId is not null, HatStandard = b.Standardbild is not null,
+            FokusX = b.FokusX, FokusY = b.FokusY, Aktiv = b.Aktiv, BildUrl = BildUrl(b, 1280), EigenesBild = b.BildId is not null, HatStandard = b.Standardbild is not null, Ziele = await ZieleAsync(),
         });
     }
 
@@ -60,7 +58,7 @@ public class CareBannerController(PcDbContext db, IDateiSpeicher speicher, ILogg
         string titel = Zeilen(f.TitelDe), titelEn = Zeilen(f.TitelEn);
         if (titel.Count(c => c == '\n') > 1 || titelEn.Count(c => c == '\n') > 1) return BadRequest(T("Der Titel darf höchstens zwei Zeilen haben."));
         var ziel = Leer(f.KnopfZiel);
-        if (ziel is not null && Ziele.All(z => z.Pfad != ziel)) return BadRequest(T("Bitte ein Ziel für den Knopf aus der Liste wählen."));
+        if (ziel is not null && (await ZieleAsync()).All(z => z.Pfad != ziel)) return BadRequest(T("Bitte ein Ziel für den Knopf aus der Liste wählen."));
         if (ziel is not null && Leer(f.KnopfDe) is null) return BadRequest(T("Bitte den zweiten Knopf beschriften oder kein Ziel wählen."));
 
         var b = f.Id == 0 ? new Banner() : await db.Banner.FirstOrDefaultAsync(x => x.Id == f.Id, ct);

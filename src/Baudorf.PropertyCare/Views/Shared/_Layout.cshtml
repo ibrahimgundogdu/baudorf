@@ -3,16 +3,15 @@
     var s = SiteOpt.Value;
     var titel = ViewData["Title"] as string;
     var beschreibung = ViewData["Description"] as string
-        ?? T("Persönliche Immobilienrepräsentanz im Ruhrgebiet: Kontrollgänge mit Fotobericht, Nachlassbetreuung, Leerstand, Fürsorge für Angehörige. Ein Geschäftsbereich der BAUDORF Immobilien GmbH.",
-             "Personal property representation in the Ruhr region: inspections with photo reports, inherited property care, vacancy, care for relatives. A division of BAUDORF Immobilien GmbH.");
+        ?? S("allgemein.google.beschreibung");
     var heroNav = ViewData["HeroNav"] is true;
-    var waText = Uri.EscapeDataString(T("Guten Tag, ich interessiere mich für BAUDORF PROPERTY CARE.", "Hello, I am interested in BAUDORF PROPERTY CARE."));
+    var waText = Uri.EscapeDataString(S("allgemein.google.whatsapp"));
     var aktiv = ViewData["Nav"] as string ?? "";
     var basis = s.BaseUrl.TrimEnd('/');
     var pfad = Context.Request.Path.Value ?? "/";
     var urlDe = basis + pfad;
     var urlEn = basis + "/en" + (pfad == "/" ? "" : pfad);
-    var vollTitel = titel is null ? T("BAUDORF PROPERTY CARE · Ihre persönliche Immobilienrepräsentanz", "BAUDORF PROPERTY CARE · Your personal property representation") : titel + " · BAUDORF PROPERTY CARE";
+    var vollTitel = titel is null ? S("allgemein.google.titel") : titel + " · BAUDORF PROPERTY CARE";
 }
 <html lang="@Code">
 <head>
@@ -28,7 +27,7 @@
   <meta property="og:title" content="@vollTitel" />
   <meta property="og:description" content="@beschreibung" />
   <meta property="og:url" content="@(IstEn ? urlEn : urlDe)" />
-  <meta property="og:image" content="@Bilder.Absolut("hero-1200.webp", basis)" />
+  <meta property="og:image" content="@Bild.Platz("hero").Absolut(1200, basis)" />
   <meta property="og:locale" content="@(IstEn ? "en_GB" : "de_DE")" />
   <meta name="theme-color" content="#111D1A" />
   <link rel="icon" href="/img/favicon-32.png" sizes="32x32" />
@@ -98,7 +97,7 @@
     <div class="wrap foot__grid">
       <div class="foot__brand">
         <a class="logo logo--light" href="~/"><span class="logo__name">BAUDORF</span><span class="logo__sub">PROPERTY CARE</span></a>
-        <p>@T("Ihre persönliche Immobilienrepräsentanz.", "Your personal property representation.")<br />@T("Ein Geschäftsbereich der BAUDORF Immobilien GmbH.", "A division of BAUDORF Immobilien GmbH.")</p>
+        <p>@S("allgemein.fuss.zeile1")<br />@S("allgemein.fuss.zeile2")</p>
       </div>
       <div>
         <h2 class="foot__h">@T("Leistungen", "Services")</h2>
@@ -121,13 +120,13 @@
         <a href="tel:@s.TelefonLink">@s.Telefon</a>
         <a href="https://wa.me/@s.WhatsApp" rel="noopener">WhatsApp</a>
         <a href="mailto:@s.Email">@s.Email</a>
-        <span>Auf der Egge 68</span>
-        <span>42555 Velbert</span>
+        <span>@s.Strasse</span>
+        <span>@s.Plz @s.Ort</span>
       </div>
     </div>
     <div class="wrap foot__m">
       <a class="logo logo--light" href="~/"><span class="logo__name">BAUDORF</span><span class="logo__sub">PROPERTY CARE</span></a>
-      <p>@T("Ihre persönliche Immobilienrepräsentanz.", "Your personal property representation.")</p>
+      <p>@S("allgemein.fuss.zeile1")</p>
       <div class="foot__mcols">
         <div>
           <h2 class="foot__h">@T("Leistungen", "Services")</h2>
@@ -150,7 +149,7 @@
         <a href="~/datenschutz">@T("Datenschutz", "Privacy")</a>
         <a href="~/vertragsbedingungen">@T("Vertragsbedingungen", "Terms of contract")</a>
       </div>
-      <small>@T("Ein Geschäftsbereich der BAUDORF Immobilien GmbH.", "A division of BAUDORF Immobilien GmbH.")</small>
+      <small>@S("allgemein.fuss.zeile2")</small>
     </div>
     <div class="wrap foot__bar">
       <span>© @DateTime.UtcNow.Year BAUDORF Immobilien GmbH · @T("Geschäftsbereich PROPERTY CARE", "PROPERTY CARE division")</span>

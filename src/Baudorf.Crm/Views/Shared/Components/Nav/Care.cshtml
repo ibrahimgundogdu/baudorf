@@ -25,6 +25,14 @@
       @if (Model.Zugangsanfragen > 0) { <span class="badge" title="@T("Offene Zugangsanfragen")">@Model.Zugangsanfragen</span> }</a>
     <div class="nav-label">Website</div>
     <a class="@Cls("care-banner")" aria-current="@Aria("care-banner")" href="/care/banner"><svg class="i"><use href="#i-image" /></svg><span>@T("Banner")</span></a>
+    <a class="@Cls("care-texte")" aria-current="@Aria("care-texte")" href="/care/texte"><svg class="i"><use href="#i-edit" /></svg><span>@T("Seitentexte")</span></a>
+    <a class="@Cls("care-leistungen")" aria-current="@Aria("care-leistungen")" href="/care/leistungen"><svg class="i"><use href="#i-layers" /></svg><span>@T("Leistungen")</span></a>
+    <a class="@Cls("care-modelle")" aria-current="@Aria("care-modelle")" href="/care/modelle"><svg class="i"><use href="#i-star" /></svg><span>@T("Betreuungsmodelle")</span></a>
+    <a class="@Cls("care-fragen")" aria-current="@Aria("care-fragen")" href="/care/fragen"><svg class="i"><use href="#i-message" /></svg><span>@T("Häufige Fragen")</span></a>
+    <a class="@Cls("care-ratgeber")" aria-current="@Aria("care-ratgeber")" href="/care/ratgeber"><svg class="i"><use href="#i-note" /></svg><span>@T("Ratgeber")</span></a>
+    <a class="@Cls("care-fotos")" aria-current="@Aria("care-fotos")" href="/care/fotos"><svg class="i"><use href="#i-camera" /></svg><span>@T("Fotos")</span></a>
+    <a class="@Cls("care-kontaktdaten")" aria-current="@Aria("care-kontaktdaten")" href="/care/kontaktdaten"><svg class="i"><use href="#i-phone" /></svg><span>@T("Kontaktdaten")</span></a>
+    <a class="@Cls("care-rechtstexte")" aria-current="@Aria("care-rechtstexte")" href="/care/rechtstexte"><svg class="i"><use href="#i-lock" /></svg><span>@T("Rechtstexte")</span></a>
   </nav>
 
   <partial name="_Sprache" />

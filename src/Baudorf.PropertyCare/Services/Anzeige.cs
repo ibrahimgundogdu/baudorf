@@ -65,5 +65,5 @@ public static class Anzeige
         _ => Sprache.T("Einzelauftrag", "Single assignment")
     };
 
-    public static string Leistung(string slug) => Inhalte.Leistung(slug)?.Titel ?? slug;
+    public static string Leistung(string slug) => Inhalte.LeistungTitel(slug);
 }

@@ -1,0 +1,32 @@
+@model CareKontaktForm
+@{
+    ViewData["Title"] = T("Kontaktdaten");
+    ViewData["Nav"] = "care-kontaktdaten";
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Kontaktdaten")</h1><p class="row-sub">@T("So stehen sie überall auf baudorf-propertycare.de, im Impressum, im Kundenbereich und in Einladungen.")</p></div>
+</header>
+<form method="post" asp-antiforgery="true" action="/care/kontaktdaten" class="form web-form form-narrow" data-care-formular>
+  @if (!ViewData.ModelState.IsValid) { <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@T("Bitte die markierten Felder prüfen.")</span></div> }
+  <section class="card form-sec">
+    <div class="fgrid">
+      <label class="field"><span>@T("Telefon")</span><input class="input" type="tel" asp-for="Telefon" maxlength="40" /><span asp-validation-for="Telefon" class="err"></span></label>
+      <label class="field"><span>WhatsApp</span><input class="input" type="tel" asp-for="WhatsApp" maxlength="40" /><span asp-validation-for="WhatsApp" class="err"></span></label>
+      <label class="field span-2"><span>@T("E-Mail")</span><input class="input" type="email" asp-for="Email" maxlength="120" /><span asp-validation-for="Email" class="err"></span></label>
+      <label class="field span-2"><span>@T("Straße und Hausnummer")</span><input class="input" asp-for="Strasse" maxlength="80" /><span asp-validation-for="Strasse" class="err"></span></label>
+      <label class="field"><span>@T("PLZ")</span><input class="input" asp-for="Plz" inputmode="numeric" maxlength="5" /><span asp-validation-for="Plz" class="err"></span></label>
+      <label class="field"><span>@T("Ort")</span><input class="input" asp-for="Ort" maxlength="60" /><span asp-validation-for="Ort" class="err"></span></label>
+    </div>
+    <p class="hint">@T("Anfragen kommen weiter an die eingerichtete Benachrichtigungsadresse. Die Anschrift in Impressum und Datenschutz ändern Sie zusätzlich unter Rechtstexte.")</p>
+  </section>
+  <section class="card form-sec">
+    <h2>@T("Servicezeiten für Google")</h2>
+    <div class="fgrid">
+      <label class="field"><span>@T("Täglich von")</span><input class="input" type="time" asp-for="ZeitVon" /></label>
+      <label class="field"><span>@T("bis")</span><input class="input" type="time" asp-for="ZeitBis" /><span asp-validation-for="ZeitBis" class="err"></span></label>
+    </div>
+    <p class="hint">@T("Die Zeiten in den sichtbaren Texten ändern Sie unter Seitentexte und Häufige Fragen.")</p>
+  </section>
+  <partial name="_WebFormKnoepfe" model="@((false, "/care", false))" />
+</form>
+@section Skripte { <partial name="_CareWebSkripte" /> }

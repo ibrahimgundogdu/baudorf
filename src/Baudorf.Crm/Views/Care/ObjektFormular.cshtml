@@ -1,12 +1,13 @@
+@using Microsoft.EntityFrameworkCore
+@inject PC.PcDbContext Db
 @model CareObjektForm
 @{
     var neu = Model.Id == 0;
     ViewData["Title"] = T(neu ? "Neues Objekt" : "Objekt bearbeiten");
     ViewData["Nav"] = "care-objekte";
     var zurueck = neu ? "/care/objekte" : $"/care/objekte/{Model.Id}";
-    // Schlüssel = Leistungen der Website (Baudorf.PropertyCare, Inhalte.Leistungen)
-    (string, string)[] leistungen = [("nachlassbetreuung", "Immobilien-Nachlassbetreuung"), ("leerstand-abwesenheit", "Leerstand & Abwesenheit"),
-        ("angehoerige", "Immobilienfürsorge für Angehörige"), ("neubau-bautraeger", "Neubauwohnungen & Bauträger"), ("auszug-express", "Wohnungsübergabe & Auszug Express")];
+    // Leistungen der Website; ausgeblendete nur, wenn das Objekt sie schon hat
+    var leistungen = await Db.WebLeistungen.AsNoTracking().Where(l => l.Aktiv || l.Slug == Model.Leistung).OrderBy(l => l.Reihenfolge).ToListAsync();
     (PC.Mandat, string)[] mandate = [(PC.Mandat.Einzelauftrag, "Einzelauftrag"), (PC.Mandat.Presence, "Presence"), (PC.Mandat.Signature, "Signature"), (PC.Mandat.PrivateOffice, "Private Office")];
 }
 <nav class="crumbs"><a href="/care/objekte">@T("Objekte")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
@@ -19,7 +20,7 @@
       <label class="field"><span>@T("Ort")</span><input class="input" asp-for="Ort" placeholder="@T("z. B. Velbert-Mitte")" /><span asp-validation-for="Ort" class="err"></span></label>
       <label class="field"><span>@T("Leistung")</span>
         <select class="input" name="Leistung"><option value="">@T("Bitte wählen")</option>
-          @foreach (var (k, n) in leistungen) { <option value="@k" selected="@(k == Model.Leistung)">@T(n)</option> }
+          @foreach (var l in leistungen) { <option value="@l.Slug" selected="@(l.Slug == Model.Leistung)">@(Sprache.IstEn && l.TitelEn is { Length: > 0 } en ? en : l.TitelDe)</option> }
         </select></label>
       <label class="field"><span>@T("Mandat")</span>
         <select class="input" name="Mandat">@foreach (var (k, n) in mandate) { <option value="@((int)k)" selected="@(k == Model.Mandat)">@T(n)</option> }</select></label>

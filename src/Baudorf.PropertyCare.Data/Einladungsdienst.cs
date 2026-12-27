@@ -75,7 +75,7 @@ public class Einladungsdienst(PcDbContext db, IEmailService mail, EinladungsKont
         try
         {
             // Die Einladung ist gespeichert: Versand nicht mit der Anfrage abbrechen
-            await mail.SendAsync(email, Betreff(einladung.Sprache), EinladungsMail(einladung, objekt, token), CancellationToken.None, Absender);
+            await mail.SendAsync(email, Betreff(einladung.Sprache), EinladungsMail(einladung, objekt, token, await TelefonAsync()), CancellationToken.None, Absender);
             return EinladungErgebnis.Ok;
         }
         catch (Exception ex)
@@ -85,13 +85,17 @@ public class Einladungsdienst(PcDbContext db, IEmailService mail, EinladungsKont
         }
     }
 
+    /// <summary>Im CRM gepflegte Telefonnummer der Website, sonst die aus der Konfiguration.</summary>
+    private async Task<string> TelefonAsync() =>
+        await db.WebAngaben.Where(a => a.Schluessel == WebAngabe.Telefon).Select(a => a.Wert).FirstOrDefaultAsync() ?? kontakt.Telefon;
+
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 
     private static string Betreff(string sprache) => sprache == "en"
         ? "Your invitation to the BAUDORF PROPERTY CARE client area"
         : "Ihre Einladung in den Kundenbereich von BAUDORF PROPERTY CARE";
 
-    private string EinladungsMail(Einladung e, Objekt o, string token)
+    private string EinladungsMail(Einladung e, Objekt o, string token, string telefon)
     {
         var link = $"{kontakt.BaseUrl.TrimEnd('/')}/konto/einladung/{token}";
         var en = e.Sprache == "en";
@@ -105,7 +109,7 @@ public class Einladungsdienst(PcDbContext db, IEmailService mail, EinladungsKont
               <p><a href="{link}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#111D1A;color:#FBFAF6;text-decoration:none">Accept invitation</a></p>
               <p>You sign in with Baudorf ID using this email address ({E(e.Email)}). You will receive a one-time code by email, no password is needed.</p>
               <p style="color:#5E6E68">The link is valid until {bis} and only works for this email address. If you were not expecting this invitation, simply ignore this email.</p>
-              <p>Kind regards<br>Andrea Krüger<br>BAUDORF PROPERTY CARE · {E(kontakt.Telefon)}</p>
+              <p>Kind regards<br>Andrea Krüger<br>BAUDORF PROPERTY CARE · {E(telefon)}</p>
               """
             : $"""
               <p>{anrede}</p>
@@ -113,24 +117,25 @@ public class Einladungsdienst(PcDbContext db, IEmailService mail, EinladungsKont
               <p><a href="{link}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#111D1A;color:#FBFAF6;text-decoration:none">Einladung annehmen</a></p>
               <p>Sie melden sich mit Baudorf ID und dieser E-Mail-Adresse an ({E(e.Email)}). Sie erhalten einen einmaligen Code per E-Mail, ein Passwort ist nicht nötig.</p>
               <p style="color:#5E6E68">Der Link ist bis zum {bis} gültig und funktioniert nur für diese E-Mail-Adresse. Wenn Sie diese Einladung nicht erwartet haben, können Sie die E-Mail einfach ignorieren.</p>
-              <p>Mit freundlichen Grüßen<br>Andrea Krüger<br>BAUDORF PROPERTY CARE · {E(kontakt.Telefon)}</p>
+              <p>Mit freundlichen Grüßen<br>Andrea Krüger<br>BAUDORF PROPERTY CARE · {E(telefon)}</p>
               """;
     }
 
     public async Task AblehnungSendenAsync(Zugangsanfrage a)
     {
+        var telefon = await TelefonAsync();
         var en = a.Sprache == "en";
         var body = en
             ? $"""
               <p>Hello {E(a.Name)},</p>
               <p>thank you for your request for access to the BAUDORF PROPERTY CARE client area. Unfortunately we cannot grant access at this time. Access is only possible for people who have been named by the client for the property.</p>
-              <p>If you have any questions, Andrea Krüger is happy to speak with you personally: {E(kontakt.Telefon)}.</p>
+              <p>If you have any questions, Andrea Krüger is happy to speak with you personally: {E(telefon)}.</p>
               <p>Kind regards<br>BAUDORF PROPERTY CARE</p>
               """
             : $"""
               <p>Guten Tag {E(a.Name)},</p>
               <p>vielen Dank für Ihre Anfrage zum Kundenbereich von BAUDORF PROPERTY CARE. Leider können wir Ihnen derzeit keinen Zugang einrichten. Zugang erhalten nur Personen, die von der auftraggebenden Person für das Objekt benannt wurden.</p>
-              <p>Bei Fragen spricht Andrea Krüger gern persönlich mit Ihnen: {E(kontakt.Telefon)}.</p>
+              <p>Bei Fragen spricht Andrea Krüger gern persönlich mit Ihnen: {E(telefon)}.</p>
               <p>Mit freundlichen Grüßen<br>BAUDORF PROPERTY CARE</p>
               """;
         await mail.SendAsync(a.Email, en ? "Your request for client area access" : "Ihre Anfrage zum Kundenbereich", body, CancellationToken.None, Absender);

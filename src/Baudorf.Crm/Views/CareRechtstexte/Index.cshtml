@@ -1,0 +1,24 @@
+@model List<(string Slug, string Name, PC.WebRecht Recht)>
+@{
+    ViewData["Title"] = T("Rechtstexte");
+    ViewData["Nav"] = "care-rechtstexte";
+}
+<header class="page-head">
+  <div><h1 class="title">@T("Rechtstexte")</h1><p class="row-sub">@T("Diese Seiten sind unten auf jeder Seite von baudorf-propertycare.de verlinkt.")</p></div>
+</header>
+<div class="care-liste web-liste">
+  @foreach (var (slug, name, r) in Model)
+  {
+    <div class="mrow">
+      <a class="banner-link" href="/care/rechtstexte/@slug">
+        <span class="row-main">
+          <span class="row-title">@T(name)</span>
+          <span class="row-sub">@TF("Zuletzt geändert am {0}", Fmt.DatumZeit(Ortszeit.Lokal(r.GeaendertAm)))</span>
+          @if (r.Html.Contains("&lt;wird ergänzt&gt;")) { <span class="tags"><span class="tag tag-amber">@T("Angaben fehlen")</span></span> }
+        </span>
+        <svg class="i chev"><use href="#i-chevron-right" /></svg>
+      </a>
+    </div>
+  }
+</div>
+@section Skripte { <partial name="_CareSkripte" /> }

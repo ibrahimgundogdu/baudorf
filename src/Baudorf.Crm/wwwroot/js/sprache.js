@@ -73,6 +73,8 @@
     "Die Mediathek konnte nicht geladen werden. Bitte die Seite neu laden.": "The media library could not be loaded. Please reload the page.",
     "Die neue Datei muss dasselbe Format haben wie die alte.": "The new file must have the same format as the old one.",
     "„{0}“ ist größer als 80 MB. Bitte das Video kürzen oder kleiner speichern.": "“{0}” is larger than 80 MB. Please shorten the video or save it smaller.",
+    "Foto hochladen": "Upload photo",
+    "Das Foto ist nur {0} Pixel breit. Es muss mindestens {1} Pixel breit sein.": "The photo is only {0} pixels wide. It must be at least {1} pixels wide.",
   };
   const englisch = document.documentElement.lang === "en";
   window.T = (de, ...werte) => ((englisch && en[de]) || de).replace(/\{(\d)\}/g, (_, i) => werte[i]);
