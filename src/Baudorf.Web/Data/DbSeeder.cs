@@ -247,6 +247,7 @@ public static class DbSeeder
         <h2>4. Benutzerkonto (Off-Market-Zugang)</h2>
         <p>Für den Zugang zu vertraulichen Off-Market-Objekten können Sie ein Benutzerkonto anlegen. Hierbei verarbeiten wir Ihre E-Mail-Adresse und Anmeldedaten. Zur Sicherheit protokollieren wir Anmeldevorgänge (Zeitpunkt, IP-Adresse) sowie aufgerufene Objekte, um Missbrauch vorzubeugen und unser Angebot zu verbessern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.</p>
         <h2>5. Server-Logfiles &amp; Hosting</h2>
+        <p>Die Website und ihre Datenbank werden auf Servern der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, in Deutschland betrieben.</p>
         <p>Beim Aufruf der Website werden technisch notwendige Daten (IP-Adresse, Datum/Uhrzeit, User-Agent) verarbeitet. Diese Verarbeitung ist zur sicheren Bereitstellung der Website erforderlich (Art. 6 Abs. 1 lit. f DSGVO).</p>
         <h2>6. Cookies</h2>
         <p>Wir setzen technisch notwendige Cookies zur Sitzungsverwaltung und Sicherheit ein. Nicht notwendige Cookies werden nur mit Ihrer Einwilligung gesetzt.</p>
