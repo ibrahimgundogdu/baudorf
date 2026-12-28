@@ -1,0 +1,55 @@
+@model TelefoneVm
+@{
+    ViewData["Title"] = T("App und Telefone");
+    ViewData["Nav"] = "telefone";
+    string Ton(AppTelefon t) => Model.Neueste is { } n && t.VersionCode < n.Code ? "amber" : "green";
+}
+<div class="chronik" data-telefone>
+<div class="chronik-haupt">
+<partial name="_Kopf" model="@("")" />
+
+@if (!Model.Einstellung.NurMitCode)
+{
+  <div class="alert tel-umstellung">
+    <svg class="i"><use href="#i-alert" /></svg>
+    <div><strong>@T("Zurzeit geht es auch noch ohne Code")</strong><p>@T("Telefone mit der App bis Version 1.4 kommen noch ohne Code ins CRM. Sobald alle Telefone in dieser Liste stehen, bitte umstellen.")</p></div>
+    <form method="post" asp-antiforgery="true" action="/telefone/nur-mit-code" data-confirm="@T("Danach funktionieren nur noch die Telefone aus dieser Liste. Das lässt sich nicht zurücknehmen. Jetzt umstellen?")"><button class="btn btn-secondary btn-sm" type="submit">@T("Nur noch mit Code")</button></form>
+  </div>
+}
+@if (Model.Gesamt > 0)
+{
+  <form method="get" action="/telefone" class="search-inline tel-suche" role="search">
+    <svg class="i"><use href="#i-search" /></svg>
+    <input type="search" name="q" value="@Model.Q" maxlength="80" placeholder="@T("Person oder Telefon suchen")" aria-label="@T("Person oder Telefon suchen")" />
+  </form>
+}
+@if (Model.Telefone.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-phone" /></svg><p>@T(Model.Q is null ? "Noch kein Telefon freigeschaltet." : "Kein Telefon gefunden.")</p></div>
+}
+else
+{
+  <div class="table-wrap tel-rahmen">
+    <table class="grid tel-tabelle">
+      <thead><tr><th>@T("Person")</th><th>@T("Telefon")</th><th>@T("Version")</th><th>@T("Zuletzt benutzt")</th><th>@T("Status")</th></tr></thead>
+      <tbody>
+        @foreach (var t in Model.Telefone)
+        {
+          <tr data-telefon="/telefone/@t.Id">
+            <td><span class="cell-name"><span class="av av-28 av-@Fmt.Farbe(t.Name)">@Fmt.Initialen(t.Name)</span><span class="truncate">@t.Name</span></span></td>
+            <td><a class="tel-geraet" href="/telefone/@t.Id"><strong>@t.Modell</strong><small>Android @t.Android</small></a></td>
+            <td><span class="tag tag-@Ton(t)">@TelefonDienst.Kurz(t.Version)</span></td>
+            <td class="muted">@TelefonFmt.Zuletzt(t.GesehenAm)</td>
+            <td><span class="tag tag-@(t.Gesperrt ? "red" : "green")">@T(t.Gesperrt ? "Gesperrt" : "Aktiv")</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="tel-fuss">@(Model.Gesamt == 1 ? T("1 Telefon") : TF("{0} Telefone", Model.Gesamt))@(Model.Gesperrt > 0 ? ", " + TF("{0} davon gesperrt", Model.Gesperrt) : "").@if (Model.Neueste is { } neu) { <text> @TF("Aktuell ist Version {0}.", TelefonDienst.Kurz(neu.Name))</text> }</p>
+}
+</div>
+<aside class="chronik-seite" data-telefon-seite aria-label="@T("Telefon")" tabindex="-1" hidden></aside>
+</div>
+<dialog class="tel-dialog" data-telefon-dialog aria-label="@T("Telefon hinzufügen")"></dialog>
+@section Skripte { <script src="~/js/telefone.js" asp-append-version="true"></script> }

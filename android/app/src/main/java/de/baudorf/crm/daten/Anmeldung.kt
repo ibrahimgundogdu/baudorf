@@ -53,8 +53,11 @@ class Anmeldung(context: Context, private val netz: OkHttpClient, private val sc
         return dienst.getAuthorizationRequestIntent(anfrage.build())
     }
 
-    /** Antwort des Browsers in eine Sitzung umwandeln. false, wenn die Person abgebrochen hat. */
-    suspend fun abschliessen(daten: Intent?): Boolean {
+    /**
+     * Antwort des Browsers in eine Sitzung umwandeln. false, wenn die Person abgebrochen hat.
+     * @param pruefen meldet die Anmeldung dem CRM. Erst wenn das klappt, geht die App auf.
+     */
+    suspend fun abschliessen(daten: Intent?, pruefen: suspend () -> Unit): Boolean {
         val fehler = daten?.let(AuthorizationException::fromIntent)
         val antwort = daten?.let(AuthorizationResponse::fromIntent)
         if (antwort == null) {
@@ -69,6 +72,12 @@ class Anmeldung(context: Context, private val netz: OkHttpClient, private val sc
             }
         }
         sitzung = neu
+        try {
+            pruefen()
+        } catch (e: Exception) {
+            if (sitzung === neu) vergessen()
+            throw e
+        }
         speichern()
         einstellungen.edit { remove(NEU_ANMELDEN) }
         _angemeldet.value = true

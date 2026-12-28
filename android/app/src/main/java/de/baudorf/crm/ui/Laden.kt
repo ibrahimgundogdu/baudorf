@@ -157,6 +157,7 @@ fun Context.fehlerText(e: Exception): String = when (e) {
     is ApiFehler.NichtGefunden -> getString(R.string.nicht_gefunden)
     is ApiFehler.Abgemeldet -> getString(R.string.abgemeldet)
     is ApiFehler.Uhrzeit -> getString(R.string.uhrzeit_falsch)
+    is ApiFehler.Telefon -> e.grund.ifEmpty { getString(R.string.fehler) }
     is ApiFehler.Server -> e.grund ?: getString(R.string.fehler)
     else -> getString(R.string.fehler)
 }

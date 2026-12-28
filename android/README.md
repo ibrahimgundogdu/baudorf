@@ -6,13 +6,13 @@ Kleine Begleit-App zum CRM (crm.baudorf.de): Heute, Eingang, Kontakte, Objekte, 
 
 | Ordner | Inhalt |
 |---|---|
-| `daten/` | Anmeldung (Baudorf ID, OIDC mit PKCE), Schnittstelle `/api/app`, verschlüsselte Ablage der Sitzung |
+| `daten/` | Freischaltung des Telefons, Anmeldung (Baudorf ID, OIDC mit PKCE), Schnittstelle `/api/app`, verschlüsselte Ablage, Aktualisierung der App |
 | `hinweise/` | Benachrichtigungen empfangen, anzeigen, später erinnern |
 | `ui/` | Ein Bildschirm oder Baustein je Datei, Farben und Schrift in `Design.kt` |
 
 - Gegenstück im CRM: `src/Baudorf.Crm/Services/App/`. Rechte prüft immer der Server.
 - Anmeldung: Client `crm-app` in `src/Baudorf.Auth/appsettings.json` (`MobileClients`), ohne Geheimnis. Rollen kommen vom Client `crm`.
-- Auf dem Gerät liegt nur das Anmeldetoken, verschlüsselt mit einem Schlüssel aus dem Android Keystore. Kundendaten werden nicht gespeichert.
+- Auf dem Gerät liegen nur das Anmeldetoken und der Schlüssel des Telefons, verschlüsselt mit einem Schlüssel aus dem Android Keystore. Kundendaten werden nicht gespeichert.
 - Texte: `res/values` (Englisch) und `res/values-de` (Deutsch). Immer beide pflegen.
 
 ## Bauen
@@ -27,6 +27,21 @@ Braucht JDK 17 oder neuer und das Android SDK (`local.properties` mit `sdk.dir=.
 Signiert wird mit dem Schlüssel aus `~/Baudorf-App-Schluessel/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), anderer Ort über `-Pbaudorf.signatur=...`. Fehlt die Datei, bleibt die Release-Datei unsigniert. Geht der Schlüssel verloren, lassen sich installierte Apps nicht mehr aktualisieren, deshalb immer eine Sicherung aufbewahren. Vor jeder neuen Ausgabe `versionCode` erhöhen.
 
 Signaturschlüssel, `keystore.properties` und `google-services.json` gehören nie ins Repository.
+
+## Telefon freischalten
+
+- Ohne Code öffnet sich die App nicht. Den achtstelligen Code erstellt eine Person mit der Rolle Admin im CRM unter "App und Telefone". Er gilt 10 Minuten, für ein Telefon und eine Person.
+- Danach schickt die App bei jedem Aufruf ihren Schlüssel (`X-Baudorf-Telefon`) und ihre Versionsnummer (`X-Baudorf-Version`) mit. Passt etwas nicht, antwortet das CRM mit 423 und `stand`: `code`, `gesperrt`, `person`, `abgemeldet` oder `update`.
+- Apps bis 1.4 kennen das nicht. Sie funktionieren weiter, bis im CRM "Nur noch mit Code" gewählt ist. Das lässt sich nicht zurücknehmen.
+- Auf dem Server: `tools/crm-migration/15_app_telefone.sql` ausführen.
+
+## Neue Version veröffentlichen
+
+1. `versionCode` und `versionName` erhöhen, `./gradlew assembleRelease`, Signatur prüfen.
+2. Angaben in eine JSON-Datei schreiben, in beiden Sprachen gleich viele Punkte: `{ "code": 6, "name": "1.5.0", "neuDe": ["..."], "neuEn": ["..."] }`
+3. APK und JSON auf den Server kopieren und dort mit der Umgebung des Dienstes ausführen: `dotnet Baudorf.Crm.dll app-version <datei.apk> <angaben.json>`
+
+Die Datei liegt danach im nicht öffentlichen R2-Speicher (`AppR2__...`, sonst der von Property Care mit dem Ordner `app-android`), lokal unter `src/Baudorf.Crm/storage/app-android`. Geladen wird sie über `crm.baudorf.de/app`. Die App bietet die Version beim nächsten Öffnen an, prüft die SHA-256-Summe und übergibt die Datei an Android. Android installiert nur Dateien mit derselben Signatur und fragt vorher.
 
 ## Benachrichtigungen
 

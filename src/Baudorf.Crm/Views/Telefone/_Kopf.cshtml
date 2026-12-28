@@ -1,0 +1,11 @@
+@model string
+@{
+    var reiter = new[] { ("", "Telefone"), ("anmeldungen", "Anmeldungen"), ("versionen", "Versionen") };
+}
+<header class="page-head">
+  <div class="title-row"><span class="rec rec-gold rec-lg"><svg class="i"><use href="#i-download" /></svg></span><h1 class="title">@T("App und Telefone")</h1></div>
+  <div class="head-actions"><a class="btn btn-primary" href="/telefone/neu" data-telefon-neu><svg class="i"><use href="#i-plus" /></svg>@T("Telefon hinzufügen")</a></div>
+</header>
+<nav class="segmented tel-reiter" aria-label="@T("App und Telefone")">
+  @foreach (var (pfad, name) in reiter) { <a class="seg @(Model == pfad ? "active" : "")" aria-current="@(Model == pfad ? "page" : null)" href="/telefone@(pfad == "" ? "" : "/" + pfad)">@T(name)</a> }
+</nav>

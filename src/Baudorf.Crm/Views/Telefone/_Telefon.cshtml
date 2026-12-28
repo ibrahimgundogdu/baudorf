@@ -1,0 +1,65 @@
+@model TelefonVm
+@{
+    var t = Model.T;
+    var aktuell = Model.Neueste is not { } n || t.VersionCode >= n.Code;
+    var stand = aktuell ? "{0}, aktuell" : t.VersionCode < Model.Einstellung.MindestCode ? "{0}, nicht mehr erlaubt" : "{0}, veraltet";
+    void Zeile(string name, string wert) { <dt>@T(name)</dt><dd>@wert</dd> }
+}
+<article class="chronik-eintrag">
+  <header>
+    <div class="chronik-e-kopf">
+      <span class="tag tag-@(t.Gesperrt ? "red" : "green")">@T(t.Gesperrt ? "Gesperrt" : "Aktiv")</span>
+      @if (t.Abgemeldet && !t.Gesperrt) { <span class="tag">@T("Abgemeldet")</span> }
+      <span class="grow"></span>
+      <a class="icon-btn" href="/telefone" data-telefon-zu aria-label="@T("Schließen")"><svg class="i"><use href="#i-x" /></svg></a>
+    </div>
+    <h2>@t.Modell</h2>
+    <p class="chronik-wer"><span class="av av-20 av-@Fmt.Farbe(t.Name)">@Fmt.Initialen(t.Name)</span><span>@t.Name</span></p>
+  </header>
+  <div class="chronik-inhalt">
+    <section>
+      <h3>@T("Angaben")</h3>
+      <dl class="tel-angaben">
+        @{
+            Zeile("Freigeschaltet", TF("{0} um {1}", Fmt.Datum(t.FreigeschaltetAm), t.FreigeschaltetAm.ToString("HH:mm")));
+            Zeile("Code erstellt von", t.FreigeschaltetVon);
+            Zeile("Version", TF(stand, TelefonDienst.Kurz(t.Version)));
+            Zeile("Android", t.Android);
+            Zeile("Mitteilungen", T(t.Mitteilungen switch { true => "Eingeschaltet", false => "Ausgeschaltet", _ => "Noch nicht bekannt" }));
+            Zeile("Wartende Aufnahmen", t.Wartend == 0 ? T("Keine") : t.Wartend.ToString());
+        }
+      </dl>
+    </section>
+    <section>
+      <h3>@T("Letzte Anmeldungen")</h3>
+      <ul class="tel-verlauf">
+        @foreach (var e in Model.Zuletzt)
+        {
+          <li><svg class="i"><use href="#@AppEreignisse.Icon(e.Art)" /></svg><span>@AppEreignisse.Text(e)</span><time>@TelefonFmt.Zuletzt(e.Zeitpunkt)</time></li>
+        }
+      </ul>
+    </section>
+  </div>
+  <footer>
+    @if (t.Gesperrt)
+    {
+      <form method="post" asp-antiforgery="true" action="/telefone/@t.Id/entfernen" data-confirm="@T("Dieses Telefon aus der Liste entfernen? Es bleibt ohne Zugang.")"><button class="btn btn-secondary" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Aus der Liste entfernen")</button></form>
+    }
+    else
+    {
+      @if (!t.Abgemeldet) { <form method="post" asp-antiforgery="true" action="/telefone/@t.Id/abmelden" data-confirm="@T("Auf diesem Telefon abmelden? Beim nächsten Öffnen ist eine neue Anmeldung mit Baudorf ID nötig.")"><button class="btn btn-secondary" type="submit">@T("Abmelden")</button></form> }
+      <span class="grow"></span>
+      <button class="btn btn-secondary" type="button" data-telefon-sperren><svg class="i"><use href="#i-lock" /></svg>@T("Telefon sperren")</button>
+      <dialog class="tel-sperren" data-telefon-frage aria-labelledby="sperren-titel">
+        <span class="tel-rund tel-rund-rot"><svg class="i"><use href="#i-lock" /></svg></span>
+        <h2 id="sperren-titel">@T("Dieses Telefon sperren?")</h2>
+        <p>@TF("{0} von {1} bekommt sofort keine Daten mehr. Beim nächsten Öffnen löscht die App alles, was auf dem Telefon gespeichert ist.", t.Modell, t.Name)</p>
+        <p class="alert"><svg class="i"><use href="#i-alert" /></svg>@T("Aufnahmen, die noch nicht gesendet sind, gehen verloren.")</p>
+        <form method="post" asp-antiforgery="true" action="/telefone/@t.Id/sperren">
+          <button class="btn btn-secondary" type="button" data-telefon-frage-zu>@T("Abbrechen")</button>
+          <button class="btn btn-primary" type="submit">@T("Telefon sperren")</button>
+        </form>
+      </dialog>
+    }
+  </footer>
+</article>

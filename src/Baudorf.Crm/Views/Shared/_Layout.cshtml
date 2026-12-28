@@ -56,6 +56,7 @@
         @if (Web.Aktiv && User.DarfWeb()) { <a class="palette-item" href="/web/immobilien"><svg class="i"><use href="#i-globe" /></svg><span>@T("Immobilien auf baudorf.de")</span></a> }
         <a class="palette-item" href="/suchprofile"><svg class="i"><use href="#i-search" /></svg><span>@T("Suchprofile")</span></a>
         <a class="palette-item" href="/matching"><svg class="i"><use href="#i-match" /></svg><span>@T("Matching")</span></a>
+        @if (User.IsInRole(CrmRollen.Admin)) { <a class="palette-item" href="/telefone"><svg class="i"><use href="#i-download" /></svg><span>@T("App und Telefone")</span></a> }
       </div>
     </div>
   </div>

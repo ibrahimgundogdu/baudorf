@@ -24,6 +24,7 @@ object Farben {
     val Linie = Color(0xFFE9E5DE)
     val KnopfRand = Color(0xFFD8D2C8)
     val Segment = Color(0xFFF4F2EE)
+    val Tasten = Color(0xFFECE9E1)
     val Rot = Color(0xFFB83A32)
     val RotFlaeche = Color(0xFFFBE8E6)
     val Gruen = Color(0xFF2F7D52)

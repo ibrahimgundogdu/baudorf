@@ -36,6 +36,11 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
     public DbSet<AppGeraet> AppGeraete => Set<AppGeraet>();
     public DbSet<AppNachricht> AppNachrichten => Set<AppNachricht>();
     public DbSet<AppHinweis> AppHinweise => Set<AppHinweis>();
+    public DbSet<AppTelefon> AppTelefone => Set<AppTelefon>();
+    public DbSet<AppCode> AppCodes => Set<AppCode>();
+    public DbSet<AppEreignis> AppEreignisse => Set<AppEreignis>();
+    public DbSet<AppVersion> AppVersionen => Set<AppVersion>();
+    public DbSet<AppEinstellung> AppEinstellungen => Set<AppEinstellung>();
     public DbSet<Datei> Dateien => Set<Datei>();
     public DbSet<Eingang> Eingaenge => Set<Eingang>();
     public DbSet<Verlauf> Verlauf => Set<Verlauf>();
@@ -174,6 +179,15 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
         });
         b.Entity<Benutzer>().ToTable("Benutzer", "crm");
         b.Entity<AppGeraet>().ToTable("AppGeraet", "crm");
+        b.Entity<AppTelefon>().ToTable("AppTelefon", "crm");
+        b.Entity<AppCode>().ToTable("AppCode", "crm");
+        b.Entity<AppEreignis>().ToTable("AppEreignis", "crm");
+        b.Entity<AppVersion>().ToTable("AppVersion", "crm");
+        b.Entity<AppEinstellung>(e =>
+        {
+            e.ToTable("AppEinstellung", "crm");
+            e.Property(x => x.Id).ValueGeneratedNever();
+        });
         b.Entity<AppHinweis>(e =>
         {
             e.ToTable("AppHinweis", "crm");

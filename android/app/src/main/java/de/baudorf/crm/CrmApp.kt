@@ -7,9 +7,14 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import de.baudorf.crm.daten.Aktualisierung
 import de.baudorf.crm.daten.Anmeldung
 import de.baudorf.crm.daten.Api
+import de.baudorf.crm.daten.ApiFehler
 import de.baudorf.crm.daten.GelesenEingabe
+import de.baudorf.crm.daten.Telefon
+import de.baudorf.crm.daten.TelefonEingabe
+import de.baudorf.crm.daten.Zugang
 import de.baudorf.crm.hinweise.Hinweise
 import de.baudorf.crm.ui.AktivFilter
 import kotlinx.coroutines.CoroutineScope
@@ -29,7 +34,12 @@ class CrmApp : Application() {
             .build()
     }
     val anmeldung by lazy { Anmeldung(this, netz, scope) }
-    val api by lazy { Api(netz, anmeldung, ::sprache) }
+    val telefon by lazy { Telefon(this) }
+    val api by lazy { Api(netz, anmeldung, telefon, ::sprache, ::abgelehnt) }
+    val aktualisierung by lazy { Aktualisierung(this, netz, scope) }
+
+    /** Warum das CRM die Person abgemeldet hat, für die Anmeldeseite. */
+    val ablehnung = MutableStateFlow<ApiFehler.Telefon?>(null)
     lateinit var hinweise: Hinweise
         private set
 
@@ -51,6 +61,8 @@ class CrmApp : Application() {
     override fun onCreate() {
         super.onCreate()
         hinweise = Hinweise(this)
+        // Bei jedem Öffnen melden: das CRM zeigt, wann das Telefon zuletzt benutzt wurde, und sagt, ob es eine neue Version gibt.
+        scope.launch { entsperrt.collect { if (it) telefonMelden() } }
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             private var weg = 0L
             override fun onStop(owner: LifecycleOwner) { weg = SystemClock.elapsedRealtime() }
@@ -62,7 +74,26 @@ class CrmApp : Application() {
 
     /** Im Hintergrund anmelden. Klappt es nicht, versucht es der nächste Start noch einmal. */
     fun geraetMelden() {
-        if (anmeldung.angemeldet.value) scope.launch { runCatching { hinweise.melden() } }
+        if (anmeldung.angemeldet.value && telefon.zugang.value == Zugang.Frei) scope.launch { runCatching { hinweise.melden() } }
+    }
+
+    fun telefonMelden() {
+        if (!anmeldung.angemeldet.value || telefon.zugang.value != Zugang.Frei) return
+        scope.launch { runCatching { telefonStand(angemeldet = false) } }
+    }
+
+    /** @param angemeldet gerade mit Baudorf ID angemeldet, sonst nur geöffnet */
+    suspend fun telefonStand(angemeldet: Boolean) = aktualisierung.stand(
+        api.telefon(TelefonEingabe(telefon.modell(), Build.VERSION.RELEASE, BuildConfig.VERSION_NAME, hinweise.moeglich && hinweise.erlaubt(), 0, !angemeldet, angemeldet)),
+    )
+
+    private fun abgelehnt(fehler: ApiFehler.Telefon) {
+        when (fehler.stand) {
+            "update" -> { aktualisierung.verlangt(); if (aktualisierung.neu.value == null) telefonMelden() }
+            "gesperrt" -> { abmelden(); telefon.sperren() }
+            "code" -> { abmelden(); telefon.vergessen() }
+            "person", "abgemeldet" -> { abmelden(); ablehnung.value = fehler }
+        }
     }
 
     /** Als gelesen merken, null = alle. Ohne Netz bleibt der Hinweis ungelesen, das ist kein Grund für eine Fehlermeldung. */

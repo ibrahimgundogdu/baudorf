@@ -1,0 +1,27 @@
+@model TelefonNeuVm
+<div class="tel-neu" data-telefon-formular>
+  <header><h2>@T("Telefon hinzufügen")</h2><a class="icon-btn" href="/telefone" data-telefon-dialog-zu aria-label="@T("Schließen")"><svg class="i"><use href="#i-x" /></svg></a></header>
+  <div class="tel-spalten">
+    <section>
+      <div class="tel-schritt"><b>1</b><div><strong>@T("App auf dem Telefon laden")</strong><small>@T("Mit der Kamera des Telefons scannen")</small></div></div>
+      <div class="tel-qr" role="img" aria-label="@T("QR-Code zum Laden der App")">@Html.Raw(Model.Qr)</div>
+      <small>@T("Oder im Browser des Telefons öffnen")</small>
+      <a class="tel-adresse" href="/app" target="_blank" rel="noopener">@Model.Adresse</a>
+    </section>
+    <section>
+      <form method="post" asp-antiforgery="true" action="/telefone/code" data-telefon-code>
+        <label class="tel-schritt" for="tel-person"><b>2</b><span><strong>@T("Für wen ist das Telefon?")</strong><small>@T("Der Code gilt nur für diese Person")</small></span></label>
+        <select class="input" id="tel-person" name="person">
+          <option value="">@T("Person wählen")</option>
+          @foreach (var p in Model.Personen) { <option value="@p.Id">@p.Name (@p.Email)</option> }
+        </select>
+        <small>@T("Zur Auswahl stehen alle, die sich schon einmal im CRM angemeldet haben.")</small>
+      </form>
+      <div class="tel-schritt"><b>3</b><div><strong>@T("Diesen Code in der App eingeben")</strong><small>@T("Danach mit Baudorf ID anmelden")</small></div></div>
+      <div class="tel-code" data-telefon-ziffern role="text">@for (var i = 0; i < 8; i++) { if (i == 4) { <i aria-hidden="true">·</i> } <span></span> }</div>
+      <div class="tel-frist"><svg class="i"><use href="#i-clock" /></svg><span data-telefon-frist>@T("Der Code erscheint, sobald eine Person gewählt ist.")</span><button class="btn btn-secondary btn-sm" type="button" data-telefon-kopieren hidden>@T("Kopieren")</button></div>
+      <p class="tel-warten" data-telefon-warten role="status" hidden><svg class="i"><use href="#i-clock" /></svg><span>@T("Wartet auf das Telefon. Diese Anzeige ändert sich von selbst.")</span></p>
+    </section>
+  </div>
+  <footer><button class="btn btn-secondary" type="button" data-telefon-neuer hidden>@T("Neuer Code")</button><span class="grow"></span><a class="btn btn-primary" href="/telefone" data-telefon-dialog-zu>@T("Schließen")</a></footer>
+</div>

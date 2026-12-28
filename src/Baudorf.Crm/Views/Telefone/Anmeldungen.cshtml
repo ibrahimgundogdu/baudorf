@@ -1,0 +1,60 @@
+@model TelefonAnmeldungenVm
+@{
+    ViewData["Title"] = T("Anmeldungen");
+    ViewData["Nav"] = "telefone";
+    var zeitraeume = new[] { ("", "Jederzeit"), ("heute", "Heute"), ("woche", "Letzte 7 Tage"), ("monat", "Letzte 30 Tage") };
+    string Tag(DateTime d) => d == Zeit.Jetzt.Date ? T("Heute") : d == Zeit.Jetzt.Date.AddDays(-1) ? T("Gestern") : CareFmt.TagJahr(d);
+    var personText = Model.Person is { } pe ? Model.Personen.FirstOrDefault(p => p.Email == pe).Name ?? pe : T("Alle Personen");
+}
+<div data-telefone>
+<partial name="_Kopf" model="@("anmeldungen")" />
+<div class="chronik-filter tel-filter">
+  <details class="dropdown">
+    <summary class="btn btn-secondary @(Model.Person is null ? "" : "btn-an")"><span class="truncate">@personText</span><svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+    <div class="menu menu-rechts menu-scroll">
+      <a class="@(Model.Person is null ? "on" : "")" href="@Model.Link(person: "")">@T("Alle Personen")</a>
+      @foreach (var (email, name) in Model.Personen) { <a class="@(Model.Person == email ? "on" : "")" href="@Model.Link(person: email)">@name</a> }
+    </div>
+  </details>
+  <details class="dropdown">
+    <summary class="btn btn-secondary @(Model.Zeitraum == "" ? "" : "btn-an")"><span>@T(Model.Zeitraum == "" ? "Zeitraum" : zeitraeume.First(z => z.Item1 == Model.Zeitraum).Item2)</span><svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+    <div class="menu menu-rechts">@foreach (var (wert, name) in zeitraeume) { <a class="@(Model.Zeitraum == wert ? "on" : "")" href="@Model.Link(zeitraum: wert)">@T(name)</a> }</div>
+  </details>
+</div>
+@if (Model.Zeilen.Count == 0) { <div class="card empty empty-lg"><svg class="i"><use href="#i-key" /></svg><p>@T("Noch keine Einträge.")</p></div> }
+else
+{
+  <div class="table-wrap tel-rahmen">
+    <table class="grid tel-tabelle tel-anmeldungen">
+      <thead><tr><th>@T("Zeit")</th><th>@T("Person")</th><th>@T("Was ist passiert?")</th><th>@T("Telefon")</th><th>@T("Version")</th></tr></thead>
+      @foreach (var tag in Model.Zeilen.GroupBy(e => e.Zeitpunkt.Date))
+      {
+        <tbody>
+          <tr class="tel-tag"><th colspan="5" scope="rowgroup">@Tag(tag.Key)</th></tr>
+          @foreach (var e in tag)
+          {
+            <tr>
+              <td class="muted">@e.Zeitpunkt.ToString("HH:mm")</td>
+              <td><span class="cell-name"><span class="av av-28 av-@(e.Name is null ? 5 : Fmt.Farbe(e.Name))">@(e.Name is null ? "?" : Fmt.Initialen(e.Name))</span><span class="truncate">@(e.Name ?? T("Unbekannt"))</span></span></td>
+              <td><span class="tel-ereignis @(AppEreignisse.Warnung(e.Art) ? "warn" : "")"><svg class="i"><use href="#@AppEreignisse.Icon(e.Art)" /></svg><span>@AppEreignisse.Text(e)@if (e.Von is { } von && von != e.Name) { <small>@TF("durch {0}", von)</small> }</span></span></td>
+              <td>@(e.Modell ?? "–")</td>
+              <td class="muted">@TelefonDienst.Kurz(e.Version)</td>
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+  </div>
+  @if (Model.Seite > 1 || Model.Mehr)
+  {
+    <nav class="chronik-blaettern tel-fuss" aria-label="@T("Seiten")">
+      @if (Model.Seite > 1) { <a class="btn btn-secondary" href="@Model.Link(seite: Model.Seite - 1)"><svg class="i"><use href="#i-chevron-left" /></svg>@T("Neuere")</a> }
+      <span class="grow"></span>
+      @if (Model.Mehr) { <a class="btn btn-secondary" href="@Model.Link(seite: Model.Seite + 1)">@T("Ältere")<svg class="i"><use href="#i-chevron-right" /></svg></a> }
+    </nav>
+  }
+  <p class="tel-fuss">@TF("Die Einträge werden nach {0} Tagen gelöscht.", TelefonDienst.TageAufbewahren)</p>
+}
+</div>
+<dialog class="tel-dialog" data-telefon-dialog aria-label="@T("Telefon hinzufügen")"></dialog>
+@section Skripte { <script src="~/js/telefone.js" asp-append-version="true"></script> }

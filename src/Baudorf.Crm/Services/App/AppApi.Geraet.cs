@@ -17,7 +17,7 @@ public static partial class AppApi
     }
 
     /// <summary>Bei jedem Start der App. Ohne Einstellungen bleibt, was gespeichert ist.</summary>
-    private static async Task<IResult> GeraetAsync([FromBody] AppGeraetEingabe d, ClaimsPrincipal ich, CrmDbContext db, KalenderService kalender, PushDienst push, CareStatus care, CancellationToken ct)
+    private static async Task<IResult> GeraetAsync([FromBody] AppGeraetEingabe d, ClaimsPrincipal ich, CrmDbContext db, KalenderService kalender, PushDienst push, CareStatus care, HttpContext ctx, CancellationToken ct)
     {
         if (Leer(d.Token) is not { Length: >= 20 and <= 512 } token || ich.FindFirstValue("email")?.ToLowerInvariant() is not { Length: > 0 and <= 256 } email)
             return Grund("Dieses Gerät kann keine Nachrichten empfangen.");
@@ -28,6 +28,7 @@ public static partial class AppApi
         if (g is null && Leer(d.Vorher) is { } vorher) g = await db.AppGeraete.FirstOrDefaultAsync(x => x.Token == vorher && x.Email == email, ct);
         if (g is null) db.AppGeraete.Add(g = new AppGeraet { ErstelltAm = Zeit.Jetzt });
         (g.Token, g.Email, g.Name, g.DarfCare, g.GesehenAm) = (token, email, name.Length > 100 ? name[..100] : name, care.Aktiv && ich.DarfCare(), Zeit.Jetzt);
+        g.TelefonId = Telefon(ctx)?.Id;
         if (d.Einstellungen is { } e)
             (g.Web, g.PropertyCare, g.Widerrufe, g.Morgen, g.Aufgaben, g.Besuche, g.Nachtruhe, g.Sonntag) = (e.Web, e.PropertyCare, e.Widerrufe, e.Morgen, e.Aufgaben, e.Besuche, e.Nachtruhe, e.Sonntag);
         await db.SaveChangesAsync(ct);

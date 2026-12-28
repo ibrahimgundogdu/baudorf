@@ -23,6 +23,7 @@
   <a href="/suchprofile"><svg class="i"><use href="#i-search" /></svg>@T("Suchprofile")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/matching"><svg class="i"><use href="#i-match" /></svg>@T("Matching")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
   <a href="/kontakte?art=Unternehmen"><svg class="i"><use href="#i-building" /></svg>@(IstEn ? "Companies" : "Unternehmen")<svg class="i chev"><use href="#i-chevron-right" /></svg></a>
+  @if (User.IsInRole(CrmRollen.Admin)) { <a href="/telefone"><svg class="i"><use href="#i-download" /></svg>@T("App und Telefone")<svg class="i chev"><use href="#i-chevron-right" /></svg></a> }
   <a href="/konto"><svg class="i"><use href="#i-key" /></svg>@T("Baudorf-ID-Konto")<svg class="i chev"><use href="#i-external" /></svg></a>
 </nav>
 <form method="post" asp-antiforgery="true" action="/konto/abmelden">

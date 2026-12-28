@@ -28,7 +28,9 @@ public static partial class AppApi
                 // Kundendaten nie in einem Zwischenspeicher ablegen.
                 ctx.HttpContext.Response.Headers.CacheControl = "no-store";
                 return await next(ctx);
-            });
+            })
+            .AddEndpointFilter(PruefenAsync);
+        MapTelefon(app, g);
         g.MapGet("/ich", IchAsync);
         g.MapGet("/heute", HeuteAsync);
 

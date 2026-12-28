@@ -1,0 +1,4 @@
+@model TelefonVm
+@{ ViewData["Title"] = Model.T.Modell; ViewData["Nav"] = "telefone"; }
+<div class="card chronik-einzeln" data-telefone><partial name="_Telefon" model="Model" /></div>
+@section Skripte { <script src="~/js/telefone.js" asp-append-version="true"></script> }

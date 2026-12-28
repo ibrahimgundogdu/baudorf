@@ -146,6 +146,7 @@ fun Hauptteil(app: CrmApp) {
     CompositionLocalProvider(LocalMeldung provides meldung, LocalMenue provides menueAuf) { ModalNavigationDrawer(
         { Seitenmenue(app, nav, ich, menue) { scope.launch { menue.close() } } }, drawerState = menue, gesturesEnabled = menue.isOpen,
     ) {
+        VersionBlatt(app)
         Scaffold(
             containerColor = Farben.Grund, contentWindowInsets = WindowInsets.statusBars,
             snackbarHost = {

@@ -147,3 +147,11 @@ const val STATUS_ERLEDIGT = "Erledigt"
 @Serializable data class HinweisListe(val ungelesen: Int, val mehr: Boolean, val zeilen: List<HinweisZeile>)
 /** Ein Hinweis über id, oder alle zu einem ziel ("anfrage", "termin") mit zielId. */
 @Serializable data class GelesenEingabe(val id: Long? = null, val ziel: String? = null, val zielId: Int? = null)
+
+@Serializable data class FreischaltenEingabe(val code: String, val vorher: String?, val modell: String, val android: String, val version: String)
+@Serializable data class Freigeschaltet(val schluessel: String, val name: String)
+/** @param wartend Aufnahmen, die noch nicht gesendet sind */
+@Serializable data class TelefonEingabe(val modell: String, val android: String, val version: String, val mitteilungen: Boolean, val wartend: Int, val geoeffnet: Boolean, val angemeldet: Boolean)
+/** @param groesse fertiger Text, zum Beispiel "5 MB" */
+@Serializable data class NeueVersion(val code: Int, val name: String, val groesse: String, val bytes: Long, val sha256: String, val pfad: String, val neuerungen: List<String> = emptyList())
+@Serializable data class TelefonStand(val pflicht: Boolean, val neu: NeueVersion? = null)

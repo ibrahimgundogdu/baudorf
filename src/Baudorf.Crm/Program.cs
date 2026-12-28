@@ -57,6 +57,15 @@ builder.Services.AddSingleton<PushWecker>();
 builder.Services.AddScoped<PushDienst>();
 builder.Services.AddHostedService<PushVersand>();
 
+// --- Telefone und Versionen der App. Die APK-Dateien liegen im privaten Bucket (AppR2, sonst der von Property Care)
+//     im Ordner "app-android" und werden nur über das CRM ausgeliefert.
+var appR2 = config.GetSection("AppR2").Get<R2Options>() is { Konfiguriert: true } eigener ? eigener : config.GetSection("CareR2").Get<R2Options>() ?? new();
+if (appR2.Konfiguriert) { appR2.Praefix = "app-android"; builder.Services.AddSingleton(new AppAblage(new R2Speicher(appR2))); }
+else if (builder.Environment.IsDevelopment()) builder.Services.AddSingleton(new AppAblage(new LokalerSpeicher(Path.Combine(builder.Environment.ContentRootPath, "storage", "app-android"))));
+else throw new InvalidOperationException("Speicher für die App fehlt (AppR2__… oder CareR2__…).");
+builder.Services.AddSingleton<AppBremse>();
+builder.Services.AddScoped<TelefonDienst>();
+
 // --- E-Mail und eigene Adresse für Links (Erinnerungen, Bestätigungen, Property Care)
 builder.Services.Configure<CareOptions>(config.GetSection(CareOptions.SectionName));
 builder.Services.Configure<EmailOptions>(config.GetSection(EmailOptions.SectionName));
@@ -228,6 +237,13 @@ builder.Services.AddDataProtection()
     .SetApplicationName("Baudorf.Crm");
 
 var app = builder.Build();
+
+// Neue Version der App veröffentlichen: Baudorf.Crm.dll app-version <datei.apk> <angaben.json>, danach endet das Programm.
+if (args is ["app-version", ..])
+{
+    Environment.ExitCode = await AppVeroeffentlichen.AusfuehrenAsync(app.Services, args[1..]);
+    return;
+}
 
 // Hinter Nginx: Schema (https) und echte Client-IP übernehmen.
 var forwarded = new ForwardedHeadersOptions

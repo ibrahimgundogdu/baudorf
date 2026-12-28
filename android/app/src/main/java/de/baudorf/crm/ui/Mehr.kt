@@ -65,6 +65,7 @@ private fun MenueInhalt(app: CrmApp, nav: NavHostController, ich: Ich?, geh: (()
     val context = LocalContext.current
     val zahlen = ladeModell("zahlen") { app.api.zahlen() }.daten
     val ungelesen by app.ungelesen.collectAsStateWithLifecycle()
+    val neu by app.aktualisierung.neu.collectAsStateWithLifecycle()
     var frage by remember { mutableStateOf(false) }
     fun seite(ziel: Any) = geh { nav.navigate(ziel) { launchSingleTop = true } }
     fun web(adresse: String) = geh { context.webseite(adresse) }
@@ -107,6 +108,10 @@ private fun MenueInhalt(app: CrmApp, nav: NavHostController, ich: Ich?, geh: (()
                 Icon(Symbole.Welt, null, Modifier.size(20.dp), tint = Farben.Text)
                 Text(stringResource(R.string.sprache), Modifier.weight(1f), style = Schrift.Lauf)
                 SprachWahl(app)
+            }
+            neu?.let {
+                Trennlinie()
+                MenueZeile(Symbole.Laden, stringResource(R.string.version_neu), it.name) { geh { app.aktualisierung.zeigen.value = true } }
             }
             Trennlinie()
             MenueZeile(Symbole.Abmelden, stringResource(R.string.abmelden), winkel = false) { frage = true }

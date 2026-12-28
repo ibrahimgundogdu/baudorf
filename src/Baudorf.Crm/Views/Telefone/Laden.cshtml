@@ -1,0 +1,36 @@
+@model AppVersion?
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="@Sprache.Code">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>@T("App laden · Baudorf CRM")</title>
+  <link rel="icon" href="~/img/favicon-32.png" sizes="32x32" />
+  <link rel="stylesheet" href="~/css/crm.css" asp-append-version="true" />
+</head>
+<body class="app-laden">
+  <partial name="_Icons" />
+  <main>
+    <div class="app-laden-mitte">
+      <img src="~/img/baudorf-emblem-gold.png" alt="" width="72" height="72" />
+      <h1>Baudorf CRM</h1>
+      @if (Model is { } v)
+      {
+        <p>@TF("Version {0} für Android, {1}", TelefonDienst.Kurz(v.Name), TelefonDienst.Mb(v.Groesse))</p>
+        <ol class="card">
+          @foreach (var s in new[] { "App herunterladen und öffnen", "Installation einmal erlauben", "Code aus dem CRM eingeben" }) { <li><svg class="i"><use href="#i-check-square" /></svg>@T(s)</li> }
+        </ol>
+      }
+      else { <p>@T("Zurzeit steht keine Version bereit.")</p> }
+    </div>
+    @if (Model is not null)
+    {
+      <a class="btn btn-primary" href="/app/@Model.Datei" download><svg class="i"><use href="#i-download" /></svg>@T("App herunterladen")</a>
+      <p>@T("Ohne Code lässt sich die App nicht benutzen.")</p>
+    }
+    <partial name="_Sprache" />
+  </main>
+</body>
+</html>

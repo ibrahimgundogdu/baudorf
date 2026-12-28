@@ -1,0 +1,50 @@
+@model TelefonVersionenVm
+@{
+    ViewData["Title"] = T("Versionen");
+    ViewData["Nav"] = "telefone";
+    var neueste = Model.Versionen.FirstOrDefault();
+    var mindest = Model.Einstellung.MindestCode;
+    string Anzahl(int code)
+    {
+        var (aktiv, gesperrt) = Model.Telefone.GetValueOrDefault(code);
+        string N(int n) => n == 1 ? T("1 Telefon") : TF("{0} Telefone", n);
+        return gesperrt == 0 ? N(aktiv) : aktiv == 0 ? TF("{0}, gesperrt", N(gesperrt)) : TF("{0}, {1} davon gesperrt", N(aktiv + gesperrt), gesperrt);
+    }
+}
+<div data-telefone>
+<partial name="_Kopf" model="@("versionen")" />
+<div class="tel-versionen">
+  <div class="stack">
+    @if (neueste is null) { <div class="card empty empty-lg"><svg class="i"><use href="#i-download" /></svg><p>@T("Noch keine Version veröffentlicht.")</p></div> }
+    @foreach (var v in Model.Versionen)
+    {
+      <section class="card">
+        <div class="tel-v-kopf">
+          <h2>@TF("Version {0}", TelefonDienst.Kurz(v.Name))</h2>
+          @if (v == neueste) { <span class="tag tag-green">@T("Aktuell")</span> } else if (v.Code < mindest) { <span class="tag tag-red">@T("Nicht mehr erlaubt")</span> } else { <span class="tag">@T("Erlaubt")</span> }
+          <span class="muted">@Fmt.Datum(v.VeroeffentlichtAm) · @TelefonDienst.Mb(v.Groesse) · @Anzahl(v.Code)</span>
+        </div>
+        <ul class="tel-neues">@foreach (var n in TelefonDienst.Neuerungen(v)) { <li><svg class="i"><use href="#i-check" /></svg><span>@n</span></li> }</ul>
+      </section>
+    }
+  </div>
+  <aside class="stack">
+    <form class="card" method="post" asp-antiforgery="true" action="/telefone/versionen/mindest" data-telefon-sofort>
+      <label for="tel-mindest"><strong>@T("Älteste erlaubte Version")</strong></label>
+      <select class="input" id="tel-mindest" name="code">
+        <option value="0" selected="@(mindest == 0)">@T("Alle Versionen erlaubt")</option>
+        @foreach (var v in Model.Versionen) { <option value="@v.Code" selected="@(v.Code == mindest)">@TF("Version {0}", TelefonDienst.Kurz(v.Name))</option> }
+      </select>
+      <p class="muted">@T("Ältere Versionen zeigen nur noch den Hinweis zum Aktualisieren.")</p>
+      <noscript><button class="btn btn-secondary btn-sm" type="submit">@T("Speichern")</button></noscript>
+    </form>
+    <form class="card" method="post" asp-antiforgery="true" action="/telefone/versionen/anbieten" data-telefon-sofort>
+      <label class="switch tel-schalter"><strong>@T("Neue Version in der App anbieten")</strong><input type="checkbox" role="switch" name="an" value="true" checked="@Model.Einstellung.Anbieten" /><span class="switch-ui"></span></label>
+      <p class="muted">@T("Beim nächsten Öffnen sehen alle, was neu ist, und können aktualisieren.")</p>
+      <noscript><button class="btn btn-secondary btn-sm" type="submit">@T("Speichern")</button></noscript>
+    </form>
+  </aside>
+</div>
+</div>
+<dialog class="tel-dialog" data-telefon-dialog aria-label="@T("Telefon hinzufügen")"></dialog>
+@section Skripte { <script src="~/js/telefone.js" asp-append-version="true"></script> }

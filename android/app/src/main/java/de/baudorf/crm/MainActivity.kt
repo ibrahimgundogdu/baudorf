@@ -10,13 +10,22 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import de.baudorf.crm.daten.Zugang
 import de.baudorf.crm.hinweise.Hinweise
 import de.baudorf.crm.ui.AnmeldenSeite
+import de.baudorf.crm.ui.CodeSeite
 import de.baudorf.crm.ui.CrmDesign
 import de.baudorf.crm.ui.EntsperrenSeite
 import de.baudorf.crm.ui.ErlaubenSeite
+import de.baudorf.crm.ui.FreigeschaltetSeite
+import de.baudorf.crm.ui.GesperrtSeite
 import de.baudorf.crm.ui.Hauptteil
+import de.baudorf.crm.ui.PflichtSeite
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,15 +38,28 @@ class MainActivity : AppCompatActivity() {
 
         val app = application as CrmApp
         if (savedInstanceState == null) hinweis(intent)
+        // Android fragt, ob die neue Version installiert werden darf. Das geht nur, solange die App vorn ist.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                app.aktualisierung.frage.collect { if (it != null) { app.aktualisierung.frage.value = null; startActivity(it) } }
+            }
+        }
         setContent {
             CrmDesign {
+                val zugang by app.telefon.zugang.collectAsStateWithLifecycle()
+                val pflicht by app.aktualisierung.pflicht.collectAsStateWithLifecycle()
                 val angemeldet by app.anmeldung.angemeldet.collectAsStateWithLifecycle()
                 val fragen by app.hinweise.fragen.collectAsStateWithLifecycle()
                 val entsperrt by app.entsperrt.collectAsStateWithLifecycle()
                 // Merkt sich die offene Seite, während die Sperre davor steht.
                 val halter = rememberSaveableStateHolder()
+                if (zugang != Zugang.Frei || !angemeldet) halter.removeState("haupt")
                 when {
-                    !angemeldet -> { halter.removeState("haupt"); AnmeldenSeite(app) }
+                    zugang == Zugang.Code -> CodeSeite(app)
+                    zugang == Zugang.Gesperrt -> GesperrtSeite(app)
+                    zugang == Zugang.Fertig -> FreigeschaltetSeite(app)
+                    !angemeldet -> AnmeldenSeite(app)
+                    pflicht -> PflichtSeite(app)
                     !entsperrt -> EntsperrenSeite(app, this)
                     fragen -> ErlaubenSeite(app)
                     else -> halter.SaveableStateProvider("haupt") { Hauptteil(app) }

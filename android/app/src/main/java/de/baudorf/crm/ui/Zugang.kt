@@ -48,6 +48,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.baudorf.crm.CrmApp
 import de.baudorf.crm.R
 import kotlinx.coroutines.CancellationException
@@ -68,8 +69,11 @@ fun SprachWahl(app: CrmApp) {
     }
 }
 
+/** Anmeldung im Browser starten und ihre Antwort auswerten. */
+class Anmelden(val fehler: String?, val laedt: Boolean, val starten: () -> Unit)
+
 @Composable
-fun AnmeldenSeite(app: CrmApp) {
+fun rememberAnmelden(app: CrmApp, fertig: () -> Unit = {}): Anmelden {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var fehler by remember { mutableStateOf<String?>(null) }
@@ -81,7 +85,7 @@ fun AnmeldenSeite(app: CrmApp) {
             try {
                 // Gerade frisch angemeldet: nicht gleich noch einmal nach dem Fingerabdruck fragen.
                 app.entsperrt.value = true
-                if (!app.anmeldung.abschliessen(ergebnis.data)) app.entsperrt.value = false
+                if (app.anmeldung.abschliessen(ergebnis.data) { app.telefonStand(angemeldet = true) }) { app.ablehnung.value = null; fertig() } else app.entsperrt.value = false
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -92,6 +96,13 @@ fun AnmeldenSeite(app: CrmApp) {
             }
         }
     }
+    return Anmelden(fehler, laedt) { browser.launch(app.anmeldung.starten(app.sprache())) }
+}
+
+@Composable
+fun AnmeldenSeite(app: CrmApp) {
+    val anmelden = rememberAnmelden(app)
+    val ablehnung by app.ablehnung.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().background(Farben.Grund).safeDrawingPadding().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.End) { SprachWahl(app) }
         Spacer(Modifier.weight(1f))
@@ -101,8 +112,10 @@ fun AnmeldenSeite(app: CrmApp) {
         Spacer(Modifier.height(10.dp))
         Text(stringResource(R.string.anmelden_text), style = Schrift.Lauf, color = Farben.Text, textAlign = TextAlign.Center)
         Spacer(Modifier.weight(1f))
-        fehler?.let { Text(it, Modifier.padding(bottom = 16.dp), style = Schrift.Klein, color = Farben.Rot, textAlign = TextAlign.Center) }
-        Knopf(stringResource(R.string.anmelden_knopf), Modifier.fillMaxWidth(), Symbole.Schluessel, laedt = laedt) { browser.launch(app.anmeldung.starten(app.sprache())) }
+        (anmelden.fehler ?: ablehnung?.grund)?.let { Text(it, Modifier.padding(bottom = 16.dp), style = Schrift.Klein, color = Farben.Rot, textAlign = TextAlign.Center) }
+        Knopf(stringResource(R.string.anmelden_knopf), Modifier.fillMaxWidth(), Symbole.Schluessel, laedt = anmelden.laedt, onClick = anmelden.starten)
+        // Das Telefon gehört jemand anderem: mit einem neuen Code wechselt es die Person.
+        if (ablehnung?.stand == "person") Knopf(stringResource(R.string.neuer_code), Modifier.fillMaxWidth().padding(top = 10.dp), dunkel = false) { app.telefon.neuerCode() }
         Text(stringResource(R.string.anmelden_hinweis), Modifier.padding(top = 14.dp, bottom = 24.dp), style = Schrift.Klein, color = Farben.Text, textAlign = TextAlign.Center)
     }
 }

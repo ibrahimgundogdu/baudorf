@@ -39,8 +39,8 @@ android {
         applicationId = "de.baudorf.crm"
         minSdk = 28
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.4.0"
+        versionCode = 6
+        versionName = "1.5.0"
         firebase.forEach { (name, wert) -> buildConfigField("String", name, "\"$wert\"") }
         // Rücksprung aus dem Browser nach der Anmeldung: de.baudorf.crm:/anmeldung
         manifestPlaceholders["appAuthRedirectScheme"] = "de.baudorf.crm"

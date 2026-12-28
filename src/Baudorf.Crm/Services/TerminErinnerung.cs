@@ -16,6 +16,7 @@ public class TerminErinnerer(IServiceScopeFactory scopes, ILogger<TerminErinnere
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
         using var uhr = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        var aufgeraeumt = DateTime.MinValue;
         try
         {
             while (await uhr.WaitForNextTickAsync(stop))
@@ -24,6 +25,9 @@ public class TerminErinnerer(IServiceScopeFactory scopes, ILogger<TerminErinnere
                 {
                     using var scope = scopes.CreateScope();
                     await scope.ServiceProvider.GetRequiredService<TerminErinnerung>().RundeAsync(stop);
+                    if (DateTime.UtcNow - aufgeraeumt < TimeSpan.FromHours(1)) continue;
+                    await scope.ServiceProvider.GetRequiredService<App.TelefonDienst>().AufraeumenAsync(stop); // Anmeldungen der App nur 90 Tage
+                    aufgeraeumt = DateTime.UtcNow;
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !stop.IsCancellationRequested)
                 {

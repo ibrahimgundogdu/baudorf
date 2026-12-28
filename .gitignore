@@ -60,3 +60,6 @@ publish/
 
 # Property Care: geschützte Kundendateien (Berichtsfotos, Dokumente)
 src/Baudorf.PropertyCare/storage/
+
+# CRM: APK-Dateien der App in der Entwicklung
+src/Baudorf.Crm/storage/

@@ -28,9 +28,11 @@ public sealed partial class Protokollant(IHttpContextAccessor http, NpgsqlDataSo
 {
     private const int MaxText = 4000;
 
-    // --- Was nicht ins Protokoll gehört: das Protokoll selbst, Zähler, Statistik und der Versand der Formulare
+    // --- Was nicht ins Protokoll gehört: das Protokoll selbst, Zähler, Statistik und der Versand der Formulare.
+    //     Telefone und Versionen der App haben mit AppEreignis ihre eigene Liste (Seite "App und Telefone").
     private static readonly HashSet<string> OhneEntitaet =
-        ["Protokoll", "Verlauf", "Benutzer", "LoginEvent", "PropertyView", "WhatsAppClick", "ConsentLog", "ZugangsProtokoll", "EingangAusgang", "WebFoto", "AppGeraet", "AppNachricht", "AppHinweis"];
+        ["Protokoll", "Verlauf", "Benutzer", "LoginEvent", "PropertyView", "WhatsAppClick", "ConsentLog", "ZugangsProtokoll", "EingangAusgang", "WebFoto", "AppGeraet", "AppNachricht", "AppHinweis",
+         "AppTelefon", "AppCode", "AppEreignis", "AppVersion", "AppEinstellung"];
 
     private static readonly HashSet<string> OhneFeld =
         ["ErstelltAm", "ErstelltVon", "GeaendertAm", "GeaendertVon", "CreatedAt", "UpdatedAt", "HochgeladenAm", "HochgeladenVon", "SendeAm", "GesendetAm",

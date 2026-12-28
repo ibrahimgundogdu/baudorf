@@ -2,6 +2,12 @@
 (() => {
   "use strict";
   const en = {
+    "Der Code erscheint, sobald eine Person gewählt ist.": "The code appears as soon as a person is chosen.",
+    "Kopiert": "Copied",
+    "Kopieren": "Copy",
+    "Noch {0} gültig, nur einmal verwendbar": "Valid for {0}, can only be used once",
+    "Der Code ist abgelaufen.": "The code has expired.",
+    "Der Code ist verbraucht.": "The code has been used.",
     "{0} entfernen": "Remove {0}",
     "Orte und Regionen": "Towns and Regions",
     "Weiteren Ort eingeben …": "Add another town …",

@@ -31,6 +31,11 @@
     <a class="nav-item" href="/kontakte?art=Unternehmen"><span class="dot dot-blue"></span><span>@(IstEn ? "Companies" : "Unternehmen")</span></a>
     <a class="nav-item" href="/kontakte?sort=neu"><span class="dot dot-violet"></span><span>@T("Neu angelegt")</span></a>
     <a class="nav-item" href="/aufgaben?filter=alle"><span class="dot dot-amber"></span><span>@T("Alle offenen Aufgaben")</span></a>
+    @if (User.IsInRole(CrmRollen.Admin))
+    {
+      <div class="nav-label">@T("Verwaltung")</div>
+      <a class="@Cls("telefone")" aria-current="@Aria("telefone")" href="/telefone"><svg class="i"><use href="#i-download" /></svg><span>@T("App und Telefone")</span></a>
+    }
   </nav>
 
   <partial name="_Sprache" />

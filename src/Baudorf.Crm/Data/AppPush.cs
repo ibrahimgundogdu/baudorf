@@ -20,6 +20,8 @@ public class AppGeraet
     public bool Sonntag { get; set; }
     /// <summary>Tag der letzten Übersicht am Morgen.</summary>
     public DateOnly? MorgenAm { get; set; }
+    /// <summary>Freigeschaltetes Telefon. null nur bei der App bis 1.4.0.</summary>
+    public int? TelefonId { get; set; }
     public DateTime ErstelltAm { get; set; }
     public DateTime GesehenAm { get; set; }
 }

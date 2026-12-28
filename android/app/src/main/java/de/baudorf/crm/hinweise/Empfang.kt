@@ -6,12 +6,13 @@ import android.content.Intent
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import de.baudorf.crm.CrmApp
+import de.baudorf.crm.daten.Zugang
 
 /** Nachrichten von Firebase, auch wenn die App geschlossen ist. */
 class Empfang : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val app = application as CrmApp
-        if (!app.anmeldung.angemeldet.value) return app.hinweise.abmelden()
+        if (app.telefon.zugang.value == Zugang.Gesperrt || !app.anmeldung.angemeldet.value) return app.hinweise.abmelden()
         app.hinweise.zeigen(message.data)
         // Bis zum nächsten Laden mitzählen, danach gilt die Zahl vom Server.
         app.ungelesen.value += 1

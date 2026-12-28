@@ -21,13 +21,29 @@ sealed class ApiFehler(ursache: Throwable? = null) : Exception(ursache) {
     /** Die Uhr des Geräts geht so falsch, dass die Anmeldung nicht geprüft werden kann. */
     class Uhrzeit : ApiFehler()
 
+    /** Das CRM nimmt dieses Telefon oder diese Version so nicht an. @param stand code, gesperrt, person, abgemeldet oder update */
+    class Telefon(val stand: String, val grund: String) : ApiFehler()
+
     /** @param grund fertiger Text des Servers in der gewählten Sprache */
     class Server(val code: Int, val grund: String?) : ApiFehler()
 }
 
 /** Schnittstelle des CRM unter /api/app. Texte kommen fertig übersetzt vom Server. */
-class Api(private val netz: OkHttpClient, private val anmeldung: Anmeldung, private val sprache: () -> String) {
+class Api(
+    private val netz: OkHttpClient, private val anmeldung: Anmeldung, private val telefon: Telefon,
+    private val sprache: () -> String, private val abgelehnt: (ApiFehler.Telefon) -> Unit,
+) {
     val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+
+    /** Noch ohne Anmeldung: der Code ist der Nachweis. */
+    suspend fun freischalten(eingabe: FreischaltenEingabe): Freigeschaltet {
+        val anfrage = Request.Builder().url("${BuildConfig.CRM_URL}/api/app/freischalten").post(json.encodeToString(eingabe).toRequestBody(JSON)).koepfe(null).build()
+        val (code, text) = ausfuehren(anfrage)
+        if (code !in 200..299) throw ApiFehler.Server(code, grund(text)?.grund)
+        return json.decodeFromString(text)
+    }
+
+    suspend fun telefon(eingabe: TelefonEingabe): TelefonStand = senden("telefon", eingabe)
 
     suspend fun ich(): Ich = holen("ich")
     suspend fun heute(): Heute = holen("heute")
@@ -88,30 +104,44 @@ class Api(private val netz: OkHttpClient, private val anmeldung: Anmeldung, priv
         for (versuch in 0..1) {
             // Abgelehntes Token (z. B. nach einer Rollenänderung): einmal frisch holen, dann aufgeben.
             val token = anmeldung.token(erneuern = versuch > 0)
-            val anfrage = Request.Builder().url(url)
+            val schluessel = telefon.schluessel
+            val anfrage = Request.Builder().url(url).koepfe(schluessel)
                 .header("Authorization", "Bearer $token")
-                .header("Accept-Language", sprache())
                 .apply { if (daten != null) post(daten.toRequestBody(JSON)) }.build()
-            val (code, text) = withContext(Dispatchers.IO) {
-                try {
-                    netz.newCall(anfrage).execute().use { it.code to it.body.string() }
-                } catch (e: IOException) {
-                    throw ApiFehler.KeinNetz(e)
-                }
-            }
+            val (code, text) = ausfuehren(anfrage)
             when (code) {
                 in 200..299 -> return text
                 401 -> continue
                 403 -> throw ApiFehler.KeinZugriff()
                 404 -> throw ApiFehler.NichtGefunden()
-                else -> throw ApiFehler.Server(code, runCatching { json.decodeFromString<Grund>(text).grund }.getOrNull())
+                423 -> {
+                    val g = grund(text)
+                    val fehler = ApiFehler.Telefon(g?.stand.orEmpty(), g?.grund.orEmpty())
+                    // Späte Antwort auf einen Schlüssel, der inzwischen ersetzt ist: nicht mehr darauf hören.
+                    if (schluessel == telefon.schluessel) withContext(Dispatchers.Main.immediate) { abgelehnt(fehler) }
+                    throw fehler
+                }
+                else -> throw ApiFehler.Server(code, grund(text)?.grund)
             }
         }
         throw ApiFehler.KeinZugriff()
     }
 
+    private suspend fun ausfuehren(anfrage: Request): Pair<Int, String> = withContext(Dispatchers.IO) {
+        try {
+            netz.newCall(anfrage).execute().use { it.code to it.body.string() }
+        } catch (e: IOException) {
+            throw ApiFehler.KeinNetz(e)
+        }
+    }
+
+    private fun Request.Builder.koepfe(schluessel: String?) = header("Accept-Language", sprache()).header("X-Baudorf-Version", "${BuildConfig.VERSION_CODE}")
+        .apply { if (schluessel != null) header("X-Baudorf-Telefon", schluessel) }
+
+    private fun grund(text: String) = runCatching { json.decodeFromString<Grund>(text) }.getOrNull()
+
     @Serializable
-    private data class Grund(val grund: String)
+    private data class Grund(val grund: String, val stand: String? = null)
 
     private companion object {
         val JSON = "application/json; charset=utf-8".toMediaType()

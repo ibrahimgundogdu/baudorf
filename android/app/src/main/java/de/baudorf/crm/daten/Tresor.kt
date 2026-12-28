@@ -12,11 +12,11 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Bewahrt die Anmeldung verschlüsselt auf. Der Schlüssel liegt im Android-Schlüsselspeicher und
+ * Bewahrt die Anmeldung und den Schlüssel des Telefons verschlüsselt auf. Der Schlüssel liegt im Android-Schlüsselspeicher und
  * verlässt ihn nie. Die Datei gehört zu den Daten, die Android nicht sichert.
  */
-class Tresor(context: Context) {
-    private val datei = AtomicFile(File(context.noBackupFilesDir, "sitzung"))
+class Tresor(context: Context, name: String = "sitzung") {
+    private val datei = AtomicFile(File(context.noBackupFilesDir, name))
 
     fun lesen(): String? = runCatching {
         val roh = datei.readFully()
