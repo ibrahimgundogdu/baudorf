@@ -108,3 +108,10 @@ public sealed record AppTreffer(int ObjektId, string Name, string Info, AppMarke
 public sealed record AppVorschau(string Titel, string Kurz, bool Gut, string? Hinweis, List<AppTreffer> Passend, List<AppTreffer> Daneben, List<string> Unbekannt);
 public sealed record AppOrt(string Name, string Zusatz);
 public sealed record AppOrte(List<AppOrt> Treffer, List<AppOrt> Regionen);
+
+// ---------------- Benachrichtigungen
+
+public sealed record AppHinweise(bool Web, bool PropertyCare, bool Widerrufe, bool Morgen, bool Aufgaben, bool Besuche, bool Nachtruhe, bool Sonntag);
+public sealed record AppGeraetEingabe(string? Token, string? Vorher, AppHinweise? Einstellungen);
+/// <param name="Aktiv">false: der Server kann noch keine Nachrichten senden.</param>
+public sealed record AppGeraetStand(bool Aktiv, bool Care, AppHinweise Einstellungen);

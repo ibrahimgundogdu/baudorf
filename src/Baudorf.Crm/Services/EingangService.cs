@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Services.Care;
+using Baudorf.Crm.Services.Push;
 using Baudorf.Shared.Eingang;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -10,7 +11,7 @@ using Npgsql;
 namespace Baudorf.Crm.Services;
 
 /// <summary>Nimmt Formulare der Websites an und ordnet sie einem Kontakt zu.</summary>
-public class EingangService(CrmDbContext db, ILogger<EingangService> logger)
+public class EingangService(CrmDbContext db, PushDienst push, ILogger<EingangService> logger)
 {
     /// <summary>Verfasser der automatischen Einträge im Aktivitätsfeed.</summary>
     public const string Verfasser = "Website";
@@ -106,6 +107,7 @@ public class EingangService(CrmDbContext db, ILogger<EingangService> logger)
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             logger.LogInformation("Eingang {Id}: {Art} von {Quelle}, Kontakt {KontaktId} ({Neu}).", e.Id, e.Art, quelle, kontakt.Id, neu ? "neu" : "vorhanden");
+            await push.AnfrageAsync(e);
             return e.Id;
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "UQ_Eingang_Schluessel" })

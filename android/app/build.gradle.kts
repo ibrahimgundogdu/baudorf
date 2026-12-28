@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -16,6 +17,20 @@ val signatur = Properties().apply {
     if (datei.exists()) datei.reader(Charsets.UTF_8).use { load(it) }
 }
 
+// Firebase für Benachrichtigungen: google-services.json liegt nur lokal, siehe README.
+// Ohne die Datei baut die App normal, der Bereich "Benachrichtigungen" fehlt dann.
+val firebase: Map<String, String> = file("google-services.json").takeIf { it.exists() }?.let { datei ->
+    val json = JsonSlurper().parse(datei) as Map<*, *>
+    val projekt = json["project_info"] as Map<*, *>
+    val eintrag = (json["client"] as List<*>).first() as Map<*, *>
+    mapOf(
+        "FCM_APP" to (eintrag["client_info"] as Map<*, *>)["mobilesdk_app_id"].toString(),
+        "FCM_KEY" to ((eintrag["api_key"] as List<*>).first() as Map<*, *>)["current_key"].toString(),
+        "FCM_PROJEKT" to projekt["project_id"].toString(),
+        "FCM_SENDER" to projekt["project_number"].toString(),
+    )
+} ?: listOf("FCM_APP", "FCM_KEY", "FCM_PROJEKT", "FCM_SENDER").associateWith { "" }
+
 android {
     namespace = "de.baudorf.crm"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -24,8 +39,9 @@ android {
         applicationId = "de.baudorf.crm"
         minSdk = 28
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
+        firebase.forEach { (name, wert) -> buildConfigField("String", name, "\"$wert\"") }
         // Rücksprung aus dem Browser nach der Anmeldung: de.baudorf.crm:/anmeldung
         manifestPlaceholders["appAuthRedirectScheme"] = "de.baudorf.crm"
     }
@@ -80,4 +96,6 @@ dependencies {
     implementation(libs.appauth)
     implementation(libs.okhttp)
     implementation(libs.serialization)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 }

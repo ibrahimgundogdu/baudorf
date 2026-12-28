@@ -1693,6 +1693,8 @@ public static partial class Sprache
         ["Verkaufsvorgang"] = "Deal",
         ["Passendes Suchprofil"] = "Matching search profile",
         ["Dieser Eintrag ist nicht mehr vorhanden."] = "This entry no longer exists.",
+        ["Dieses Gerät kann keine Nachrichten empfangen."] = "This device cannot receive messages.",
+        ["Benachrichtigungen sind auf dem Server noch nicht eingerichtet."] = "Notifications are not set up on the server yet.",
         ["Dieser Status ist nicht bekannt."] = "This status is not known.",
 
         // Protokoll: Feldnamen und Werte

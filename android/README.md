@@ -7,6 +7,7 @@ Kleine Begleit-App zum CRM (crm.baudorf.de): Heute, Eingang, Kontakte, Objekte, 
 | Ordner | Inhalt |
 |---|---|
 | `daten/` | Anmeldung (Baudorf ID, OIDC mit PKCE), Schnittstelle `/api/app`, verschlüsselte Ablage der Sitzung |
+| `hinweise/` | Benachrichtigungen empfangen, anzeigen, später erinnern |
 | `ui/` | Ein Bildschirm oder Baustein je Datei, Farben und Schrift in `Design.kt` |
 
 - Gegenstück im CRM: `src/Baudorf.Crm/Services/App/`. Rechte prüft immer der Server.
@@ -26,6 +27,12 @@ Braucht JDK 17 oder neuer und das Android SDK (`local.properties` mit `sdk.dir=.
 Signiert wird mit dem Schlüssel aus `~/Baudorf-App-Schluessel/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), anderer Ort über `-Pbaudorf.signatur=...`. Fehlt die Datei, bleibt die Release-Datei unsigniert. Geht der Schlüssel verloren, lassen sich installierte Apps nicht mehr aktualisieren, deshalb immer eine Sicherung aufbewahren. Vor jeder neuen Ausgabe `versionCode` erhöhen.
 
 Signaturschlüssel, `keystore.properties` und `google-services.json` gehören nie ins Repository.
+
+## Benachrichtigungen
+
+- Über Firebase Cloud Messaging, Projekt `baudorf-crm`. `google-services.json` aus der Firebase-Konsole nach `app/` legen. Ohne die Datei baut die App normal, Benachrichtigungen fehlen dann.
+- Der Server schickt nur Art, Nummer und Uhrzeit, nie Namen oder Texte von Kunden. Den Text bildet die App (`hinweise/`).
+- Auf dem Server: `tools/crm-migration/13_app_push.sql` ausführen und `Push__ProjektId`, `Push__Konto`, `Push__Schluessel` setzen (Dienstkonto aus Firebase, der Schlüssel in einer Zeile ohne BEGIN und END). Ohne diese Werte bleibt der Versand aus.
 
 ## Lokal im Emulator testen
 

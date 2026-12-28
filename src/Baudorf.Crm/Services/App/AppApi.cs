@@ -50,6 +50,7 @@ public static partial class AppApi
         g.MapGet("/personen", (ClaimsPrincipal ich, KalenderService kalender) => kalender.PersonenAsync(ich.Anzeigename()));
         MapAktivitaeten(g);
         MapSuchprofile(g);
+        MapGeraet(g);
 
         g.MapGet("/kontakte", KontakteAsync);
         g.MapGet("/kontakte/{id:int}", KontaktDetailAsync);

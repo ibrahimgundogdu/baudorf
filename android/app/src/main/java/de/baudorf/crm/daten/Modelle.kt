@@ -134,3 +134,10 @@ const val STATUS_ERLEDIGT = "Erledigt"
 @Serializable data class Vorschau(val titel: String, val kurz: String, val gut: Boolean, val hinweis: String? = null, val passend: List<Treffer>, val daneben: List<Treffer>, val unbekannt: List<String>)
 @Serializable data class Ort(val name: String, val zusatz: String)
 @Serializable data class Orte(val treffer: List<Ort>, val regionen: List<Ort>)
+
+@Serializable data class HinweisWahl(
+    val web: Boolean, val propertyCare: Boolean, val widerrufe: Boolean, val morgen: Boolean, val aufgaben: Boolean, val besuche: Boolean, val nachtruhe: Boolean, val sonntag: Boolean,
+)
+/** @param vorher frühere Adresse des Geräts, damit die Einstellungen mitkommen */
+@Serializable data class GeraetEingabe(val token: String, val vorher: String? = null, val einstellungen: HinweisWahl? = null)
+@Serializable data class GeraetStand(val aktiv: Boolean, val care: Boolean, val einstellungen: HinweisWahl)

@@ -33,6 +33,8 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
     public DbSet<Aktivitaet> Aktivitaeten => Set<Aktivitaet>();
     public DbSet<Erinnerung> Erinnerungen => Set<Erinnerung>();
     public DbSet<Benutzer> Benutzer => Set<Benutzer>();
+    public DbSet<AppGeraet> AppGeraete => Set<AppGeraet>();
+    public DbSet<AppNachricht> AppNachrichten => Set<AppNachricht>();
     public DbSet<Datei> Dateien => Set<Datei>();
     public DbSet<Eingang> Eingaenge => Set<Eingang>();
     public DbSet<Verlauf> Verlauf => Set<Verlauf>();
@@ -170,6 +172,13 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
             e.HasOne(x => x.Aktivitaet).WithMany(x => x.Erinnerungen).HasForeignKey(x => x.AktivitaetId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<Benutzer>().ToTable("Benutzer", "crm");
+        b.Entity<AppGeraet>().ToTable("AppGeraet", "crm");
+        b.Entity<AppNachricht>(e =>
+        {
+            e.ToTable("AppNachricht", "crm");
+            e.Property(x => x.Daten).HasColumnType("jsonb");
+            e.HasOne(x => x.Geraet).WithMany().HasForeignKey(x => x.GeraetId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<Datei>().ToTable("Datei", "crm");
         b.Entity<Verlauf>().ToTable("Verlauf", "crm");
         b.Entity<Protokoll>(e =>

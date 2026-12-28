@@ -34,8 +34,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -312,7 +310,7 @@ private fun ProfilFelder(app: CrmApp, v: SuchprofilFormular, stand: ProfilEntwur
                 Text(stringResource(R.string.aktiv), style = Schrift.Zeile)
                 Text(stringResource(R.string.aktiv_text), style = Schrift.Klein, color = Farben.Text)
             }
-            Switch(e.aktiv, null, colors = SwitchDefaults.colors(checkedTrackColor = Farben.Tinte, uncheckedTrackColor = Farben.Segment, uncheckedThumbColor = Farben.Leise, uncheckedBorderColor = Farben.KnopfRand))
+            Umschalter(e.aktiv)
         }
     }
     if (v.angelegt != null) Text(v.angelegt, Modifier.padding(start = 4.dp, top = 18.dp), style = Schrift.Klein, color = Farben.Leise)

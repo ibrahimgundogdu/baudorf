@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Services.Care;
+using Baudorf.Crm.Services.Push;
 using Baudorf.Shared.Email;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -35,7 +36,7 @@ public class TerminErinnerer(IServiceScopeFactory scopes, ILogger<TerminErinnere
 }
 
 public class TerminErinnerung(CrmDbContext db, IEmailService mail, IOptions<EmailOptions> optionen, IOptions<CareOptions> adressen,
-    IWebHostEnvironment env, ILogger<TerminErinnerung> logger)
+    IWebHostEnvironment env, PushDienst push, ILogger<TerminErinnerung> logger)
 {
     /// <summary>Länger verspätet (Server aus, Mailserver gestört) hilft die Erinnerung niemandem mehr.</summary>
     private static readonly TimeSpan ZuSpaet = TimeSpan.FromHours(6);
@@ -66,6 +67,8 @@ public class TerminErinnerung(CrmDbContext db, IEmailService mail, IOptions<Emai
             try
             {
                 var (an, sprache) = await EmpfaengerAsync(e.Aktivitaet);
+                // Auf das Telefon nur beim ersten Versuch: ein Fehler beim Mailversand soll dort nicht noch einmal klingeln.
+                if (e.SendeAm == (ganztags ? beginn + KalenderService.GanztagsAb : beginn).AddMinutes(-e.MinutenVorher)) await push.TerminAsync(an, e.Aktivitaet, beginn, ganztags);
                 var (betreff, html) = Text(e.Aktivitaet, beginn, ganztags, jetzt, sprache);
                 await mail.SendAsync(an, betreff, html, CancellationToken.None, "Baudorf CRM");
                 logger.LogInformation("Erinnerung {Id} zu Aktivität {Aktivitaet} gesendet.", e.Id, e.AktivitaetId);

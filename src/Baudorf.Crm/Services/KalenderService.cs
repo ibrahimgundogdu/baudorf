@@ -61,7 +61,10 @@ public class KalenderService(CrmDbContext db, CareStatus care, IServiceProvider 
     public static DateTime? Zeitpunkt(Aktivitaet a) => a.Typ == AktivitaetTypen.Termin ? a.Beginn : a.FaelligAm;
 
     /// <param name="person">null = alle, sonst dieser Name und alles ohne Zuständige.</param>
-    public async Task<List<KalenderEintrag>> LadenAsync(DateOnly von, DateOnly bis, string? person, ClaimsPrincipal user)
+    public Task<List<KalenderEintrag>> LadenAsync(DateOnly von, DateOnly bis, string? person, ClaimsPrincipal user) => LadenAsync(von, bis, person, user.DarfCare());
+
+    /// <param name="mitCare">Auch Kontrollgänge, Wartungen und Schlüssel. Nur setzen, wenn die Person Property Care sehen darf.</param>
+    public async Task<List<KalenderEintrag>> LadenAsync(DateOnly von, DateOnly bis, string? person, bool mitCare)
     {
         DateTime a = von.ToDateTime(default), b = bis.ToDateTime(default);
         var eigene = (await Fuer(db.Aktivitaeten.AsNoTracking(), person)
@@ -71,7 +74,7 @@ public class KalenderService(CrmDbContext db, CareStatus care, IServiceProvider 
             .Select(x => Eintrag(x.A, x.Erinnert));
 
         var liste = eigene.ToList();
-        if (care.Aktiv && user.DarfCare())
+        if (care.Aktiv && mitCare)
         {
             var pc = dienste.GetRequiredService<PcDbContext>();
             DateTime ua = Ortszeit.Utc(a), ub = Ortszeit.Utc(b);

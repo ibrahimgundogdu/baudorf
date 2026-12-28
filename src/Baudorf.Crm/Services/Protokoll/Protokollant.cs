@@ -30,7 +30,7 @@ public sealed partial class Protokollant(IHttpContextAccessor http, NpgsqlDataSo
 
     // --- Was nicht ins Protokoll gehört: das Protokoll selbst, Zähler, Statistik und der Versand der Formulare
     private static readonly HashSet<string> OhneEntitaet =
-        ["Protokoll", "Verlauf", "Benutzer", "LoginEvent", "PropertyView", "WhatsAppClick", "ConsentLog", "ZugangsProtokoll", "EingangAusgang", "WebFoto"];
+        ["Protokoll", "Verlauf", "Benutzer", "LoginEvent", "PropertyView", "WhatsAppClick", "ConsentLog", "ZugangsProtokoll", "EingangAusgang", "WebFoto", "AppGeraet", "AppNachricht"];
 
     private static readonly HashSet<string> OhneFeld =
         ["ErstelltAm", "ErstelltVon", "GeaendertAm", "GeaendertVon", "CreatedAt", "UpdatedAt", "HochgeladenAm", "HochgeladenVon", "SendeAm", "GesendetAm",

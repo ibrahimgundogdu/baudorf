@@ -61,6 +61,7 @@ import androidx.navigation.toRoute
 import de.baudorf.crm.CrmApp
 import de.baudorf.crm.R
 import de.baudorf.crm.daten.Ich
+import de.baudorf.crm.hinweise.Hinweise
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -80,6 +81,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object ZielAktivitaeten
 @Serializable data class ZielEintrag(val id: String)
 @Serializable data object ZielSuchprofile
+@Serializable data object ZielBenachrichtigungen
 @Serializable data class ZielSuchprofil(val id: Int? = null)
 @Serializable data class ZielTermin(val id: Int)
 
@@ -106,6 +108,7 @@ fun Hauptteil(app: CrmApp) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
     val rueckgaengig = stringResource(R.string.rueckgaengig)
+    val oeffnen by app.oeffnen.collectAsStateWithLifecycle()
     val neu by app.neu.collectAsStateWithLifecycle()
     var ich by remember { mutableStateOf<Ich?>(null) }
     val hier = nav.currentBackStackEntryAsState().value?.destination
@@ -113,6 +116,7 @@ fun Hauptteil(app: CrmApp) {
     LaunchedEffect(hier?.id) {
         if (ich == null) try {
             ich = app.api.ich().also { app.neu.value = it.neu }
+            app.geraetMelden()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -155,6 +159,7 @@ fun Hauptteil(app: CrmApp) {
                 composable<ZielKalender> { KalenderSeite(app, nav) }
                 composable<ZielAktivitaeten> { AktivitaetenSeite(app, nav) }
                 composable<ZielEintrag> { EintragSeite(app, nav, it.toRoute<ZielEintrag>().id) }
+                composable<ZielBenachrichtigungen> { BenachrichtigungenSeite(app, nav) }
                 composable<ZielSuchprofile> { SuchprofileSeite(app, nav, ich?.bearbeiten == true) }
                 composable<ZielSuchprofil> { SuchprofilSeite(app, nav, it.toRoute<ZielSuchprofil>().id) }
                 composable<ZielTermin> { TerminSeite(app, nav, it.toRoute<ZielTermin>().id) }
@@ -164,6 +169,17 @@ fun Hauptteil(app: CrmApp) {
                 composable<ZielObjekt> { ObjektSeite(app, nav, it.toRoute<ZielObjekt>().id) }
                 composable<ZielAufgabeNeu> { AufgabeNeuSeite(app, nav, it.toRoute()) }
                 composable<ZielEintragNeu> { EintragNeuSeite(app, nav, it.toRoute()) }
+            }
+            // Erst hier: vorher kennt der NavController die Seiten noch nicht.
+            LaunchedEffect(oeffnen) {
+                val daten = oeffnen ?: return@LaunchedEffect
+                app.oeffnen.value = null
+                val id = daten["id"]?.toIntOrNull()
+                when (daten["typ"]) {
+                    Hinweise.ANFRAGE, Hinweise.WIDERRUF -> if (id != null) nav.navigate(ZielAnfrage(id))
+                    Hinweise.TERMIN -> if (id != null) nav.navigate(ZielTermin(id))
+                    Hinweise.MORGEN -> nav.reiter(ZielHeute)
+                }
             }
         }
     }

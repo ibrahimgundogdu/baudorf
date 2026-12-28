@@ -70,6 +70,8 @@ class Api(private val netz: OkHttpClient, private val anmeldung: Anmeldung, priv
     suspend fun suchprofilSpeichern(eingabe: SuchprofilEingabe) { abrufen("suchprofile", json.encodeToString(eingabe)) }
     suspend fun suchprofilVorschau(eingabe: SuchprofilEingabe): Vorschau = senden("suchprofile/vorschau", eingabe)
     suspend fun suchprofilLoeschen(id: Int) { abrufen("suchprofile/$id/loeschen", "{}") }
+    suspend fun geraet(eingabe: GeraetEingabe): GeraetStand = senden("geraet", eingabe)
+    suspend fun geraetProbe(eingabe: GeraetEingabe) { abrufen("geraet/probe", json.encodeToString(eingabe)) }
     suspend fun orte(q: String): Orte = holen("orte", "q" to q)
 
     private suspend inline fun <reified T> holen(pfad: String, vararg werte: Pair<String, String?>): T = json.decodeFromString(abrufen(pfad, null, *werte))

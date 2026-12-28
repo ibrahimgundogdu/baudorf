@@ -9,11 +9,13 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import de.baudorf.crm.daten.Anmeldung
 import de.baudorf.crm.daten.Api
+import de.baudorf.crm.hinweise.Hinweise
 import de.baudorf.crm.ui.AktivFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.time.Duration
 import java.util.Locale
@@ -27,6 +29,11 @@ class CrmApp : Application() {
     }
     val anmeldung by lazy { Anmeldung(this, netz, scope) }
     val api by lazy { Api(netz, anmeldung, ::sprache) }
+    lateinit var hinweise: Hinweise
+        private set
+
+    /** Beim Antippen eines Hinweises: diese Seite öffnen, sobald die App entsperrt ist. */
+    val oeffnen = MutableStateFlow<Map<String, String>?>(null)
 
     /** Anzahl neuer Anfragen für das Abzeichen in der Leiste. */
     val neu = MutableStateFlow(0)
@@ -39,6 +46,7 @@ class CrmApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        hinweise = Hinweise(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             private var weg = 0L
             override fun onStop(owner: LifecycleOwner) { weg = SystemClock.elapsedRealtime() }
@@ -48,7 +56,14 @@ class CrmApp : Application() {
         })
     }
 
+    /** Im Hintergrund anmelden. Klappt es nicht, versucht es der nächste Start noch einmal. */
+    fun geraetMelden() {
+        if (anmeldung.angemeldet.value) scope.launch { runCatching { hinweise.melden() } }
+    }
+
     fun abmelden() {
+        hinweise.abmelden()
+        oeffnen.value = null
         anmeldung.abmelden()
         neu.value = 0
         aktivFilter = AktivFilter()

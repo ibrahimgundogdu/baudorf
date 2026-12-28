@@ -61,6 +61,10 @@ fun MehrSeite(app: CrmApp, nav: NavHostController, ich: Ich?) {
             }
             GruppenTitel(stringResource(R.string.app))
             Karte {
+                if (app.hinweise.moeglich) {
+                    MenueZeile(Symbole.Glocke, stringResource(R.string.benachrichtigungen), if (app.hinweise.erlaubt()) null else stringResource(R.string.aus)) { nav.navigate(ZielBenachrichtigungen) }
+                    Trennlinie()
+                }
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 7.dp, bottom = 7.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                     Icon(Symbole.Welt, null, Modifier.size(20.dp), tint = Farben.Text)
                     Text(stringResource(R.string.sprache), Modifier.weight(1f), style = Schrift.Lauf)

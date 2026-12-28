@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Push;
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.App;
@@ -48,6 +49,13 @@ builder.Services.AddScoped<ChronikService>();
 builder.Services.AddScoped<TerminService>();
 builder.Services.AddScoped<TerminErinnerung>();
 builder.Services.AddHostedService<TerminErinnerer>();
+
+// --- Push-Nachrichten an die Android-App. Ohne Push__… läuft alles andere normal weiter.
+builder.Services.Configure<PushOptionen>(config.GetSection("Push"));
+builder.Services.AddSingleton<Fcm>();
+builder.Services.AddSingleton<PushWecker>();
+builder.Services.AddScoped<PushDienst>();
+builder.Services.AddHostedService<PushVersand>();
 
 // --- E-Mail und eigene Adresse für Links (Erinnerungen, Bestätigungen, Property Care)
 builder.Services.Configure<CareOptions>(config.GetSection(CareOptions.SectionName));
