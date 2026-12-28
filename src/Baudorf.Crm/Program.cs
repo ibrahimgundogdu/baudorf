@@ -82,6 +82,7 @@ if (careAktiv)
 var webConnection = config.GetConnectionString("Web") ?? config["WEB_DB_CONNECTION"];
 var webStatus = new WebStatus(!string.IsNullOrWhiteSpace(webConnection), (config["Web:BaseUrl"] ?? "https://baudorf.de").TrimEnd('/'), config["Web:MedienUrl"]);
 builder.Services.AddSingleton(webStatus);
+builder.Services.AddScoped<ObjektFotos>();
 if (webStatus.Aktiv)
 {
     builder.Services.AddDbContext<ApplicationDbContext>((sp, o) => o.UseNpgsql(webConnection).AddInterceptors(sp.GetRequiredService<ProtokollInterceptor>()));

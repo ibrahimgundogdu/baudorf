@@ -58,7 +58,7 @@ else if (Model.Ansicht == "tabelle")
         {
           var o = c.Objekt;
           <tr data-href="/objekte/@o.Id">
-            <td class="col-name"><a class="cell-name" href="/objekte/@o.Id"><span class="thumb ph-@(o.Id % 6)"></span><span class="truncate">@o.Anzeigename</span></a></td>
+            <td class="col-name"><a class="cell-name" href="/objekte/@o.Id">@if (c.Foto is not null) { <img class="thumb" src="@c.Foto" alt="" loading="lazy" decoding="async" /> } else { <span class="thumb ph-@(o.Id % 6)"></span> }<span class="truncate">@o.Anzeigename</span></a></td>
             <td>@if (o.Objektstatus is not null) { <span class="tag tag-@Fmt.StatusTon(o.Objektstatus.Name) tag-dot">@T(o.Objektstatus.Name)</span> }</td>
             <td>@o.Ort</td>
             <td class="num nowrap">@Fmt.Preis(o)</td>
@@ -80,7 +80,7 @@ else
       var o = c.Objekt;
       <a class="ocard" href="/objekte/@o.Id">
         <div class="ocard-photo ph-@(o.Id % 6)">
-          <svg class="i ph-icon"><use href="#i-building" /></svg>
+          @if (c.Foto is not null) { <img src="@c.Foto" alt="" loading="lazy" decoding="async" /> } else { <svg class="i ph-icon"><use href="#i-building" /></svg> }
           @if (o.Objektstatus is not null) { <span class="tag tag-@Fmt.StatusTon(o.Objektstatus.Name) tag-dot tag-float">@T(o.Objektstatus.Name)</span> }
           @if (o.Objektnummer is not null) { <span class="ocard-nr">@o.Objektnummer</span> }
         </div>

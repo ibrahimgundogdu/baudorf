@@ -1991,5 +1991,16 @@ public static partial class Sprache
         ["Bitte 1 bis {0} km eintragen."] = "Please enter 1 to {0} km.",
         ["Der Wert „bis“ ist kleiner als „von“."] = "The “to” value is lower than “from”.",
         ["Bitte mindestens eine Angabe eintragen, zum Beispiel einen Ort oder einen Kaufpreis."] = "Please enter at least one detail, for example a town or a price.",
+
+        // Fotos am Objekt
+        ["Inserat-Nr. auf baudorf.de"] = "Listing no. on baudorf.de",
+        ["Inserat auf baudorf.de"] = "Listing on baudorf.de",
+        ["Ohne Inserat"] = "No listing",
+        ["Inserat Nr. {0} (zurzeit nicht verfügbar)"] = "Listing no. {0} (currently unavailable)",
+        ["Die Fotos kommen aus diesem Inserat. Neue Fotos dort erscheinen hier automatisch."] = "The photos come from this listing. New photos there appear here automatically.",
+        ["1 Foto von baudorf.de"] = "1 photo from baudorf.de",
+        ["{0} Fotos von baudorf.de"] = "{0} photos from baudorf.de",
+        ["Foto in voller Größe öffnen"] = "Open photo in full size",
+        ["Auf baudorf.de ansehen"] = "View on baudorf.de",
     };
 }

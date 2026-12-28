@@ -12,10 +12,31 @@
   <div class="record-main">
     <nav class="crumbs"><a href="/objekte">@T("Objekte")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@o.Anzeigename</span></nav>
 
-    <div class="hero ph-@(o.Id % 6)">
-      <svg class="i ph-icon"><use href="#i-building" /></svg>
-      <span class="hero-note"><svg class="i i-12"><use href="#i-image" /></svg>@(Model.Dateien > 0 ? TF("{0} Dateien (Altsystem)", Model.Dateien) : T("Noch keine Fotos"))</span>
-    </div>
+    @if (Model.Inserat is { Fotos.Count: > 0 } inserat)
+    {
+      <div class="objekt-fotos" data-fotos>
+        <a class="hero hero-foto" href="@inserat.Fotos[0]" target="_blank" rel="noopener" data-fotos-gross aria-label="@T("Foto in voller Größe öffnen")">
+          <img src="@inserat.Fotos[0]" alt="" />
+          <span class="hero-note"><svg class="i i-12"><use href="#i-image" /></svg>@(inserat.Fotos.Count == 1 ? T("1 Foto von baudorf.de") : TF("{0} Fotos von baudorf.de", inserat.Fotos.Count))</span>
+        </a>
+        @if (inserat.Fotos.Count > 1)
+        {
+          <div class="foto-leiste">
+            @for (var i = 0; i < inserat.Fotos.Count; i++)
+            {
+              <a href="@inserat.Fotos[i]" target="_blank" rel="noopener" data-fotos-klein aria-current="@(i == 0 ? "true" : "false")" aria-label="@TF("Foto {0}", i + 1)"><img src="@inserat.Fotos[i]" alt="" loading="lazy" decoding="async" /></a>
+            }
+          </div>
+        }
+      </div>
+    }
+    else
+    {
+      <div class="hero ph-@(o.Id % 6)">
+        <svg class="i ph-icon"><use href="#i-building" /></svg>
+        <span class="hero-note"><svg class="i i-12"><use href="#i-image" /></svg>@(Model.Dateien > 0 ? TF("{0} Dateien (Altsystem)", Model.Dateien) : T("Noch keine Fotos"))</span>
+      </div>
+    }
 
     <header class="record-head">
       <div class="record-title">
@@ -153,6 +174,7 @@
         <dt>@T("Auftrag")</dt><dd>@(T(o.Auftragsart) ?? "–")@(o.AuftragBis is not null ? TF(" bis {0}", Fmt.Datum(o.AuftragBis)) : "")</dd>
         <dt>@T("Provision")</dt><dd>@(o.Provision ?? "–")</dd>
         @if (o.Zielgruppen.Count > 0) { <dt>@T("Zielgruppe")</dt><dd>@string.Join(", ", o.Zielgruppen.Select(z => T(z.Rolle.Name)))</dd> }
+        @if (Model.Inserat?.Seite is { } seite) { <dt>@T("Website")</dt><dd><a class="link" href="@seite" target="_blank" rel="noopener">@T("Auf baudorf.de ansehen")</a></dd> }
         @if (o.VerkauftAm is not null) { <dt>@T("Verkauft")</dt><dd>@Fmt.Datum(o.VerkauftAm) · @Fmt.Euro(o.RealisierterPreis)</dd> }
       </dl>
     </section>

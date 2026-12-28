@@ -39,6 +39,7 @@ public static class Feldnamen
         ["Titel"] = "Titel",
         ["Typ"] = "Typ",
         ["Zustaendig"] = "Zuständig",
+        ["InseratId"] = "Inserat-Nr. auf baudorf.de",
         ["Dateiname"] = "Dateiname",
         ["GroesseKb"] = "Größe in KB",
         ["AbgeschlossenAm"] = "Abgeschlossen am",

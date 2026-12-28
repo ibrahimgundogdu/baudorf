@@ -43,6 +43,17 @@
   </section>
 
   <section class="card form-sec">
+    <h2>@T("Fotos")</h2>
+    <label class="field"><span>@T("Inserat auf baudorf.de")</span>
+      <select class="input" asp-for="InseratId"><option value="">@T("Ohne Inserat")</option>
+        @if (Model.InseratId is int nr && Model.Inserate.All(x => x.Id != nr)) { <option value="@nr" selected>@TF("Inserat Nr. {0} (zurzeit nicht verfügbar)", nr)</option> }
+        @foreach (var (wert, text) in Model.Inserate) { <option value="@wert" selected="@(wert == Model.InseratId)">@text</option> }
+      </select>
+    </label>
+    <p class="hint">@T("Die Fotos kommen aus diesem Inserat. Neue Fotos dort erscheinen hier automatisch.")</p>
+  </section>
+
+  <section class="card form-sec">
     <h2>@T("Lage")</h2>
     <div class="fgrid">
       <label class="field"><span>@T("Straße")</span><input class="input" asp-for="Strasse" /></label>

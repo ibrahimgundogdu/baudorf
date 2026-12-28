@@ -179,6 +179,17 @@
     });
   }
 
+  // Fotos am Objekt: kleines Foto wählt das große. Ohne Skript öffnet der Link das Foto.
+  document.querySelectorAll("[data-fotos]").forEach((f) => {
+    const gross = f.querySelector("[data-fotos-gross]"), kleine = f.querySelectorAll("[data-fotos-klein]");
+    kleine.forEach((a) => a.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      gross.href = a.href; gross.querySelector("img").src = a.href;
+      kleine.forEach((x) => x.setAttribute("aria-current", x === a ? "true" : "false"));
+    }));
+  });
+
   // Auf dem Handy den gewählten Reiter in den sichtbaren Bereich holen
   document.querySelectorAll(".web-reiter").forEach((r) => { const a = r.querySelector(".chip-on"); if (a) r.scrollLeft = a.offsetLeft - r.offsetLeft - 16; });
 })();

@@ -1,6 +1,7 @@
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Models;
 using Baudorf.Crm.Services;
+using Baudorf.Crm.Services.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Baudorf.Crm.Controllers;
 
 [Route("objekte")]
-public class ObjekteController(CrmDbContext db, FeedService feed, MatchingService matching, VerlaufService verlauf) : CrmController
+public class ObjekteController(CrmDbContext db, FeedService feed, MatchingService matching, VerlaufService verlauf, ObjektFotos fotos) : CrmController
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(string? q, int? status, string ansicht = "galerie")
@@ -36,6 +37,8 @@ public class ObjekteController(CrmDbContext db, FeedService feed, MatchingServic
         var treffer = (await matching.AlleAsync())
             .GroupBy(m => m.Objekt.Id).ToDictionary(g => g.Key, g => g.Select(m => m.Profil.KontaktId).Distinct().Count());
 
+        var titelbilder = await fotos.TitelbilderAsync(objekte);
+
         return View(new ObjekteVm
         {
             Q = q, Status = status, Ansicht = ansicht == "tabelle" ? "tabelle" : "galerie", Gesamt = gesamt,
@@ -43,6 +46,7 @@ public class ObjekteController(CrmDbContext db, FeedService feed, MatchingServic
             Karten = objekte.Select(o => new ObjektKarte
             {
                 Objekt = o,
+                Foto = titelbilder.GetValueOrDefault(o.Id),
                 Interessenten = treffer.GetValueOrDefault(o.Id),
                 Deals = o.Deals.Count(d => !d.Phase.IstAbschluss && !d.Phase.IstVerloren)
             }).ToList()
@@ -67,6 +71,7 @@ public class ObjekteController(CrmDbContext db, FeedService feed, MatchingServic
         return View(new ObjektVm
         {
             Objekt = o,
+            Inserat = await fotos.LadenAsync(o.InseratId),
             Interessenten = await matching.FuerObjektAsync(o),
             Feed = await feed.LadenAsync(objektId: id, anzahl: 60),
             OffeneAufgaben = await db.Aktivitaeten.AsNoTracking()
@@ -117,7 +122,7 @@ public class ObjekteController(CrmDbContext db, FeedService feed, MatchingServic
             Ausstattungsbeschreibung = o.Ausstattungsbeschreibung, InterneNotiz = o.InterneNotiz,
             Merkmale = o.Merkmale.Select(m => m.MerkmalId).ToList(),
             Effizienzklasse = o.Energieausweis?.Effizienzklasse, Energiekennwert = o.Energieausweis?.Energiekennwert,
-            Energietraeger = o.Energieausweis?.Energietraeger
+            Energietraeger = o.Energieausweis?.Energietraeger, InseratId = o.InseratId
         };
         return View("Formular", await ListenAsync(f));
     }
@@ -138,7 +143,8 @@ public class ObjekteController(CrmDbContext db, FeedService feed, MatchingServic
             ("Kaufpreis", o.Kaufpreis, f.Kaufpreis), ("Preis auf Anfrage", o.PreisAufAnfrage, f.PreisAufAnfrage),
             ("Jahresnettokaltmiete", o.JnkmIst, f.JnkmIst), ("Wohnfläche", o.Wohnflaeche, f.Wohnflaeche),
             ("Nutzfläche", o.Nutzflaeche, f.Nutzflaeche), ("Grundstück", o.Grundstuecksflaeche, f.Grundstuecksflaeche),
-            ("Baujahr", o.Baujahr, f.Baujahr), ("Zuständig", o.Zustaendig, Leer(f.Zustaendig)), ("Provision", o.Provision, Leer(f.Provision))
+            ("Baujahr", o.Baujahr, f.Baujahr), ("Zuständig", o.Zustaendig, Leer(f.Zustaendig)), ("Provision", o.Provision, Leer(f.Provision)),
+            ("Inserat-Nr. auf baudorf.de", o.InseratId, f.InseratId)
         ]);
         Uebernehmen(f, o);
         o.GeaendertAm = Zeit.Jetzt;
@@ -215,6 +221,7 @@ public class ObjekteController(CrmDbContext db, FeedService feed, MatchingServic
         o.Lagebeschreibung = Leer(f.Lagebeschreibung);
         o.Ausstattungsbeschreibung = Leer(f.Ausstattungsbeschreibung);
         o.InterneNotiz = Leer(f.InterneNotiz);
+        o.InseratId = f.InseratId;
     }
 
     private async Task NebendatenSpeichernAsync(int objektId, ObjektForm f)
@@ -242,6 +249,7 @@ public class ObjekteController(CrmDbContext db, FeedService feed, MatchingServic
         f.Nutzungsarten = await db.Nutzungsarten.AsNoTracking().Where(x => x.Aktiv).OrderBy(x => x.Sortierung).ToListAsync();
         f.StatusListe = await db.Objektstatus.AsNoTracking().Where(x => x.Aktiv).OrderBy(x => x.Sortierung).ToListAsync();
         f.AlleMerkmale = await db.Merkmale.AsNoTracking().Where(x => x.Aktiv).OrderBy(x => x.Gruppe).ThenBy(x => x.Sortierung).ToListAsync();
+        f.Inserate = await fotos.AuswahlAsync();
         return f;
     }
 }

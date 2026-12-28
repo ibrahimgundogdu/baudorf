@@ -145,6 +145,7 @@ public sealed class KontaktForm
 public sealed class ObjektKarte
 {
     public Objekt Objekt { get; init; } = null!;
+    public string? Foto { get; init; }
     public int Interessenten { get; init; }
     public int Deals { get; init; }
 }
@@ -162,6 +163,7 @@ public sealed class ObjekteVm
 public sealed class ObjektVm
 {
     public Objekt Objekt { get; init; } = null!;
+    public Baudorf.Crm.Services.Web.ObjektInserat? Inserat { get; init; }
     public List<MatchErgebnis> Interessenten { get; init; } = [];
     public List<FeedEintrag> Feed { get; init; } = [];
     public List<Aktivitaet> OffeneAufgaben { get; init; } = [];
@@ -207,7 +209,9 @@ public sealed class ObjektForm
     [StringLength(10)] public string? Effizienzklasse { get; set; }
     [StringLength(60)] public string? Energiekennwert { get; set; }
     [StringLength(100)] public string? Energietraeger { get; set; }
+    public int? InseratId { get; set; }
 
+    public List<(int Id, string Text)> Inserate { get; set; } = [];
     public List<Objektart> Objektarten { get; set; } = [];
     public List<Nutzungsart> Nutzungsarten { get; set; } = [];
     public List<Objektstatus> StatusListe { get; set; } = [];

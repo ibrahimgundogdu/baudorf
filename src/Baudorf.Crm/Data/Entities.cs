@@ -232,6 +232,8 @@ public class Objekt
     public string? Ausstattungsbeschreibung { get; set; }
     public string? InterneNotiz { get; set; }
     public string? Zustaendig { get; set; }
+    /// <summary>Inserat auf baudorf.de (Properties.Id in der Datenbank der Website). Von dort kommen die Fotos.</summary>
+    public int? InseratId { get; set; }
     public int? AltId { get; set; }
     public DateTime? ErstelltAm { get; set; }
     public DateTime? GeaendertAm { get; set; }
