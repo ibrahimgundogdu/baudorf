@@ -14,7 +14,7 @@ namespace Baudorf.Crm.Services.App;
 /// ausgestellt hat (Empfänger "crm-api"). Das Anmelde-Cookie des CRM gilt hier nicht, deshalb braucht es
 /// auch keinen Schutz gegen fremde Formulare. Rechte sind dieselben wie auf den CRM-Seiten.
 /// </summary>
-public static class AppApi
+public static partial class AppApi
 {
     public const string Schema = "AppApi";
     public const string Empfaenger = "crm-api";
@@ -48,7 +48,8 @@ public static class AppApi
         g.MapPost("/kalender/{id:int}/erledigt", TerminErledigtAsync);
         g.MapPost("/kalender/{id:int}/loeschen", TerminLoeschenAsync);
         g.MapGet("/personen", (ClaimsPrincipal ich, KalenderService kalender) => kalender.PersonenAsync(ich.Anzeigename()));
-        g.MapPost("/eintraege", EintragNeuAsync);
+        MapAktivitaeten(g);
+        MapSuchprofile(g);
 
         g.MapGet("/kontakte", KontakteAsync);
         g.MapGet("/kontakte/{id:int}", KontaktDetailAsync);
@@ -315,24 +316,6 @@ public static class AppApi
         if (!TerminService.DarfLoeschen(a, ich)) return Results.StatusCode(StatusCodes.Status403Forbidden);
         await termine.LoeschenAsync(a, d.Folgende);
         return Results.NoContent();
-    }
-
-    /// <summary>Notiz oder festgehaltener Anruf an einem Kontakt oder Objekt.</summary>
-    private static async Task<IResult> EintragNeuAsync([FromBody] AppEintragEingabe d, ClaimsPrincipal ich, CrmDbContext db, CancellationToken ct)
-    {
-        if (Kurz(d.Text, 8000) is not { } text) return Grund("Die Notiz ist leer.");
-        if (await FehltAsync(db, d.KontaktId, d.ObjektId, ct)) return Grund("Dieser Eintrag ist nicht mehr vorhanden.");
-        var (titel, beschreibung) = KalenderService.NotizTitel(text);
-        var a = new Aktivitaet
-        {
-            Typ = AktivitaetTypen.Notiz, Titel = d.Anruf ? "Telefonat" : titel, Beschreibung = d.Anruf ? text : beschreibung,
-            KategorieId = d.Anruf ? await db.Aktivitaetskategorien.Where(k => k.Name == "Telefonat").Select(k => (int?)k.Id).FirstOrDefaultAsync(ct) : null,
-            KontaktId = d.KontaktId, ObjektId = d.ObjektId, Erledigt = true, ErstelltVon = ich.Anzeigename(), ErstelltAm = Zeit.Jetzt,
-        };
-        db.Aktivitaeten.Add(a);
-        if (d.KontaktId is not null && await db.Kontakte.FindAsync([d.KontaktId], ct) is { } k) k.LetzterKontaktAm = Zeit.Heute;
-        await db.SaveChangesAsync(ct);
-        return Results.Ok(new { a.Id });
     }
 
     private static async Task<bool> FehltAsync(CrmDbContext db, int? kontaktId, int? objektId, CancellationToken ct) =>

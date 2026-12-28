@@ -90,13 +90,13 @@ public class SuchprofilService(CrmDbContext db, MatchingService matching, OrtsIn
 
     private static string? Wert(decimal? d) => d?.ToString("#,##0.##", Fmt.De);
 
-    public async Task<SuchprofilForm> ListenAsync(SuchprofilForm f)
+    public async Task<SuchprofilForm> ListenAsync(SuchprofilForm f, bool vorschau = true)
     {
         f.Merkmale = await db.Merkmale.AsNoTracking().Where(m => m.Gruppe != "Ausstattung" && (m.Aktiv || f.MerkmalIds.Contains(m.Id))).OrderBy(m => m.Sortierung).ThenBy(m => m.Name).ToListAsync();
         f.Objektarten = await db.Objektarten.AsNoTracking().Where(o => o.Aktiv || f.ObjektartIds.Contains(o.Id)).OrderBy(o => o.Sortierung).ThenBy(o => o.Name).ToListAsync();
         if (f.KontaktId is not null && string.IsNullOrWhiteSpace(f.KontaktName))
             f.KontaktName = await db.Kontakte.Where(k => k.Id == f.KontaktId).Select(k => k.Anzeigename).FirstOrDefaultAsync();
-        f.Vorschau = await VorschauAsync(f);
+        if (vorschau) f.Vorschau = await VorschauAsync(f);
         return f;
     }
 

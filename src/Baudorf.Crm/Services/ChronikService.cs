@@ -49,7 +49,8 @@ public sealed class ChronikZeile
     public DateOnly? Tag => Zeit is { } z ? DateOnly.FromDateTime(z) : null;
 }
 
-public sealed record ChronikFilter(string Art, string? Person, DateOnly? Von, DateOnly? Bis, string? Q);
+/// <summary>KontaktId und ObjektId: Einträge dazu und Änderungen an diesem Datensatz.</summary>
+public sealed record ChronikFilter(string Art, string? Person, DateOnly? Von, DateOnly? Bis, string? Q, int? KontaktId = null, int? ObjektId = null);
 
 /// <summary>
 /// Alles, was im CRM geschehen ist, nach Tagen: Notizen, Telefonate, vergangene Termine, Aufgaben und Änderungen.
@@ -61,23 +62,27 @@ public class ChronikService(CrmDbContext db, CareStatus care, WebStatus web, Kal
 
     public async Task<(List<ChronikZeile> Zeilen, bool Mehr)> LadenAsync(ChronikFilter f, int seite, ClaimsPrincipal user, int? kontaktId = null, int proSeite = ProSeite)
     {
-        var zeilen = await AbfrageAsync(f, user, kontaktId, null, proSeite + 1, (seite - 1) * proSeite);
+        var zeilen = await Abfrage(f, user, kontaktId, null, proSeite + 1, (seite - 1) * proSeite).ToListAsync();
         var mehr = zeilen.Count > proSeite;
         return (mehr ? zeilen[..proSeite] : zeilen, mehr);
     }
 
+    public Task<int> ZaehlenAsync(ChronikFilter f, ClaimsPrincipal user) => Abfrage(f, user, null, null, int.MaxValue, 0).CountAsync();
+
     /// <summary>Ein Eintrag nach seinem Schlüssel, zum Beispiel "a12" oder "p345". Dieselben Rechte wie in der Liste.</summary>
     public async Task<ChronikZeile?> EinerAsync(string schluessel, ClaimsPrincipal user) =>
         schluessel.Length is > 1 and < 20 && schluessel[0] is 'a' or 'p' or 'v' && long.TryParse(schluessel.AsSpan(1), System.Globalization.NumberStyles.None, null, out _)
-            ? (await AbfrageAsync(new("", null, null, null, null), user, null, schluessel, 1, 0)).FirstOrDefault() : null;
+            ? (await Abfrage(new("", null, null, null, null), user, null, schluessel, 1, 0).ToListAsync()).FirstOrDefault() : null;
 
     private static NpgsqlParameter Zeitstempel(DateTime d) => new() { Value = d, NpgsqlDbType = NpgsqlDbType.Timestamp };
 
-    private Task<List<ChronikZeile>> AbfrageAsync(ChronikFilter f, ClaimsPrincipal user, int? kontaktId, string? schluessel, int limit, int offset)
+    private IQueryable<ChronikZeile> Abfrage(ChronikFilter f, ClaimsPrincipal user, int? kontaktId, string? schluessel, int limit, int offset)
     {
         var (darfWeb, darfCare) = (web.Aktiv && user.DarfWeb(), care.Aktiv && user.DarfCare());
         var muster = f.Q is null ? "" : "%" + f.Q.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
         var (art, person, key, kontakt) = (f.Art, f.Person ?? "", schluessel ?? "", kontaktId ?? 0);
+        var (nurKontakt, nurObjekt) = (f.KontaktId ?? 0, f.ObjektId ?? 0);
+        var (kontaktNr, objektNr, ohneBezug) = (nurKontakt.ToString(), nurObjekt.ToString(), nurKontakt == 0 && nurObjekt == 0);
         var zeitraum = f.Von is not null || f.Bis is not null;
         var von = Zeitstempel((f.Von ?? new DateOnly(1900, 1, 1)).ToDateTime(default));
         var bis = Zeitstempel((f.Bis is { Year: < 9999 } b ? b : new DateOnly(9998, 1, 1)).AddDays(1).ToDateTime(default));
@@ -105,13 +110,15 @@ public class ChronikService(CrmDbContext db, CareStatus care, WebStatus web, Kal
                 WHERE a."Typ" = 'Aufgabe' AND a."Erledigt" AND p."Bereich" = 'crm' AND p."Entitaet" = 'Aktivitaet' AND p."EntitaetId" = a."Id"::text
                   AND p."Aenderungen" @> '[{"f": "Erledigt", "n": "Ja"}]' ORDER BY p."Id" DESC LIMIT 1) fertig ON true
               CROSS JOIN LATERAL (SELECT CASE a."Typ" WHEN 'Termin' THEN coalesce(a."Beginn", a."ErstelltAm") ELSE coalesce(fertig."Zeitpunkt", a."ErstelltAm") END AS z) t
-              WHERE {{aktivitaeten}} AND ({{kontakt}} = 0 OR a."KontaktId" = {{kontakt}}) AND ({{key}} <> '' OR a."Typ" <> 'Termin' OR t.z IS NULL OR t.z <= {{jetzt}})
+              WHERE {{aktivitaeten}} AND ({{kontakt}} = 0 OR a."KontaktId" = {{kontakt}}) AND ({{nurKontakt}} = 0 OR a."KontaktId" = {{nurKontakt}}) AND ({{nurObjekt}} = 0 OR a."ObjektId" = {{nurObjekt}})
+                AND ({{key}} <> '' OR a."Typ" <> 'Termin' OR t.z IS NULL OR t.z <= {{jetzt}})
 
               UNION ALL
               SELECT 'p', p."Id", 'aenderung', p."Zeitpunkt", p."Benutzer", p."Bezeichnung", NULL, NULL, false, NULL, NULL, NULL, NULL, NULL,
                 p."Bereich", p."Entitaet", p."EntitaetId", p."Vorgang", p."Aenderungen"::text
               FROM crm."Protokoll" p
-              WHERE {{protokoll}} AND (p."Bereich" = 'crm' OR (p."Bereich" = 'web' AND {{darfWeb}}) OR (p."Bereich" = 'care' AND {{darfCare}}))
+              WHERE {{protokoll}} AND ({{ohneBezug}} OR (p."Bereich" = 'crm' AND ((p."Entitaet" = 'Kontakt' AND p."EntitaetId" = {{kontaktNr}}) OR (p."Entitaet" = 'Objekt' AND p."EntitaetId" = {{objektNr}}))))
+                AND (p."Bereich" = 'crm' OR (p."Bereich" = 'web' AND {{darfWeb}}) OR (p."Bereich" = 'care' AND {{darfCare}}))
                 -- Anfragen: nur wer den Posteingang der Website sieht. Ihr Eingang steht schon als Eintrag beim Kontakt.
                 AND (p."Entitaet" <> 'Eingang' OR (p."Vorgang" <> 'angelegt' AND ({{darfCare}} OR EXISTS
                      (SELECT 1 FROM crm."Eingang" e WHERE e."Id"::text = p."EntitaetId" AND e."Quelle" <> {{EingangQuellen.Care}}))))
@@ -137,7 +144,8 @@ public class ChronikService(CrmDbContext db, CareStatus care, WebStatus web, Kal
                            CASE v."Entitaet" WHEN 'Objekt' THEN v."EntitaetId" WHEN 'Deal' THEN (SELECT d."ObjektId" FROM crm."Deal" d WHERE d."Id" = v."EntitaetId") END) END,
                 v."Details", v."Aktion", false, NULL, NULL, NULL, NULL, NULL, 'crm', v."Entitaet", v."EntitaetId"::text, NULL, NULL
               FROM crm."Verlauf" v
-              WHERE {{verlauf}} AND NOT EXISTS (SELECT 1 FROM crm."Protokoll" p WHERE p."Bereich" = 'crm' AND p."Entitaet" = v."Entitaet" AND p."EntitaetId" = v."EntitaetId"::text
+              WHERE {{verlauf}} AND ({{ohneBezug}} OR (v."Entitaet" = 'Kontakt' AND v."EntitaetId" = {{nurKontakt}}) OR (v."Entitaet" = 'Objekt' AND v."EntitaetId" = {{nurObjekt}}))
+                AND NOT EXISTS (SELECT 1 FROM crm."Protokoll" p WHERE p."Bereich" = 'crm' AND p."Entitaet" = v."Entitaet" AND p."EntitaetId" = v."EntitaetId"::text
                 AND p."Zeitpunkt" BETWEEN v."Zeitpunkt" - interval '5 seconds' AND v."Zeitpunkt" + interval '5 seconds')
             ) x
             WHERE ({{key}} = '' OR x."Herkunft" || x."Id" = {{key}})
@@ -147,7 +155,7 @@ public class ChronikService(CrmDbContext db, CareStatus care, WebStatus web, Kal
               AND ({{muster}} = '' OR concat_ws(' ', x."Titel", x."Text", x."KontaktName", x."ObjektName", x."Kategorie", x."Aenderungen") ILIKE {{muster}})
             ORDER BY x."Zeit" DESC NULLS LAST, x."Herkunft" DESC, x."Id" DESC
             LIMIT {{limit}} OFFSET {{offset}}
-            """).ToListAsync();
+            """);
     }
 
     /// <summary>Für den Filter: Team und alle, die sonst als Verfasser vorkommen.</summary>

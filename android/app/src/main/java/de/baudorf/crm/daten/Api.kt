@@ -41,6 +41,9 @@ class Api(private val netz: OkHttpClient, private val anmeldung: Anmeldung, priv
     suspend fun aufgabeErledigt(id: Int, erledigt: Boolean) { abrufen("aufgaben/$id/erledigt", json.encodeToString(ErledigtEingabe(erledigt))) }
     suspend fun aufgabeNeu(eingabe: AufgabeEingabe) { abrufen("aufgaben", json.encodeToString(eingabe)) }
     suspend fun eintragNeu(eingabe: EintragEingabe) { abrufen("eintraege", json.encodeToString(eingabe)) }
+    suspend fun eintrag(id: String): Eintrag = holen("aktivitaeten/$id")
+    suspend fun eintragAendern(id: Int, eingabe: EintragEingabe) { abrufen("eintraege/$id", json.encodeToString(eingabe)) }
+    suspend fun eintragLoeschen(id: Int) { abrufen("eintraege/$id/loeschen", "{}") }
     suspend fun personen(): List<String> = holen("personen")
 
     suspend fun kalender(von: String, tage: Int, person: String): List<Tag> = holen("kalender", "von" to von, "tage" to "$tage", "person" to person)
@@ -55,6 +58,19 @@ class Api(private val netz: OkHttpClient, private val anmeldung: Anmeldung, priv
     suspend fun kontakt(id: Int): KontaktDetail = holen("kontakte/$id")
     suspend fun objekte(q: String, status: Int?): Objekte = holen("objekte", "q" to q, "status" to status?.toString())
     suspend fun objekt(id: Int): ObjektDetail = holen("objekte/$id")
+
+    suspend fun zahlen(): Zahlen = holen("zahlen")
+    suspend fun aktivitaeten(seite: Int, vararg filter: Pair<String, String?>): Aktivitaeten = holen("aktivitaeten", "seite" to "$seite", *filter)
+    suspend fun aktivitaetenAnzahl(vararg filter: Pair<String, String?>): Int = holen<Anzahl>("aktivitaeten/anzahl", *filter).anzahl
+    suspend fun aktivitaetenPersonen(): List<String> = holen("aktivitaeten/personen")
+
+    suspend fun suchprofile(tab: String, q: String, preis: Int?, klasse: Int?, seite: Int = 1): Suchprofile =
+        holen("suchprofile", "tab" to tab, "q" to q, "preis" to preis?.toString(), "merkmal" to klasse?.toString(), "seite" to "$seite")
+    suspend fun suchprofil(id: Int?): SuchprofilFormular = holen("suchprofile/${id ?: "neu"}")
+    suspend fun suchprofilSpeichern(eingabe: SuchprofilEingabe) { abrufen("suchprofile", json.encodeToString(eingabe)) }
+    suspend fun suchprofilVorschau(eingabe: SuchprofilEingabe): Vorschau = senden("suchprofile/vorschau", eingabe)
+    suspend fun suchprofilLoeschen(id: Int) { abrufen("suchprofile/$id/loeschen", "{}") }
+    suspend fun orte(q: String): Orte = holen("orte", "q" to q)
 
     private suspend inline fun <reified T> holen(pfad: String, vararg werte: Pair<String, String?>): T = json.decodeFromString(abrufen(pfad, null, *werte))
     private suspend inline fun <reified E, reified T> senden(pfad: String, eingabe: E): T = json.decodeFromString(abrufen(pfad, json.encodeToString(eingabe)))

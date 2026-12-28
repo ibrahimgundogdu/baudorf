@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 /** Linien-Symbole wie im CRM (Feather, MIT-Lizenz) auf einem Raster von 24. */
 object Symbole {
     val Post = symbol("M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 7l-10 6L2 7")
+    val Aktivitaet = symbol("M22 12h-4l-3 9L9 3l-3 9H2")
     val Haken = symbol("M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11")
     val Tick = symbol("M20 6L9 17l-5-5")
     val Kalender = symbol("M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M16 2v4 M8 2v4 M3 10h18")

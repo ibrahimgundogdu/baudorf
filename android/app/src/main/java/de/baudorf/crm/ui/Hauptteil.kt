@@ -75,8 +75,12 @@ import kotlinx.serialization.Serializable
 @Serializable data class ZielKontakt(val id: Int)
 @Serializable data class ZielObjekt(val id: Int)
 @Serializable data class ZielAufgabeNeu(val kontaktId: Int? = null, val objektId: Int? = null, val bezug: String? = null, val datum: String? = null)
-@Serializable data class ZielEintragNeu(val anruf: Boolean, val kontaktId: Int? = null, val objektId: Int? = null, val bezug: String? = null)
+@Serializable data class ZielEintragNeu(val anruf: Boolean, val kontaktId: Int? = null, val objektId: Int? = null, val bezug: String? = null, val id: Int? = null)
 @Serializable data object ZielKalender
+@Serializable data object ZielAktivitaeten
+@Serializable data class ZielEintrag(val id: String)
+@Serializable data object ZielSuchprofile
+@Serializable data class ZielSuchprofil(val id: Int? = null)
 @Serializable data class ZielTermin(val id: Int)
 
 /** Mit id bearbeiten, ohne neu anlegen. */
@@ -91,6 +95,9 @@ private val Reiterleiste = listOf(
     Reiter(ZielObjekte, R.string.objekte, Symbole.Gebaeude),
     Reiter(ZielMehr, R.string.mehr, Symbole.Mehr),
 )
+
+/** Listen ohne eigenen Reiter, die Leiste unten bleibt trotzdem stehen. */
+private val Listen = listOf(ZielKalender, ZielAktivitaeten, ZielSuchprofile)
 
 /** Alles hinter Anmeldung und Sperre. */
 @Composable
@@ -120,8 +127,8 @@ fun Hauptteil(app: CrmApp) {
             }
         }
     }
-    val kalender = hier?.hasRoute<ZielKalender>() == true
-    val mitLeiste = hier == null || kalender || Reiterleiste.any { hier.hasRoute(it.ziel::class) }
+    val liste = hier != null && Listen.any { hier.hasRoute(it::class) }
+    val mitLeiste = hier == null || liste || Reiterleiste.any { hier.hasRoute(it.ziel::class) }
 
     CompositionLocalProvider(LocalMeldung provides meldung) {
         Scaffold(
@@ -133,9 +140,9 @@ fun Hauptteil(app: CrmApp) {
                 }
             },
             bottomBar = { if (mitLeiste) {
-                // Der Kalender gehört zu dem Reiter, aus dem er geöffnet wurde. Dessen Knopf führt dorthin zurück.
-                val reiter = if (kalender) nav.previousBackStackEntry?.destination else hier
-                Navigation(reiter, neu) { ziel -> if (!kalender || reiter?.hasRoute(ziel::class) != true || !nav.popBackStack(ziel, false)) nav.reiter(ziel) }
+                // Kalender, Aktivitäten und Suchprofile gehören zu dem Reiter, aus dem sie geöffnet wurden. Dessen Knopf führt dorthin zurück.
+                val reiter = if (liste) nav.previousBackStackEntry?.destination else hier
+                Navigation(reiter, neu) { ziel -> if (!liste || reiter?.hasRoute(ziel::class) != true || !nav.popBackStack(ziel, false)) nav.reiter(ziel) }
             } },
         ) { rand ->
             NavHost(nav, ZielHeute, Modifier.fillMaxSize().padding(rand).consumeWindowInsets(rand)) {
@@ -146,6 +153,10 @@ fun Hauptteil(app: CrmApp) {
                 composable<ZielMehr> { MehrSeite(app, nav, ich) }
                 composable<ZielAufgaben> { AufgabenSeite(app, nav) }
                 composable<ZielKalender> { KalenderSeite(app, nav) }
+                composable<ZielAktivitaeten> { AktivitaetenSeite(app, nav) }
+                composable<ZielEintrag> { EintragSeite(app, nav, it.toRoute<ZielEintrag>().id) }
+                composable<ZielSuchprofile> { SuchprofileSeite(app, nav, ich?.bearbeiten == true) }
+                composable<ZielSuchprofil> { SuchprofilSeite(app, nav, it.toRoute<ZielSuchprofil>().id) }
                 composable<ZielTermin> { TerminSeite(app, nav, it.toRoute<ZielTermin>().id) }
                 composable<ZielTerminForm> { TerminFormSeite(app, nav, it.toRoute()) }
                 composable<ZielAnfrage> { AnfrageSeite(app, nav, it.toRoute<ZielAnfrage>().id, ich?.bearbeiten == true) }

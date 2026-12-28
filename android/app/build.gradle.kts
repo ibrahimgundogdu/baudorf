@@ -24,8 +24,8 @@ android {
         applicationId = "de.baudorf.crm"
         minSdk = 28
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
         // Rücksprung aus dem Browser nach der Anmeldung: de.baudorf.crm:/anmeldung
         manifestPlaceholders["appAuthRedirectScheme"] = "de.baudorf.crm"
     }

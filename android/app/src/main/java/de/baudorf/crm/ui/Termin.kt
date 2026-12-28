@@ -190,7 +190,7 @@ private fun Angaben(d: TerminDetail, nav: NavHostController) = Karte {
 }
 
 @Composable
-private fun Angabe(symbol: ImageVector, titel: String, unter: String?, onClick: (() -> Unit)? = null) {
+internal fun Angabe(symbol: ImageVector, titel: String, unter: String?, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 11.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
@@ -361,10 +361,18 @@ private fun TitelFeld(e: TerminEingabe, setzen: (TerminEingabe) -> Unit) {
 }
 
 @Composable
-private fun Auswahlen(inhalt: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { inhalt() }
+internal fun Auswahlen(inhalt: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { inhalt() }
 
 @Composable
-private fun MitEntfernen(da: Boolean, entfernen: () -> Unit, feld: @Composable () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+internal fun Kaestchen(an: Boolean) {
+    val form = RoundedCornerShape(7.dp)
+    Box(Modifier.size(24.dp).background(if (an) Farben.Tinte else Farben.Weiss, form).border(1.dp, if (an) Farben.Tinte else Farben.KnopfRand, form), Alignment.Center) {
+        if (an) Icon(Symbole.Tick, null, Modifier.size(14.dp), tint = Farben.Weiss)
+    }
+}
+
+@Composable
+internal fun MitEntfernen(da: Boolean, entfernen: () -> Unit, feld: @Composable () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.weight(1f)) { feld() }
     if (da) SymbolKnopf(Symbole.Kreuz, stringResource(R.string.entfernen), Farben.Text, entfernen)
 }
@@ -387,10 +395,7 @@ private fun ErinnerungBlatt(start: List<Int>, schliessen: () -> Unit, uebernehme
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(context.vorher(m), Modifier.weight(1f), style = if (an) Schrift.Zeile else Schrift.Lauf)
-                        val form = RoundedCornerShape(7.dp)
-                        Box(Modifier.size(24.dp).background(if (an) Farben.Tinte else Farben.Weiss, form).border(1.dp, if (an) Farben.Tinte else Farben.KnopfRand, form), Alignment.Center) {
-                            if (an) Icon(Symbole.Tick, null, Modifier.size(14.dp), tint = Farben.Weiss)
-                        }
+                        Kaestchen(an)
                     }
                     Trennlinie()
                 }

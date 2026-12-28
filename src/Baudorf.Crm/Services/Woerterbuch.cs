@@ -2002,5 +2002,14 @@ public static partial class Sprache
         ["{0} Fotos von baudorf.de"] = "{0} photos from baudorf.de",
         ["Foto in voller Größe öffnen"] = "Open photo in full size",
         ["Auf baudorf.de ansehen"] = "View on baudorf.de",
+
+        // App: Aktivitäten und Suchprofile
+        ["heute um {0}"] = "today at {0}",
+        ["gestern um {0}"] = "yesterday at {0}",
+        ["Angelegt von {0}, {1}"] = "Created by {0}, {1}",
+        ["Gelöscht von {0}, {1}"] = "Deleted by {0}, {1}",
+        ["Kreis"] = "District",
+        ["Das sind zu viele Orte."] = "That is too many towns.",
+        ["Angelegt am {0}"] = "Created on {0}",
     };
 }

@@ -1,5 +1,6 @@
 package de.baudorf.crm.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -175,18 +177,53 @@ internal fun ZeitDialog(start: LocalTime?, schliessen: () -> Unit, waehlen: (Loc
 
 internal val UHR = DateTimeFormatter.ofPattern("HH:mm")
 
+/** Notiz oder Telefonat, neu oder zum Bearbeiten. */
 @Composable
 fun EintragNeuSeite(app: CrmApp, nav: NavHostController, ziel: ZielEintragNeu) {
-    var text by rememberSaveable { mutableStateOf("") }
-    val bezug = bezugMerken(ziel.bezug, ziel.kontaktId, ziel.objektId)
-    // Ohne Kontakt oder Objekt wäre die Notiz später nicht wiederzufinden.
-    Formular(app, nav, stringResource(if (ziel.anruf) R.string.anruf else R.string.neue_notiz), text.isNotBlank() && bezug.wert != null, stringResource(R.string.notiz_gespeichert), {
-        app.api.eintragNeu(EintragEingabe(text.trim(), ziel.anruf, bezug.wert?.kontaktId, bezug.wert?.objektId))
-    }) {
-        FeldTitel(stringResource(R.string.was_notieren))
-        Eingabe(text, { text = it }, stringResource(R.string.was_notieren), mitFokus(), mehrzeilig = true, maxLaenge = 8000)
-        BezugFeld(app, bezug)
+    if (ziel.id == null) {
+        val kontakt = ziel.kontaktId != null
+        EintragFormular(app, nav, null, EintragEingabe("", ziel.anruf, ziel.kontaktId, ziel.objektId), ziel.bezug.takeIf { kontakt }, ziel.bezug.takeIf { !kontakt })
+        return
     }
+    val modell = ladeModell("eintragform") { app.api.eintrag("a${ziel.id}") }
+    val d = modell.daten
+    if (d?.eingabe != null) EintragFormular(app, nav, ziel.id, d.eingabe, d.kontaktName, d.objektName)
+    else Column(Modifier.fillMaxSize()) {
+        Kopfleiste(stringResource(R.string.eintrag_bearbeiten), { nav.popBackStack() })
+        Warten(modell.fehler, modell::neuLaden)
+    }
+}
+
+@Composable
+private fun EintragFormular(app: CrmApp, nav: NavHostController, id: Int?, start: EintragEingabe, kontaktName: String?, objektName: String?) {
+    var text by rememberSaveable { mutableStateOf(start.text) }
+    var anruf by rememberSaveable { mutableStateOf(start.anruf) }
+    val kontakt = bezugMerken(kontaktName, start.kontaktId, null)
+    val objekt = bezugMerken(objektName, null, start.objektId)
+    val titel = stringResource(if (id != null) R.string.eintrag_bearbeiten else if (anruf) R.string.anruf else R.string.neue_notiz)
+    Formular(app, nav, titel, text.isNotBlank(), stringResource(if (anruf) R.string.telefonat_gespeichert else R.string.notiz_gespeichert), {
+        val eingabe = EintragEingabe(text.trim(), anruf, kontakt.wert?.kontaktId, objekt.wert?.objektId)
+        if (id == null) app.api.eintragNeu(eingabe) else app.api.eintragAendern(id, eingabe)
+    }) {
+        Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp)) {
+            Chip(stringResource(R.string.notiz), !anruf) { anruf = false }
+            Chip(stringResource(R.string.telefonat), anruf) { anruf = true }
+        }
+        FeldTitel(stringResource(R.string.text))
+        Eingabe(text, { text = it }, stringResource(R.string.was_notieren), if (id == null) mitFokus() else Modifier, mehrzeilig = true, maxLaenge = 8000)
+        EinBezug(app, kontakt, false)
+        EinBezug(app, objekt, true)
+    }
+}
+
+/** Nur ein Kontakt oder nur ein Objekt. */
+@Composable
+private fun EinBezug(app: CrmApp, halter: BezugHalter, objekt: Boolean) {
+    var offen by remember { mutableStateOf(false) }
+    val waehlen = stringResource(if (objekt) R.string.objekt_waehlen else R.string.kontakt_waehlen)
+    FeldTitel(stringResource(if (objekt) R.string.objekt else R.string.kontakt))
+    MitEntfernen(halter.wert != null, { halter.wert = null }) { AuswahlFeld(halter.wert?.name ?: waehlen, if (objekt) Symbole.Gebaeude else Symbole.Person, halter.wert == null) { offen = true } }
+    if (offen) BezugBlatt(app, waehlen, !objekt, objekt, { offen = false }) { halter.wert = it }
 }
 
 @Composable
@@ -198,15 +235,18 @@ internal fun mitFokus(): Modifier {
 
 /** Gemeinsamer Rahmen: speichert genau einmal und kehrt danach zurück. */
 @Composable
-internal fun Formular(app: CrmApp, nav: NavHostController, titel: String, vollstaendig: Boolean, fertig: String, speichern: suspend () -> Unit, inhalt: @Composable () -> Unit) {
+internal fun Formular(
+    app: CrmApp, nav: NavHostController, titel: String, vollstaendig: Boolean, fertig: String, speichern: suspend () -> Unit, rollen: ScrollState = rememberScrollState(),
+    aktionen: @Composable RowScope.() -> Unit = {}, oben: @Composable (() -> Unit)? = null, inhalt: @Composable () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val meldung = LocalMeldung.current
     val context = LocalContext.current
     var sendet by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding()) {
-        Kopfleiste(titel, { nav.popBackStack() })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) { inhalt() }
-        Fussleiste {
+        Kopfleiste(titel, { nav.popBackStack() }, aktionen)
+        Column(Modifier.weight(1f).verticalScroll(rollen).padding(horizontal = 16.dp).padding(bottom = 24.dp)) { inhalt() }
+        Fussleiste(oben) {
             Knopf(stringResource(R.string.speichern), Modifier.weight(1f), Symbole.Haken, aktiv = vollstaendig, laedt = sendet) {
                 sendet = true
                 scope.launch {

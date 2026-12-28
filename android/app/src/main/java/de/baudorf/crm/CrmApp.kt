@@ -1,6 +1,7 @@
 package de.baudorf.crm
 
 import android.app.Application
+import android.os.Build
 import android.os.SystemClock
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -8,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import de.baudorf.crm.daten.Anmeldung
 import de.baudorf.crm.daten.Api
+import de.baudorf.crm.ui.AktivFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,7 +22,7 @@ class CrmApp : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val netz by lazy {
         OkHttpClient.Builder().callTimeout(Duration.ofSeconds(30)).followRedirects(false)
-            .addInterceptor { it.proceed(it.request().newBuilder().header("User-Agent", "BaudorfCRM/${BuildConfig.VERSION_NAME}").build()) }
+            .addInterceptor { it.proceed(it.request().newBuilder().header("User-Agent", GERAET).build()) }
             .build()
     }
     val anmeldung by lazy { Anmeldung(this, netz, scope) }
@@ -28,6 +30,9 @@ class CrmApp : Application() {
 
     /** Anzahl neuer Anfragen für das Abzeichen in der Leiste. */
     val neu = MutableStateFlow(0)
+
+    /** Filter der Aktivitäten, bis er zurückgesetzt oder die App beendet wird. Enthält Namen, deshalb nicht gespeichert. */
+    internal var aktivFilter = AktivFilter()
 
     /** Die App fragt nach jedem Start und nach zwei Minuten im Hintergrund nach Fingerabdruck oder PIN. */
     val entsperrt = MutableStateFlow(false)
@@ -46,6 +51,7 @@ class CrmApp : Application() {
     fun abmelden() {
         anmeldung.abmelden()
         neu.value = 0
+        aktivFilter = AktivFilter()
         entsperrt.value = false
     }
 
@@ -54,5 +60,8 @@ class CrmApp : Application() {
 
     private companion object {
         const val SPERRE_NACH = 2 * 60 * 1000L
+
+        /** Steht im Protokoll des CRM neben jeder Änderung. */
+        val GERAET = "BaudorfCRM/${BuildConfig.VERSION_NAME} (${Build.MODEL.filter { it in ' '..'~' && it !in "()" }.take(50)}, Android ${Build.VERSION.RELEASE})"
     }
 }

@@ -93,3 +93,44 @@ const val STATUS_ERLEDIGT = "Erledigt"
 @Serializable data class VerschiebenEingabe(val datum: String, val uhrzeit: String?)
 @Serializable data class LoeschenEingabe(val folgende: Boolean)
 @Serializable data class EintragEingabe(val text: String, val anruf: Boolean, val kontaktId: Int? = null, val objektId: Int? = null)
+
+// ---------------- Aktivitäten
+
+@Serializable data class Anzahl(val anzahl: Int)
+@Serializable data class Zahlen(val termine: Int, val aktivitaeten: Int, val aufgaben: Int)
+
+/** @param terminId Termine und Aufgaben haben ihre eigene Seite. */
+@Serializable data class Aktivitaet(val id: String, val art: String, val ton: String, val tag: String, val titel: String, val text: String? = null, val von: String, val uhr: String, val terminId: Int? = null)
+@Serializable data class Aktivitaeten(val mehr: Boolean, val zeilen: List<Aktivitaet>)
+
+/** Ohne alt steht nur der Wert da (angelegt oder gelöscht). */
+@Serializable data class Wechsel(val name: String, val alt: String? = null, val neu: String)
+@Serializable data class Quelle(val name: String, val info: String? = null)
+@Serializable data class Datensatz(val name: String, val info: String, val ziel: String? = null, val id: Int, val link: String? = null)
+
+@Serializable data class Eintrag(
+    val id: String, val art: String, val kopf: String, val titel: String, val wer: String, val marken: List<Marke>, val textTitel: String, val text: String? = null,
+    val felder: List<Wechsel>, val quelle: Quelle? = null, val kontaktId: Int? = null, val kontaktName: String? = null, val telefon: String? = null,
+    val objektId: Int? = null, val objektName: String? = null, val objektInfo: String? = null, val datensatz: Datensatz? = null, val angelegt: String? = null,
+    val aendernId: Int? = null, val eingabe: EintragEingabe? = null,
+)
+
+// ---------------- Suchprofile
+
+@Serializable data class Suchprofil(val id: Int, val kontaktId: Int, val name: String, val initialen: String, val lage: String, val info: String? = null, val marke: Marke)
+@Serializable data class Suchprofile(val gesamt: Int, val mehr: Boolean, val preise: List<Auswahl>, val klassen: List<Auswahl>, val zeilen: List<Suchprofil>)
+
+/** Beträge als Ziffern mit Komma. umkreis null = nur der Ort, vermarktungsart null = beides. */
+@Serializable data class SuchprofilEingabe(
+    val id: Int? = null, val kontaktId: Int? = null, val aktiv: Boolean, val vermarktungsart: String? = null, val orte: List<String> = emptyList(), val umkreis: Int? = null,
+    val kaufpreisVon: String? = null, val kaufpreisBis: String? = null, val flaecheVon: String? = null, val flaecheBis: String? = null, val faktorVon: String? = null, val faktorBis: String? = null,
+    val merkmalIds: List<Int> = emptyList(), val objektartIds: List<Int> = emptyList(), val bezeichnung: String? = null, val notiz: String? = null,
+)
+@Serializable data class SuchprofilFormular(
+    val eingabe: SuchprofilEingabe, val kontaktName: String? = null, val umkreise: List<Int>, val klassen: List<Auswahl>, val strategien: List<Auswahl>, val objektarten: List<Auswahl>,
+    val loeschbar: Boolean, val angelegt: String? = null,
+)
+@Serializable data class Treffer(val objektId: Int, val name: String, val info: String, val marke: Marke, val passt: Boolean, val grund: String)
+@Serializable data class Vorschau(val titel: String, val kurz: String, val gut: Boolean, val hinweis: String? = null, val passend: List<Treffer>, val daneben: List<Treffer>, val unbekannt: List<String>)
+@Serializable data class Ort(val name: String, val zusatz: String)
+@Serializable data class Orte(val treffer: List<Ort>, val regionen: List<Ort>)

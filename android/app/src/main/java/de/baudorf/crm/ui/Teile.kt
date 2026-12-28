@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -221,10 +222,11 @@ fun Kopfleiste(titel: String, zurueck: () -> Unit, aktionen: @Composable RowScop
 
 /** Feste Leiste am unteren Rand für die wichtigsten Knöpfe. */
 @Composable
-fun Fussleiste(inhalt: @Composable RowScope.() -> Unit) {
+fun Fussleiste(oben: @Composable (() -> Unit)? = null, inhalt: @Composable RowScope.() -> Unit) {
     Column(Modifier.background(Farben.Weiss)) {
         Trennlinie()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).windowInsetsPadding(WindowInsets.navigationBars), Arrangement.spacedBy(8.dp), content = inhalt)
+        if (oben != null) Box(Modifier.padding(start = 16.dp, end = 8.dp)) { oben() }
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (oben == null) 12.dp else 0.dp, bottom = 12.dp).windowInsetsPadding(WindowInsets.navigationBars), Arrangement.spacedBy(8.dp), content = inhalt)
     }
 }
 
@@ -263,18 +265,19 @@ fun FehlerZeile(fehler: Exception?) {
 fun Eingabe(
     wert: String, onWert: (String) -> Unit, platzhalter: String, modifier: Modifier = Modifier, symbol: ImageVector? = null,
     mehrzeilig: Boolean = false, suche: Boolean = false, maxLaenge: Int = 300, zahl: Boolean = false,
+    einheit: String? = null, tastatur: KeyboardType = if (zahl) KeyboardType.Number else KeyboardType.Text, umformung: VisualTransformation = VisualTransformation.None,
 ) {
     val form = RoundedCornerShape(14.dp)
-    val tastatur = LocalSoftwareKeyboardController.current
+    val feldTastatur = LocalSoftwareKeyboardController.current
     BasicTextField(
         wert, { onWert(it.take(maxLaenge)) }, modifier.fillMaxWidth(), textStyle = Schrift.Lauf, cursorBrush = SolidColor(Farben.Gold),
-        singleLine = !mehrzeilig, minLines = if (mehrzeilig) 3 else 1,
+        visualTransformation = umformung, singleLine = !mehrzeilig, minLines = if (mehrzeilig) 3 else 1,
         keyboardOptions = KeyboardOptions(
-            keyboardType = if (zahl) KeyboardType.Number else KeyboardType.Text,
+            keyboardType = tastatur,
             capitalization = if (suche) KeyboardCapitalization.None else KeyboardCapitalization.Sentences,
             imeAction = if (suche) ImeAction.Search else if (mehrzeilig) ImeAction.Default else ImeAction.Done,
         ),
-        keyboardActions = KeyboardActions(onSearch = { tastatur?.hide() }, onDone = { tastatur?.hide() }),
+        keyboardActions = KeyboardActions(onSearch = { feldTastatur?.hide() }, onDone = { feldTastatur?.hide() }),
         decorationBox = { feld ->
             Row(
                 Modifier.background(Farben.Weiss, form).border(1.dp, if (suche) Farben.Linie else Farben.KnopfRand, form).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 12.dp),
@@ -285,6 +288,7 @@ fun Eingabe(
                     if (wert.isEmpty()) Text(platzhalter, style = Schrift.Lauf, color = Farben.Leise, maxLines = if (mehrzeilig) 3 else 1, overflow = TextOverflow.Ellipsis)
                     feld()
                 }
+                if (einheit != null) Text(einheit, style = Schrift.Lauf, color = Farben.Text)
             }
         },
     )

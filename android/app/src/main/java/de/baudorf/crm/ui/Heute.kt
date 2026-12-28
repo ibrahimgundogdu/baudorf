@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -178,6 +179,12 @@ fun AufgabenZeile(a: Aufgabe, setzen: (Boolean) -> Unit) {
     }
 }
 
+@Composable
+fun BoxScope.PlusKnopf(text: String, onClick: () -> Unit) = FloatingActionButton(
+    onClick, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp).size(60.dp).semantics { contentDescription = text }, RoundedCornerShape(18.dp),
+    containerColor = Farben.Tinte, contentColor = Farben.Weiss, elevation = FloatingActionButtonDefaults.elevation(4.dp),
+) { Icon(Symbole.Plus, null, Modifier.size(24.dp)) }
+
 /** Seite mit dem Plus-Knopf unten rechts und dem Blatt "Neu anlegen".
  * @param datum Tag, für den ein Termin oder eine Aufgabe vorgeschlagen wird, sonst heute. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -186,11 +193,7 @@ fun MitPlus(nav: NavHostController, datum: String? = null, inhalt: @Composable (
     var offen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         inhalt()
-        val text = stringResource(R.string.neu_anlegen)
-        FloatingActionButton(
-            { offen = true }, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp).size(60.dp).semantics { contentDescription = text }, RoundedCornerShape(18.dp),
-            containerColor = Farben.Tinte, contentColor = Farben.Weiss, elevation = FloatingActionButtonDefaults.elevation(4.dp),
-        ) { Icon(Symbole.Plus, null, Modifier.size(24.dp)) }
+        PlusKnopf(stringResource(R.string.neu_anlegen)) { offen = true }
     }
     if (offen) ModalBottomSheet({ offen = false }, containerColor = Farben.Weiss) {
         @Composable

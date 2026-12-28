@@ -69,3 +69,42 @@ public sealed record AppTerminEingabe(int? Id, bool Aufgabe, int? KategorieId, s
     int? KontaktId, int? ObjektId, int? DealId, string? Ort, string? Zustaendig, int[]? Erinnerungen, string? Notiz, string? Wiederholung, DateOnly? WiederholungBis);
 public sealed record AppVerschiebenEingabe(DateOnly Datum, TimeOnly? Uhrzeit);
 public sealed record AppLoeschenEingabe(bool Folgende);
+
+// ---------------- Aktivitäten
+
+public sealed record AppAnzahl(int Anzahl);
+public sealed record AppZahlen(int Termine, int Aktivitaeten, int Aufgaben);
+
+/// <summary>Art: "", notiz, telefonat, termin, aufgabe oder aenderung. Mit Kontakt oder Objekt auch dessen Änderungen.</summary>
+public sealed record AppChronikFilter(string? Art, string? Person, DateOnly? Von, DateOnly? Bis, string? Q, int? KontaktId, int? ObjektId);
+
+/// <summary>TerminId: Termine und Aufgaben haben in der App eine eigene Seite.</summary>
+public sealed record AppAktivitaet(string Id, string Art, string Ton, string Tag, string Titel, string? Text, string Von, string Uhr, int? TerminId);
+public sealed record AppAktivitaeten(bool Mehr, List<AppAktivitaet> Zeilen);
+
+/// <summary>Ohne Alt steht nur der Wert da (angelegt oder gelöscht).</summary>
+public sealed record AppWechsel(string Name, string? Alt, string Neu);
+public sealed record AppQuelle(string Name, string? Info);
+/// <summary>Ziel: Seite der App (kontakt, objekt, anfrage, suchprofil, termin, eintrag). Sonst Link ins CRM, falls es eine Seite gibt.</summary>
+public sealed record AppDatensatz(string Name, string Info, string? Ziel, int Id, string? Link);
+
+/// <summary>Notiz, Telefonat, Anfrage oder Änderung. AendernId nur, wenn die Person den Eintrag bearbeiten darf.</summary>
+public sealed record AppEintrag(string Id, string Art, string Kopf, string Titel, string Wer, List<AppMarke> Marken, string TextTitel, string? Text, List<AppWechsel> Felder, AppQuelle? Quelle,
+    int? KontaktId, string? KontaktName, string? Telefon, int? ObjektId, string? ObjektName, string? ObjektInfo, AppDatensatz? Datensatz, string? Angelegt,
+    int? AendernId, AppEintragEingabe? Eingabe);
+
+// ---------------- Suchprofile
+
+public sealed record AppSuchprofil(int Id, int KontaktId, string Name, string Initialen, string Lage, string? Info, AppMarke Marke);
+public sealed record AppSuchprofile(int Gesamt, bool Mehr, List<AppAuswahl> Preise, List<AppAuswahl> Klassen, List<AppSuchprofil> Zeilen);
+
+/// <summary>Beträge als Ziffern mit Komma ("500000", "18,5"). Umkreis null = nur der Ort, Vermarktungsart null = beides.</summary>
+public sealed record AppSuchprofilEingabe(int? Id, int? KontaktId, bool Aktiv, string? Vermarktungsart, List<string>? Orte, int? Umkreis, string? KaufpreisVon, string? KaufpreisBis,
+    string? FlaecheVon, string? FlaecheBis, string? FaktorVon, string? FaktorBis, List<int>? MerkmalIds, List<int>? ObjektartIds, string? Bezeichnung, string? Notiz);
+public sealed record AppSuchprofilFormular(AppSuchprofilEingabe Eingabe, string? KontaktName, List<int> Umkreise, List<AppAuswahl> Klassen, List<AppAuswahl> Strategien,
+    List<AppAuswahl> Objektarten, bool Loeschbar, string? Angelegt);
+
+public sealed record AppTreffer(int ObjektId, string Name, string Info, AppMarke Marke, bool Passt, string Grund);
+public sealed record AppVorschau(string Titel, string Kurz, bool Gut, string? Hinweis, List<AppTreffer> Passend, List<AppTreffer> Daneben, List<string> Unbekannt);
+public sealed record AppOrt(string Name, string Zusatz);
+public sealed record AppOrte(List<AppOrt> Treffer, List<AppOrt> Regionen);

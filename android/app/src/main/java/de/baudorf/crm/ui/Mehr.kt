@@ -32,6 +32,7 @@ import de.baudorf.crm.daten.Ich
 @Composable
 fun MehrSeite(app: CrmApp, nav: NavHostController, ich: Ich?) {
     val context = LocalContext.current
+    val zahlen = ladeModell("zahlen") { app.api.zahlen() }.daten
     var frage by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         SeitenTitel(stringResource(R.string.mehr))
@@ -48,9 +49,13 @@ fun MehrSeite(app: CrmApp, nav: NavHostController, ich: Ich?) {
             }
             GruppenTitel(stringResource(R.string.app_name))
             Karte {
-                MenueZeile(Symbole.Kalender, stringResource(R.string.kalender)) { nav.navigate(ZielKalender) }
+                MenueZeile(Symbole.Kalender, stringResource(R.string.kalender), heute(zahlen?.termine)) { nav.navigate(ZielKalender) }
                 Trennlinie()
-                MenueZeile(Symbole.Haken, stringResource(R.string.aufgaben)) { nav.navigate(ZielAufgaben) }
+                MenueZeile(Symbole.Aktivitaet, stringResource(R.string.aktivitaeten), heute(zahlen?.aktivitaeten)) { nav.navigate(ZielAktivitaeten) }
+                Trennlinie()
+                MenueZeile(Symbole.Haken, stringResource(R.string.aufgaben), zahlen?.aufgaben?.takeIf { it > 0 }?.toString()) { nav.navigate(ZielAufgaben) }
+                Trennlinie()
+                MenueZeile(Symbole.Suche, stringResource(R.string.suchprofile)) { nav.navigate(ZielSuchprofile) }
                 Trennlinie()
                 MenueZeile(Symbole.Extern, stringResource(R.string.crm_im_browser)) { context.webseite(BuildConfig.CRM_URL) }
             }
@@ -73,3 +78,6 @@ fun MehrSeite(app: CrmApp, nav: NavHostController, ich: Ich?) {
         text = { Text(stringResource(R.string.abmelden_frage), style = Schrift.Lauf) }, containerColor = Farben.Weiss,
     )
 }
+
+@Composable
+private fun heute(anzahl: Int?): String? = anzahl?.takeIf { it > 0 }?.let { stringResource(R.string.n_heute, it) }
