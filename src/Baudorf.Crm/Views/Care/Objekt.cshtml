@@ -75,6 +75,7 @@
       @if (o.Zugaenge.Count == 0) { <p class="muted">@T("Noch niemand. Ohne Zugang kann kein Kunde die Berichte sehen.")</p> }
       @foreach (var z in o.Zugaenge) { <div class="mini"><span class="av av-28 av-@Fmt.Farbe(z.Name)">@Fmt.Initialen(z.Name ?? z.Email)</span><span class="row-main"><span class="row-title">@(z.Name ?? z.Email)</span><span class="row-sub">@z.Email</span></span></div> }
     </section>
+    <vc:herkunft bereich="care" entitaet="Objekt" id="@o.Id" karte="true" />
   </aside>
 </div>
 @section Skripte { <partial name="_CareSkripte" /> }

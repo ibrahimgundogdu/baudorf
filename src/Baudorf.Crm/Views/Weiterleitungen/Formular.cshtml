@@ -28,6 +28,7 @@
   <partial name="_WebFormKnoepfe" model="@((neu, "/web/weiterleitungen", !neu))" />
 </form>
 @if (!neu) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Diese Weiterleitung löschen? Die alte Adresse führt dann wieder ins Leere.")"></form> }
+@if (!neu) { <div class="form herkunft-seite"><vc:herkunft bereich="web" entitaet="Redirect" id="@Model.Id" karte="true" /></div> }
 @section Skripte {
   <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
   <script src="~/js/web-formular.js" asp-append-version="true"></script>

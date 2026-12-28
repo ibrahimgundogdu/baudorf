@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Protokollierung;
 using System.Security.Claims;
 using System.Text.Json;
 using Baudorf.Crm.Data;
@@ -174,8 +175,8 @@ public class EingangService(CrmDbContext db, ILogger<EingangService> logger)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var (id, kontaktId, aktivitaetId, neu) = (e.Id, e.KontaktId, e.AktivitaetId, e.KontaktNeu);
-        await db.Eingaenge.Where(x => x.Id == id).ExecuteDeleteAsync(ct);
-        if (aktivitaetId is int a) await db.Aktivitaeten.Where(x => x.Id == a).ExecuteDeleteAsync(ct);
+        await db.Eingaenge.Where(x => x.Id == id).ProtokolliertAsync(db, q => q.ExecuteDeleteAsync(ct), ct);
+        if (aktivitaetId is int a) await db.Aktivitaeten.Where(x => x.Id == a).ProtokolliertAsync(db, q => q.ExecuteDeleteAsync(ct), ct, spurlos: true);
 
         var kontaktWeg = false;
         if (neu && kontaktId is int k)
@@ -189,7 +190,7 @@ public class EingangService(CrmDbContext db, ILogger<EingangService> logger)
             if (!benutzt)
             {
                 await db.Verlauf.Where(v => v.Entitaet == "Kontakt" && v.EntitaetId == k).ExecuteDeleteAsync(ct);
-                await db.Kontakte.Where(x => x.Id == k).ExecuteDeleteAsync(ct); // Kommunikation und Adressen: ON DELETE CASCADE
+                await db.Kontakte.Where(x => x.Id == k).ProtokolliertAsync(db, q => q.ExecuteDeleteAsync(ct), ct); // Kommunikation und Adressen: ON DELETE CASCADE
                 kontaktWeg = true;
             }
         }

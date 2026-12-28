@@ -71,6 +71,7 @@
   <partial name="_WebFormKnoepfe" model="@((neu, b.Pfad, !neu))" />
 </form>
 @if (!neu) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T(b.LoeschFrage)"></form> }
+@if (!neu) { <div class="form herkunft-seite"><vc:herkunft bereich="care" entitaet="@Model.Bereich.Entitaet" id="@Model.Id" karte="true" /></div> }
 @section Skripte {
   @if (mitHtml) { <script src="~/lib/quill/quill.js" asp-append-version="true"></script> }
   <partial name="_CareWebSkripte" />

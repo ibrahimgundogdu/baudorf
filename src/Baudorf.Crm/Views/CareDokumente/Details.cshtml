@@ -26,4 +26,5 @@
 {
   <form method="post" asp-antiforgery="true" action="/care/dokumente/@d.Id/loeschen" data-confirm="@T("Dieses Dokument endgültig löschen? Auch der Kunde kann es dann nicht mehr öffnen.")"><button class="btn btn-ghost danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Dokument löschen")</button></form>
 }
+<div class="form form-narrow herkunft-seite"><vc:herkunft bereich="care" entitaet="Dokument" id="@d.Id" karte="true" /></div>
 @section Skripte { <partial name="_CareSkripte" /> }

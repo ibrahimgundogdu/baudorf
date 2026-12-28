@@ -1,0 +1,68 @@
+@using Baudorf.Crm.Services.Protokollierung
+@model HerkunftVm
+@{
+    void Punkt(string titel, HerkunftPunkt? p, string ohne)
+    {
+        <div class="herkunft-punkt">
+          <dt>@T(titel)</dt>
+          <dd>
+            @if (p is null || (p.Am is null && p.Wer is null)) { <span class="muted">@T(ohne)</span> }
+            else
+            {
+              <strong>@(p.Wer ?? T("Nicht erfasst"))</strong>
+              @if (p.Am is { } am) { <time>@Fmt.DatumZeit(am)</time> }
+              @if (p.Woher is not null) { <span class="muted">@p.Woher</span> }
+            }
+          </dd>
+        </div>
+    }
+    void Felder(IEnumerable<Feldwechsel> felder, bool neu)
+    {
+        <div class="diff">
+          @foreach (var f in felder)
+          {
+            <div class="diff-row">
+              <span class="diff-field">@Feldnamen.Text(f.Feld)</span>
+              @if (!neu)
+              {
+                @if (f.Alt is not null) { <span class="diff-old">@Feldnamen.Wert(f.Feld, f.Alt)</span> } else { <span class="diff-leer">@T("leer")</span> }
+                <svg class="i i-12" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+              }
+              @if (f.Neu is not null) { <span class="diff-new">@Feldnamen.Wert(f.Feld, f.Neu)</span> } else { <span class="diff-leer">@T("leer")</span> }
+            </div>
+          }
+        </div>
+    }
+}
+<section class="@(Model.Karte ? "card form-sec" : "panel-sec") herkunft">
+  @if (Model.Karte) { <h2>@T("Herkunft und Änderungen")</h2> } else { <h3 class="panel-h">@T("Herkunft und Änderungen")</h3> }
+  <dl>
+    @if (!Model.MitNamen) { Punkt("Angelegt", Model.Angelegt, "Nicht erfasst"); }
+    @{ Punkt("Zuletzt Geändert", Model.Geaendert, "Keine Änderung erfasst"); }
+  </dl>
+  @if (Model.Eintraege.Count > 0)
+  {
+    <details class="herkunft-alle">
+      <summary>@T("Alle Änderungen") <span class="muted">@Model.Eintraege.Count</span></summary>
+      <ol>
+        @foreach (var p in Model.Eintraege)
+        {
+          var felder = p.Felder;
+          <li>
+            <p><strong>@p.Benutzer</strong> <span>@T(p.Vorgang)</span>@if (Model.MitNamen && p.Bezeichnung is not null) { <span> · @T(p.Bezeichnung)</span> }</p>
+            <p class="muted"><time>@Fmt.DatumZeit(p.Zeitpunkt)</time> · @T(p.Quelle)@(p.Geraet is null ? "" : ", " + p.Geraet)@(Model.MitIp && p.Ip is not null ? " · IP " + p.Ip : "")</p>
+            @if (felder.Count > 0)
+            {
+              if (p.Vorgang == Vorgaenge.Geaendert) { Felder(felder, false); }
+              else if (p.Vorgang == Vorgaenge.Angelegt)
+              {
+                <details><summary class="muted">@T("Angaben beim Anlegen") (@felder.Count)</summary>@{ Felder(felder, true); }</details>
+              }
+            }
+          </li>
+        }
+      </ol>
+      @if (Model.Lueckenhaft) { <p class="hint">@T("Frühere Änderungen wurden nicht einzeln aufgezeichnet.")</p> }
+    </details>
+  }
+</section>

@@ -2,6 +2,7 @@ using Baudorf.Crm.Data;
 using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.App;
 using Baudorf.Crm.Services.Care;
+using Baudorf.Crm.Services.Protokollierung;
 using Baudorf.Crm.Services.Web;
 using Baudorf.PropertyCare.Data;
 using Baudorf.Shared.Eingang;
@@ -18,6 +19,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
@@ -26,7 +28,11 @@ var config = builder.Configuration;
 var connectionString = config.GetConnectionString("DefaultConnection")
     ?? config["DB_CONNECTION"]
     ?? throw new InvalidOperationException("Keine Verbindung zur CRM-Datenbank konfiguriert (DB_CONNECTION).");
-builder.Services.AddDbContext<CrmDbContext>(o => o.UseNpgsql(connectionString));
+// Protokoll: jede Änderung in allen drei Datenbanken landet in crm.Protokoll (wer, wann, woher, vorher, nachher).
+var protokollQuelle = NpgsqlDataSource.Create(connectionString);
+builder.Services.AddSingleton(sp => new Protokollant(sp.GetRequiredService<IHttpContextAccessor>(), protokollQuelle, sp.GetRequiredService<ILogger<Protokollant>>()));
+builder.Services.AddSingleton<ProtokollInterceptor>();
+builder.Services.AddDbContext<CrmDbContext>((sp, o) => o.UseNpgsql(connectionString).AddInterceptors(sp.GetRequiredService<ProtokollInterceptor>()));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<OrtsIndex>();
@@ -56,7 +62,7 @@ var careAktiv = !string.IsNullOrWhiteSpace(careConnection);
 builder.Services.AddSingleton(new CareStatus(careAktiv));
 if (careAktiv)
 {
-    builder.Services.AddDbContext<PcDbContext>(o => o.UseNpgsql(careConnection));
+    builder.Services.AddDbContext<PcDbContext>((sp, o) => o.UseNpgsql(careConnection).AddInterceptors(sp.GetRequiredService<ProtokollInterceptor>()));
     var careOrdner = config["Care:StoragePath"];
     if (string.IsNullOrWhiteSpace(careOrdner)) careOrdner = Path.Combine(builder.Environment.ContentRootPath, "..", "Baudorf.PropertyCare", "storage");
     builder.Services.AddDateiSpeicher(config, careOrdner, r2Pflicht: !builder.Environment.IsDevelopment(), abschnitt: "CareR2");
@@ -76,7 +82,7 @@ var webStatus = new WebStatus(!string.IsNullOrWhiteSpace(webConnection), (config
 builder.Services.AddSingleton(webStatus);
 if (webStatus.Aktiv)
 {
-    builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseNpgsql(webConnection));
+    builder.Services.AddDbContext<ApplicationDbContext>((sp, o) => o.UseNpgsql(webConnection).AddInterceptors(sp.GetRequiredService<ProtokollInterceptor>()));
     builder.Services.AddScoped<WebAblage>();
     builder.Services.AddScoped<WebMedien>();
     var webR2 = config.GetSection("WebR2").Get<R2Options>() ?? new();

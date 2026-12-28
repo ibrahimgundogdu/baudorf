@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Protokollierung;
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Models;
 using Baudorf.Crm.Services;
@@ -137,7 +138,7 @@ public class DealsController(CrmDbContext db, VerlaufService verlauf) : CrmContr
         var d = await db.Deals.Include(x => x.Objekt).FirstOrDefaultAsync(x => x.Id == id);
         if (d is null) return NotFound();
         // Aktivitäten behalten, nur die Verknüpfung lösen
-        await db.Aktivitaeten.Where(a => a.DealId == id).ExecuteUpdateAsync(s => s.SetProperty(a => a.DealId, (int?)null));
+        await db.Aktivitaeten.Where(a => a.DealId == id).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s.SetProperty(a => a.DealId, (int?)null)));
         db.Deals.Remove(d);
         verlauf.Protokoll("Kontakt", d.KontaktId, "Deal gelöscht", VerlaufService.Diff([("Deal", d.Objekt?.Anzeigename ?? $"#{d.Id}", null)]));
         await db.SaveChangesAsync();

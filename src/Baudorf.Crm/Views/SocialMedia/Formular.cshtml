@@ -23,6 +23,7 @@
   <partial name="_WebFormKnoepfe" model="@((neu, "/web/social", !neu))" />
 </form>
 @if (!neu) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Dieses Profil von der Website entfernen?")"></form> }
+@if (!neu) { <div class="form herkunft-seite"><vc:herkunft bereich="web" entitaet="SocialLink" id="@Model.Id" karte="true" /></div> }
 @section Skripte {
   <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
   <script src="~/js/web-formular.js" asp-append-version="true"></script>

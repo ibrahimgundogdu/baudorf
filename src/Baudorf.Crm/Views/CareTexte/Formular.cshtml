@@ -40,4 +40,5 @@
   }
   <partial name="_WebFormKnoepfe" model="@((false, "/care/texte", false))" />
 </form>
+<div class="form herkunft-seite"><vc:herkunft bereich="care" entitaet="WebText" ids="@s.Abschnitte.SelectMany(x => x.Felder).Select(x => x.Schluessel)" karte="true" /></div>
 @section Skripte { <partial name="_CareWebSkripte" /> }

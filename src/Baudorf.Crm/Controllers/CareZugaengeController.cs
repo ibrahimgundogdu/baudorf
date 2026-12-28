@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Protokollierung;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Baudorf.Crm.Data;
@@ -76,8 +77,8 @@ public class CareZugaengeController(PcDbContext db, CrmDbContext crm, Einladungs
         if (ergebnis is EinladungErgebnis.ObjektFehlt or EinladungErgebnis.SchonZugang)
         {
             // Nichts verschickt: die Anfrage bleibt offen
-            await db.Zugangsanfragen.Where(x => x.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, ZugangsanfrageStatus.Neu)
-                .SetProperty(x => x.BearbeitetAm, (DateTime?)null).SetProperty(x => x.BearbeitetVon, (string?)null).SetProperty(x => x.Notiz, a.Notiz));
+            await db.Zugangsanfragen.Where(x => x.Id == id).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, ZugangsanfrageStatus.Neu)
+                .SetProperty(x => x.BearbeitetAm, (DateTime?)null).SetProperty(x => x.BearbeitetVon, (string?)null).SetProperty(x => x.Notiz, a.Notiz)));
             Melden(ergebnis, a.Email);
             return Liste();
         }
@@ -116,8 +117,8 @@ public class CareZugaengeController(PcDbContext db, CrmDbContext crm, Einladungs
     private async Task<bool> EntscheidenAsync(Zugangsanfrage a, ZugangsanfrageStatus status, string? notiz)
     {
         var (jetzt, von, text) = (DateTime.UtcNow, Von, CareDokumente.Kuerzen(notiz, 1000));
-        var n = await db.Zugangsanfragen.Where(x => x.Id == a.Id && x.Status == ZugangsanfrageStatus.Neu).ExecuteUpdateAsync(s => s
-            .SetProperty(x => x.Status, status).SetProperty(x => x.BearbeitetAm, jetzt).SetProperty(x => x.BearbeitetVon, von).SetProperty(x => x.Notiz, text));
+        var n = await db.Zugangsanfragen.Where(x => x.Id == a.Id && x.Status == ZugangsanfrageStatus.Neu).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.Status, status).SetProperty(x => x.BearbeitetAm, jetzt).SetProperty(x => x.BearbeitetVon, von).SetProperty(x => x.Notiz, text)));
         if (n == 0) Fehler("Diese Anfrage wurde schon bearbeitet.");
         return n == 1;
     }
@@ -130,8 +131,8 @@ public class CareZugaengeController(PcDbContext db, CrmDbContext crm, Einladungs
         var email = a.Email;
         await crm.Eingaenge.Where(e => e.Quelle == EingangQuellen.Care && e.Art == EingangArten.Zugangsanfrage && e.Status != EingangStatus.Erledigt
                 && e.Email != null && e.Email.ToLower() == email && e.ErstelltAm >= von && e.ErstelltAm <= bis)
-            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Status, EingangStatus.Erledigt).SetProperty(e => e.ErledigtAm, Zeit.Jetzt)
-                .SetProperty(e => e.ErledigtVon, Ich).SetProperty(e => e.Zustaendig, e => e.Zustaendig ?? Ich));
+            .ProtokolliertAsync(crm, q => q.ExecuteUpdateAsync(s => s.SetProperty(e => e.Status, EingangStatus.Erledigt).SetProperty(e => e.ErledigtAm, Zeit.Jetzt)
+                .SetProperty(e => e.ErledigtVon, Ich).SetProperty(e => e.Zustaendig, e => e.Zustaendig ?? Ich)));
     }
 
     [HttpPost("einladung/{id:int}/erneut")]

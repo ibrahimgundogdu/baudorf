@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Protokollierung;
 using System.Net;
 using Baudorf.Crm.Data;
 using Baudorf.Shared.Eingang;
@@ -23,8 +24,8 @@ public class WiderrufBestaetigung(CrmDbContext db, IEmailService mail, IOptions<
         if (e.Art != EingangArten.Widerruf || string.IsNullOrWhiteSpace(e.Email) || (!optionen.Value.IsConfigured && !env.IsDevelopment())) return Ergebnis.Fehlgeschlagen;
 
         // Bedingung im UPDATE: bei Doppelklick geht nur eine E-Mail hinaus.
-        var n = await db.Eingaenge.Where(x => x.Id == e.Id && x.BestaetigtAm == null).ExecuteUpdateAsync(s => s
-            .SetProperty(x => x.BestaetigtAm, Zeit.Jetzt).SetProperty(x => x.BestaetigtVon, person));
+        var n = await db.Eingaenge.Where(x => x.Id == e.Id && x.BestaetigtAm == null).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.BestaetigtAm, Zeit.Jetzt).SetProperty(x => x.BestaetigtVon, person)));
         if (n == 0) return Ergebnis.SchonGesendet;
         try
         {
@@ -33,13 +34,13 @@ public class WiderrufBestaetigung(CrmDbContext db, IEmailService mail, IOptions<
         catch (Exception ex)
         {
             logger.LogError(ex, "Eingangsbestätigung für Widerruf {Id} fehlgeschlagen.", e.Id);
-            await db.Eingaenge.Where(x => x.Id == e.Id).ExecuteUpdateAsync(s => s
-                .SetProperty(x => x.BestaetigtAm, (DateTime?)null).SetProperty(x => x.BestaetigtVon, (string?)null));
+            await db.Eingaenge.Where(x => x.Id == e.Id).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.BestaetigtAm, (DateTime?)null).SetProperty(x => x.BestaetigtVon, (string?)null)));
             return Ergebnis.Fehlgeschlagen;
         }
         // Automatisch bestätigt heißt nicht bearbeitet: der Eingang bleibt "Neu", bis ihn jemand ansieht.
-        if (person != Automatisch) await db.Eingaenge.Where(x => x.Id == e.Id && x.Status == EingangStatus.Neu).ExecuteUpdateAsync(s => s
-            .SetProperty(x => x.Status, EingangStatus.InBearbeitung).SetProperty(x => x.Zustaendig, x => x.Zustaendig ?? person));
+        if (person != Automatisch) await db.Eingaenge.Where(x => x.Id == e.Id && x.Status == EingangStatus.Neu).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.Status, EingangStatus.InBearbeitung).SetProperty(x => x.Zustaendig, x => x.Zustaendig ?? person)));
         logger.LogInformation("Eingangsbestätigung für Widerruf {Id} gesendet von {Person}.", e.Id, person);
         return Ergebnis.Gesendet;
     }

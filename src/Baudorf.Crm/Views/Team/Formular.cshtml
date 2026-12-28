@@ -44,6 +44,7 @@
 </form>
 @if (!neu) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Diese Person endgültig löschen? Wenn sie nur nicht mehr sichtbar sein soll, reicht es, „Auf der Website zeigen“ auszuschalten.")"></form> }
 <partial name="_WebMediathek" />
+@if (!neu) { <div class="form herkunft-seite"><vc:herkunft bereich="web" entitaet="TeamMember" id="@Model.Id" karte="true" /></div> }
 @section Skripte {
   <script src="~/lib/quill/quill.js" asp-append-version="true"></script>
   <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>

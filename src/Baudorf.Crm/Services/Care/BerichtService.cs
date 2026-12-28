@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Protokollierung;
 using System.Globalization;
 using System.Net;
 using Baudorf.Crm.Models;
@@ -236,7 +237,7 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
     public async Task AufgabeAsync(int id, int aufgabeId, bool erledigt)
     {
         await EntwurfAsync(id);
-        await db.BerichtAufgaben.Where(a => a.Id == aufgabeId && a.BerichtId == id).ExecuteUpdateAsync(s => s.SetProperty(a => a.Erledigt, erledigt));
+        await db.BerichtAufgaben.Where(a => a.Id == aufgabeId && a.BerichtId == id).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s.SetProperty(a => a.Erledigt, erledigt)));
     }
 
     public async Task ZaehlerAsync(int id, string art, string? wert)
@@ -314,7 +315,7 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
     {
         await EntwurfAsync(id);
         var neu = Kuerzen(raum, 120) ?? "Foto";
-        await db.Fotos.Where(f => f.BerichtId == id && f.ClientId == clientId).ExecuteUpdateAsync(s => s.SetProperty(f => f.Raum, neu));
+        await db.Fotos.Where(f => f.BerichtId == id && f.ClientId == clientId).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s.SetProperty(f => f.Raum, neu)));
     }
 
     public async Task FotoLoeschenAsync(int id, Guid clientId)

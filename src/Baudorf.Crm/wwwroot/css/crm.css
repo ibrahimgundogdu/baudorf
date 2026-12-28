@@ -1127,3 +1127,24 @@ summary.btn::-webkit-details-marker { display: none; }
 .care-platz > .btn:disabled { display: none; }
 @media (max-width: 760px) { .zwei { grid-template-columns: minmax(0, 1fr); } }
 .mehr-gruppe { margin: 0 0 8px; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+
+/* Herkunft und Änderungen (Protokoll auf jeder Detailseite) */
+.herkunft { font-size: 13px; }
+.herkunft dl { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; }
+.herkunft-punkt { min-width: 0; }
+.herkunft-punkt dt { color: var(--text-3); font-size: 12px; }
+.herkunft-punkt dd { margin: 2px 0 0; display: flex; flex-direction: column; gap: 1px; }
+.herkunft-punkt strong { font-weight: 500; }
+.herkunft summary { cursor: pointer; }
+.herkunft-alle { margin-top: 12px; }
+.herkunft-alle > summary { font-weight: 500; padding: 4px 0; }
+.herkunft-alle ol { list-style: none; margin: 6px 0 0; padding: 0; max-height: 560px; overflow-y: auto; }
+.herkunft-alle li { padding: 10px 0; border-top: 1px solid var(--border); }
+.herkunft-alle li p { margin: 0; overflow-wrap: anywhere; }
+.herkunft-alle li strong { font-weight: 500; }
+.herkunft .diff-old, .herkunft .diff-new { min-width: 0; max-width: 100%; max-height: 140px; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-line; }
+.diff-leer { color: var(--text-3); font-style: italic; }
+.herkunft-seite { margin-top: 14px; }
+.kal-d-herkunft { padding: 14px 18px; border-top: 1px solid var(--border); }
+.kal-d-herkunft .herkunft { padding: 0; }
+@media (max-width: 900px) { .ueber-leiste { padding-bottom: 96px; } }

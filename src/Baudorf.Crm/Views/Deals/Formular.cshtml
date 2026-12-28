@@ -55,3 +55,4 @@
     <button class="btn btn-primary" type="submit">@(T(neu ? "Anlegen" : "Speichern"))</button>
   </div>
 </form>
+@if (!neu) { <div class="form form-narrow herkunft-seite"><vc:herkunft bereich="crm" entitaet="Deal" id="@Model.Id" karte="true" /></div> }

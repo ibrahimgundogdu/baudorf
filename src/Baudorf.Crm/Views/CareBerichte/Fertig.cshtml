@@ -37,4 +37,5 @@ else
   ViewData["Alles"] = true;
   <div class="care-schmal"><partial name="_Vorschau" model="Model.Vorschau" view-data="ViewData" /></div>
 }
+<div class="form herkunft-seite"><vc:herkunft bereich="care" entitaet="Bericht" id="@Model.Bericht.Id" karte="true" /></div>
 @section Skripte { <partial name="_CareSkripte" /> }

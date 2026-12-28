@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Protokollierung;
 using Baudorf.Crm.Models;
 using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.Web;
@@ -46,7 +47,7 @@ public class WeiterleitungenController(ApplicationDbContext db, WebStatus web, I
     [HttpPost("fehlend/{id:int}/erledigt")]
     public async Task<IActionResult> Erledigt(int id, bool erledigt, string? returnUrl)
     {
-        await db.NotFoundHits.Where(n => n.Id == id).ExecuteUpdateAsync(s => s.SetProperty(n => n.Erledigt, erledigt));
+        await db.NotFoundHits.Where(n => n.Id == id).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s.SetProperty(n => n.Erledigt, erledigt)));
         return Zurueck(returnUrl, "/web/weiterleitungen/fehlend");
     }
 
@@ -99,7 +100,7 @@ public class WeiterleitungenController(ApplicationDbContext db, WebStatus web, I
         (r.VonPfad, r.NachPfad, r.Code, r.IstAktiv, r.Notiz) = (von!, nach!, f.Voruebergehend ? 302 : 301, f.IstAktiv, Leer(f.Notiz));
         if (id == 0) db.Redirects.Add(r);
         await db.SaveChangesAsync();
-        if (r.IstAktiv) await db.NotFoundHits.Where(n => n.Pfad == von).ExecuteUpdateAsync(s => s.SetProperty(n => n.Erledigt, true));
+        if (r.IstAktiv) await db.NotFoundHits.Where(n => n.Pfad == von).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s.SetProperty(n => n.Erledigt, true)));
         logger.LogInformation("Weiterleitung {Id} gespeichert von {Person}.", r.Id, Ich);
         Hinweis("Gespeichert. Die Weiterleitung gilt innerhalb einer Minute.");
         return LocalRedirect("/web/weiterleitungen");
@@ -108,7 +109,7 @@ public class WeiterleitungenController(ApplicationDbContext db, WebStatus web, I
     [HttpPost("{id:int}/loeschen")]
     public async Task<IActionResult> Loeschen(int id)
     {
-        if (await db.Redirects.Where(r => r.Id == id).ExecuteDeleteAsync() == 0) return NotFound();
+        if (await db.Redirects.Where(r => r.Id == id).ProtokolliertAsync(db, q => q.ExecuteDeleteAsync()) == 0) return NotFound();
         logger.LogInformation("Weiterleitung {Id} gelöscht von {Person}.", id, Ich);
         Hinweis("Gelöscht.");
         return LocalRedirect("/web/weiterleitungen");

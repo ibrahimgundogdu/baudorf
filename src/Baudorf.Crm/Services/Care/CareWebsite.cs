@@ -20,7 +20,11 @@ public sealed record Webfeld(string Name, string Titel, int Max, FeldArt Art = F
 }
 
 /// <summary>Beschreibung eines Bereichs der Website für Liste und Formular.</summary>
-public sealed record Webbereich(string Pfad, string Nav, string Titel, string Untertitel, string Neu, string Icon, string LoeschFrage, Webfeld[] Felder, bool MitFoto = false);
+public sealed record Webbereich(string Pfad, string Nav, string Titel, string Untertitel, string Neu, string Icon, string LoeschFrage, Webfeld[] Felder, bool MitFoto = false)
+{
+    /// <summary>Name im Protokoll</summary>
+    public string Entitaet { get; init; } = "";
+}
 
 /// <summary>Fotos der Website: Ablage in drei Größen und Aufräumen nicht mehr verwendeter Dateien.</summary>
 public sealed class CareFotos(PcDbContext db, IDateiSpeicher speicher, ILogger<CareFotos> logger)

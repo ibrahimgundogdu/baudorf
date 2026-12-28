@@ -64,4 +64,5 @@
 {
   <form method="post" asp-antiforgery="true" action="/care/schluessel/@Model.Id/loeschen" data-confirm="@T("Diesen Schlüssel löschen? Das Zutrittsprotokoll bleibt erhalten.")"><button class="btn btn-ghost danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Schlüssel löschen")</button></form>
 }
+@if (!neu) { <div class="form form-narrow herkunft-seite"><vc:herkunft bereich="care" entitaet="SchluesselSatz" id="@Model.Id" karte="true" /></div> }
 @section Skripte { <partial name="_CareSkripte" /> }

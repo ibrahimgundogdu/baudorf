@@ -36,4 +36,5 @@
 {
   <form method="post" asp-antiforgery="true" action="/care/wartung/anlage/@Model.Id/loeschen" data-confirm="@T("Diese Anlage löschen? Ihre Termine bleiben erhalten.")"><button class="btn btn-ghost danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Anlage löschen")</button></form>
 }
+@if (!neu) { <div class="form form-narrow herkunft-seite"><vc:herkunft bereich="care" entitaet="Anlage" id="@Model.Id" karte="true" /></div> }
 @section Skripte { <partial name="_CareSkripte" /> }

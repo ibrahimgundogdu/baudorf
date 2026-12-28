@@ -113,6 +113,7 @@
   <form id="papierkorb" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Diese Immobilie in den Papierkorb verschieben? Sie verschwindet sofort von der Website.")"></form>
   <partial name="_WebMediathek" />
 }
+@if (!neu) { <div class="form herkunft-seite"><vc:herkunft bereich="web" entitaet="Property" id="@Model.Id" karte="true" /></div> }
 @section Skripte {
   <script src="~/lib/quill/quill.js" asp-append-version="true"></script>
   <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>

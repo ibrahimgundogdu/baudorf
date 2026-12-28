@@ -21,6 +21,7 @@
   <partial name="_WebFormKnoepfe" model="@((neu, "/web/objektarten", !neu && Model.Benutzt == 0))" />
 </form>
 @if (!neu && Model.Benutzt == 0) { <form id="loeschen" method="post" asp-antiforgery="true" action="@action/loeschen" data-frage="@T("Diese Objektart endgültig löschen?")"></form> }
+@if (!neu) { <div class="form herkunft-seite"><vc:herkunft bereich="web" entitaet="LookupOption" id="@Model.Id" karte="true" /></div> }
 @section Skripte {
   <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script>
   <script src="~/js/web-formular.js" asp-append-version="true"></script>

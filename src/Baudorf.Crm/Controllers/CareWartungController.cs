@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Protokollierung;
 using System.Globalization;
 using Baudorf.Crm.Models;
 using Baudorf.Crm.Services;
@@ -90,7 +91,7 @@ public class CareWartungController(PcDbContext db, CareDokumente dokumente) : Cr
             if (!erledigt)
             {
                 if (alteAnlage != w.AnlageId) await AnlageFreiAsync(alteAnlage);
-                await db.Anlagen.Where(x => x.Id == w.AnlageId).ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, AnlagenStatus.InPlanung));
+                await db.Anlagen.Where(x => x.Id == w.AnlageId).ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, AnlagenStatus.InPlanung)));
             }
             Hinweis("Termin gespeichert. Der Kunde sieht ihn im Kundenbereich.");
             return LocalRedirect($"/care/wartung?objekt={w.ObjektId}");
@@ -148,7 +149,7 @@ public class CareWartungController(PcDbContext db, CareDokumente dokumente) : Cr
     /// <summary>„In Planung“ gilt nur, solange die Anlage einen offenen Termin hat.</summary>
     private Task AnlageFreiAsync(int? anlageId) => db.Anlagen
         .Where(a => a.Id == anlageId && a.Status == AnlagenStatus.InPlanung && !db.Wartungen.Any(w => w.AnlageId == a.Id && w.Status != WartungsStatus.Erledigt))
-        .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AnlagenStatus.Planmaessig));
+        .ProtokolliertAsync(db, q => q.ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AnlagenStatus.Planmaessig)));
 
     private static DateTime? Tag(string? datum, string? uhrzeit) =>
         DateTime.TryParseExact($"{datum} {(string.IsNullOrWhiteSpace(uhrzeit) ? "09:00" : uhrzeit)}", "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)

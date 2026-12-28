@@ -74,4 +74,5 @@
 </div>
 @if (Model.EigenesBild && Model.HatStandard) { <form id="standardbild" method="post" asp-antiforgery="true" action="/care/banner/@Model.Id/standardbild"></form> }
 @if (!neu && !Model.HatStandard) { <form id="loeschen" method="post" asp-antiforgery="true" action="/care/banner/@Model.Id/loeschen" data-frage="@T("Dieses Banner mit Foto löschen?")"></form> }
+@if (!neu) { <div class="form herkunft-seite"><vc:herkunft bereich="care" entitaet="Banner" id="@Model.Id" karte="true" /></div> }
 @section Skripte { <partial name="_CareSkripte" /><script src="~/js/care-banner.js" asp-append-version="true"></script> }

@@ -75,6 +75,7 @@
         <button class="btn btn-ghost btn-sm danger" type="submit"><svg class="i"><use href="#i-trash" /></svg>@T("Kundenkonto löschen")</button>
       </form>
     </section>
+    <vc:herkunft bereich="web" entitaet="ApplicationUser" id="@k.Id" angelegt-am="@Ortszeit.Lokal(k.ErstelltAm.UtcDateTime)" />
   </aside>
 </div>
 @section Skripte { <script src="~/js/web-gemeinsam.js" asp-append-version="true"></script> }

@@ -177,7 +177,7 @@ public sealed class CareLeistungenController(PcDbContext db, CareFotos fotos, IO
             new("FuerWen", "Für wen", 1000, FeldArt.Liste, Hinweis: "Ein Punkt je Zeile."),
             new("Punkte", "Leistungsumfang", 4000, FeldArt.Liste, Hinweis: "Ein Punkt je Zeile.", Zeilen: 9),
             new("Grenze", "Klare Abgrenzung (was nicht dazugehört)", 600, FeldArt.Text, Pflicht: false),
-        ], MitFoto: true);
+        ], MitFoto: true) { Entitaet = nameof(WebLeistung) };
 
     protected override WebeintragZeile Zeile(WebLeistung l) => new(l.Id, l.TitelDe, l.ClaimDe, CareFotos.Url(l.FotoId, l.Standardbild, 480), l.Aktiv);
     protected override string? Seite(WebLeistung l) => "/leistungen/" + l.Slug;
@@ -207,7 +207,7 @@ public sealed class CareModelleController(PcDbContext db, CareFotos fotos, IOpti
         [
             new("Name", "Name", 40, Zweisprachig: false), new("Fuer", "Kleine Zeile über dem Namen", 80), new("Text", "Text", 300, FeldArt.Text),
             new("Punkte", "Enthaltene Punkte", 2000, FeldArt.Liste, Hinweis: "Ein Punkt je Zeile.", Zeilen: 6), new("Abschluss", "Zeile über dem Knopf", 80),
-        ]);
+        ]) { Entitaet = nameof(WebMandat) };
 
     protected override WebeintragZeile Zeile(WebMandat m) => new(m.Id, m.Name, m.TextDe, null, m.Aktiv, m.Hervorgehoben ? T("Hervorgehoben") : null);
     protected override string? Seite(WebMandat m) => "/mandate";
@@ -219,7 +219,7 @@ public sealed class CareFragenController(PcDbContext db, CareFotos fotos, IOptio
 {
     protected override Webbereich Bereich { get; } = new("/care/fragen", "care-fragen", "Häufige Fragen",
         "Seite FAQ von baudorf-propertycare.de. Die ersten sechs stehen auch auf der Startseite.", "Neue Frage", "message", "Diese Frage endgültig löschen?",
-        [new("Frage", "Frage", 200), new("Antwort", "Antwort", 2000, FeldArt.Text, Zeilen: 6)]);
+        [new("Frage", "Frage", 200), new("Antwort", "Antwort", 2000, FeldArt.Text, Zeilen: 6)]) { Entitaet = nameof(WebFrage) };
 
     protected override WebeintragZeile Zeile(WebFrage f) => new(f.Id, f.FrageDe, f.AntwortDe, null, f.Aktiv);
     protected override string? Seite(WebFrage f) => "/faq";
@@ -235,7 +235,7 @@ public sealed class CareRatgeberController(PcDbContext db, CareFotos fotos, IOpt
             new("Titel", "Titel", 160), new("Kategorie", "Thema, z. B. „Winter“", 40), new("Teaser", "Kurztext", 300, FeldArt.Text),
             new("Minuten", "Lesezeit in Minuten", 60, FeldArt.Zahl, Zweisprachig: false), new("Text", "Text", 60000, FeldArt.Html),
             new("Checkliste", "Checkliste am Ende", 2000, FeldArt.Liste, Pflicht: false, Hinweis: "Ein Punkt je Zeile.", Zeilen: 5),
-        ], MitFoto: true);
+        ], MitFoto: true) { Entitaet = nameof(WebArtikel) };
 
     protected override WebeintragZeile Zeile(WebArtikel a) => new(a.Id, a.TitelDe, a.TeaserDe, CareFotos.Url(a.FotoId, a.Standardbild, 480), a.Aktiv, a.KategorieDe);
     protected override string? Seite(WebArtikel a) => "/ratgeber/" + a.Slug;

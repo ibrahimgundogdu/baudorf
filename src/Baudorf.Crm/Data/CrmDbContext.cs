@@ -36,6 +36,7 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
     public DbSet<Datei> Dateien => Set<Datei>();
     public DbSet<Eingang> Eingaenge => Set<Eingang>();
     public DbSet<Verlauf> Verlauf => Set<Verlauf>();
+    public DbSet<Protokoll> Protokoll => Set<Protokoll>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -171,6 +172,13 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
         b.Entity<Benutzer>().ToTable("Benutzer", "crm");
         b.Entity<Datei>().ToTable("Datei", "crm");
         b.Entity<Verlauf>().ToTable("Verlauf", "crm");
+        b.Entity<Protokoll>(e =>
+        {
+            e.ToTable("Protokoll", "crm");
+            e.Property(x => x.Aenderungen).HasColumnType("jsonb");
+            e.Ignore(x => x.Felder);
+            e.Ignore(x => x.Spurlos);
+        });
         b.Entity<Eingang>(e =>
         {
             e.ToTable("Eingang", "crm");

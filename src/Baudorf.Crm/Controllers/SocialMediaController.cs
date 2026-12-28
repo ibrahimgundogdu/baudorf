@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Protokollierung;
 using Baudorf.Crm.Models;
 using Baudorf.Crm.Services;
 using Baudorf.Crm.Services.Web;
@@ -66,7 +67,7 @@ public class SocialMediaController(ApplicationDbContext db, ILogger<SocialMediaC
     [HttpPost("{id:int}/loeschen")]
     public async Task<IActionResult> Loeschen(int id)
     {
-        if (await db.SocialLinks.Where(s => s.Id == id).ExecuteDeleteAsync() == 0) return NotFound();
+        if (await db.SocialLinks.Where(s => s.Id == id).ProtokolliertAsync(db, q => q.ExecuteDeleteAsync()) == 0) return NotFound();
         logger.LogInformation("Social-Media-Profil {Id} gelöscht von {Person}.", id, Ich);
         Hinweis("Gelöscht.");
         return LocalRedirect("/web/social");

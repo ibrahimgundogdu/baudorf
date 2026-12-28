@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Protokollierung;
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Models;
 using Baudorf.Crm.Services;
@@ -17,7 +18,7 @@ namespace Baudorf.Crm.Controllers;
 [Route("web/kunden")]
 public class KundenzugaengeController(
     ApplicationDbContext db, CrmDbContext crm, WebStatus web, IEmailService mail, IOptions<EmailOptions> emailOptions,
-    IWebHostEnvironment env, ILogger<KundenzugaengeController> logger) : CrmController
+    IWebHostEnvironment env, Protokollant protokollant, ILogger<KundenzugaengeController> logger) : CrmController
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(string filter = "alle", string? q = null)
@@ -61,13 +62,14 @@ public class KundenzugaengeController(
                 : "Die Freigabe wurde inzwischen schon geändert.");
             return LocalRedirect($"/web/kunden/{id}");
         }
+        await protokollant.KundenkontoAsync(db, id, k.Name, new Feldwechsel("IstFreigegeben", "Nein", "Ja"));
         logger.LogInformation("Off-Market-Zugang {Id} freigegeben von {Person}.", id, Ich);
 
         // Die Registrierung im Posteingang ist damit erledigt.
         var ende = "/" + id;
         await crm.Eingaenge.Where(e => e.Quelle == EingangQuellen.Web && e.Art == EingangArten.Registrierung && e.Status != EingangStatus.Erledigt && e.Link != null && e.Link.EndsWith(ende))
-            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Status, EingangStatus.Erledigt).SetProperty(e => e.ErledigtAm, Zeit.Jetzt)
-                .SetProperty(e => e.ErledigtVon, Ich).SetProperty(e => e.Zustaendig, e => e.Zustaendig ?? Ich));
+            .ProtokolliertAsync(crm, q => q.ExecuteUpdateAsync(s => s.SetProperty(e => e.Status, EingangStatus.Erledigt).SetProperty(e => e.ErledigtAm, Zeit.Jetzt)
+                .SetProperty(e => e.ErledigtVon, Ich).SetProperty(e => e.Zustaendig, e => e.Zustaendig ?? Ich)));
 
         if (!benachrichtigen) Hinweis("Zugang freigegeben.");
         else if (await MeldenAsync(k)) Hinweis("Zugang freigegeben. Die Person wurde per E-Mail benachrichtigt.");
@@ -84,6 +86,7 @@ public class KundenzugaengeController(
         if (n == 0) Fehler("Die Freigabe wurde inzwischen schon geändert.");
         else
         {
+            await protokollant.KundenkontoAsync(db, id, await db.Kunden().Where(u => u.Id == id).Select(u => u.AnzeigeName ?? u.Email).FirstOrDefaultAsync(), new Feldwechsel("IstFreigegeben", "Ja", "Nein"));
             logger.LogInformation("Off-Market-Zugang {Id} entzogen von {Person}.", id, Ich);
             Hinweis("Freigabe entzogen.");
         }
@@ -99,6 +102,7 @@ public class KundenzugaengeController(
     {
         if (!await db.Kunden().AnyAsync(u => u.Id == id)) return NotFound();
         if (!(await db.Database.SqlQuery<bool>($"SELECT kundenkonto_loeschen({id}) AS \"Value\"").ToListAsync()).Single()) return NotFound();
+        await protokollant.KundenkontoAsync(db, id, null);
         logger.LogInformation("Kundenkonto {Id} gelöscht von {Person}.", id, Ich);
         Hinweis("Kundenkonto gelöscht.");
         return LocalRedirect("/web/kunden");
