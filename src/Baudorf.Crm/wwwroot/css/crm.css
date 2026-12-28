@@ -1148,3 +1148,65 @@ summary.btn::-webkit-details-marker { display: none; }
 .kal-d-herkunft { padding: 14px 18px; border-top: 1px solid var(--border); }
 .kal-d-herkunft .herkunft { padding: 0; }
 @media (max-width: 900px) { .ueber-leiste { padding-bottom: 96px; } }
+
+/* ---------- Aktivitäten nach Tagen ---------- */
+.chronik.offen { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 28px; }
+.chronik-haupt { min-width: 0; }
+.chronik-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 22px; }
+.chronik-leiste .segmented { overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.chronik-filter { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.chronik-filter .search-inline { min-width: 0; width: 210px; margin: 0; }
+.chronik-filter summary { list-style: none; max-width: 210px; } .chronik-filter summary::-webkit-details-marker { display: none; }
+.btn-an { background: var(--bg-selected); border-color: #E3D2B0; }
+.chronik-zeit { min-width: 250px; }
+.chronik-zeit form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; padding: 10px 8px 8px; border-top: 1px solid var(--border); }
+.chronik-zeit form .btn { grid-column: span 2; }
+.chronik-zeit .input { padding: 0 6px; font-size: 12px; }
+.chronik-tage { display: flex; flex-direction: column; gap: 22px; max-width: 860px; margin: 0 auto; }
+.offen .chronik-tage { max-width: none; }
+.chronik-tage h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; } .chronik-tage h2 span { font-weight: 400; color: var(--text-2); font-size: 13px; margin-left: 6px; }
+.chronik-liste { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.chronik-liste li + li { border-top: 1px solid var(--border); }
+.chronik-zeile { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.chronik-zeile:hover { background: var(--bg-app); } .chronik-zeile.an { background: var(--bg-selected); }
+.chronik-zeile:focus-visible { outline-offset: -2px; }
+.chronik-zeile time { flex: none; width: 36px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.chronik-icon { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 7px; } .chronik-icon .i { width: 15px; height: 15px; }
+.chronik-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.chronik-text strong { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+.chronik-text span { color: var(--text-2); font-size: 12.5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.chronik-blaettern { display: flex; }
+.chronik-seite { position: sticky; top: 0; height: 100vh; margin: -28px -36px -64px 0; background: var(--bg-surface); border-left: 1px solid var(--border); outline: none; }
+.chronik-eintrag { display: flex; flex-direction: column; height: 100%; }
+.chronik-eintrag header { padding: 12px 20px 16px; border-bottom: 1px solid var(--border); }
+.chronik-e-kopf { display: flex; align-items: center; gap: 4px; margin-right: -8px; }
+.chronik-eintrag h2 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin: 6px 0; overflow-wrap: anywhere; }
+.chronik-wer { display: flex; align-items: center; gap: 7px; color: var(--text-2); }
+.chronik-inhalt { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 22px; }
+.chronik-inhalt section { display: flex; flex-direction: column; gap: 8px; }
+.chronik-inhalt h3 { font-size: 12px; font-weight: 500; color: var(--text-2); }
+.chronik-inhalt .kal-i small { display: block; font-weight: 400; color: var(--text-2); font-size: 12px; } .chronik-inhalt .kal-i small.warn { color: var(--red); }
+.chronik-notiz { font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.chronik-felder { margin: 0; }
+.chronik-feld { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px; padding: 9px 0; } .chronik-feld + .chronik-feld { border-top: 1px solid var(--border); }
+.chronik-feld:first-child { padding-top: 0; }
+.chronik-feld dt { color: var(--text-2); overflow-wrap: anywhere; } .chronik-feld dd { margin: 0; overflow-wrap: anywhere; white-space: normal; }
+.chronik-feld del, .chronik-feld ins { white-space: pre-line; } .chronik-feld del { color: var(--text-3); } .chronik-feld ins { text-decoration: none; font-weight: 500; }
+.chronik-feld .i { margin: 0 4px; color: var(--text-3); vertical-align: -1px; }
+.chronik-eintrag footer { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+.chronik-einzeln { max-width: 640px; padding: 0; }
+.notiz-aufgabe { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-app); }
+.notiz-aufgabe .switch { width: 100%; } .notiz-aufgabe strong { display: block; font-weight: 500; } .notiz-aufgabe small { color: var(--text-2); font-size: 12px; }
+.notiz-aufgabe-felder { display: none; grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; margin-top: 12px; }
+.notiz-aufgabe:has(.switch input:checked) .notiz-aufgabe-felder { display: grid; }
+@media (max-width: 1100px) { .chronik-seite { display: none; } .chronik.offen { display: block; } }
+@media (max-width: 760px) {
+  .chronik-leiste { gap: 10px; margin-bottom: 16px; }
+  .chronik-leiste .segmented { margin: 0 -16px; padding: 2px 16px; max-width: calc(100% + 32px); border-radius: 0; border-left: 0; border-right: 0; } .chronik-leiste .seg { height: 34px; }
+  .chronik-filter { flex-wrap: wrap; width: 100%; } .chronik-filter .search-inline { width: 100%; } .chronik-filter .dropdown { flex: 1; min-width: 0; } .chronik-filter summary { max-width: none; height: 38px; justify-content: space-between; }
+  .chronik-filter .dropdown:nth-of-type(1) .menu { left: 0; right: auto; }
+  .chronik-zeile { align-items: flex-start; flex-wrap: nowrap; padding: 12px; } .chronik-zeile time { order: 3; width: auto; font-size: 12.5px; } .chronik-zeile > .tag, .chronik-zeile > .av { display: none; }
+  .chronik-icon { width: 34px; height: 34px; } .chronik-text strong { font-size: 15px; } .chronik-text span { font-size: 13.5px; }
+  .chronik-inhalt { overflow: visible; } .chronik-eintrag footer { flex-wrap: wrap; } .chronik-eintrag footer .btn { flex: 1 1 100%; height: 44px; } .chronik-eintrag footer .grow { display: none; }
+  .notiz-aufgabe-felder { grid-template-columns: minmax(0, 1fr); }
+}

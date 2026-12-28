@@ -1,0 +1,111 @@
+@model ChronikVm
+@{
+    ViewData["Title"] = T("Aktivitäten");
+    ViewData["Nav"] = "aktivitaeten";
+    var ich = User.Anzeigename();
+    var hier = Model.Link(seite: Model.Seite);
+    var rueck = Uri.EscapeDataString(hier);
+    var zeitraeume = new[] { ("", "Jederzeit"), ("heute", "Heute"), ("gestern", "Gestern"), ("woche", "Letzte 7 Tage"), ("monat", "Dieser Monat") };
+    string Tm(DateOnly d) => Fmt.Datum(d);
+    var zeitText = Model.Zeitraum != "" ? T(zeitraeume.First(z => z.Item1 == Model.Zeitraum).Item2)
+        : (Model.Von, Model.Bis) switch
+        {
+            ({ } v, { } b) => v == b ? Tm(v) : TF("{0} bis {1}", Tm(v), Tm(b)),
+            ({ } v, null) => TF("Ab {0}", Tm(v)),
+            (null, { } b) => TF("Bis {0}", Tm(b)),
+            _ => T("Datum"),
+        };
+    (string, string) Tag(DateOnly? d)
+    {
+        if (d is not { } t) return (T("Ohne Datum"), "");
+        var lang = CareFmt.Tag(t.ToDateTime(default));
+        var kurz = t.ToString((IstEn ? "d MMMM" : "d. MMMM") + (t.Year == Model.Heute.Year ? "" : " yyyy"), Kultur);
+        return t == Model.Heute ? (T("Heute"), lang) : t == Model.Heute.AddDays(-1) ? (T("Gestern"), lang) : (t.ToString("dddd", Kultur), kurz);
+    }
+}
+<div class="chronik" data-chronik>
+<div class="chronik-haupt">
+<header class="page-head">
+  <div class="title-row"><span class="rec rec-gold rec-lg"><svg class="i"><use href="#i-activity" /></svg></span><h1 class="title">@T("Aktivitäten")</h1></div>
+  <div class="head-actions">
+    <a class="btn btn-secondary" href="/aktivitaeten/notiz?art=telefonat&returnUrl=@rueck" data-chronik-dialog><svg class="i"><use href="#i-phone" /></svg>@T("Telefonat")</a>
+    <a class="btn btn-primary" href="/aktivitaeten/notiz?returnUrl=@rueck" data-chronik-dialog><svg class="i"><use href="#i-plus" /></svg>@T("Neue Notiz")</a>
+  </div>
+</header>
+
+<div class="chronik-leiste">
+  <nav class="segmented" aria-label="@T("Art")">
+    @foreach (var (wert, name) in ChronikArten.Reiter) { <a class="seg @(Model.Art == wert ? "active" : "")" aria-current="@(Model.Art == wert ? "true" : null)" href="@Model.Link(art: wert)">@T(name)</a> }
+  </nav>
+  <div class="chronik-filter">
+    <form method="get" action="/aktivitaeten" class="search-inline" role="search">
+      @if (Model.Art != "") { <input type="hidden" name="art" value="@Model.Art" /> }
+      @if (Model.Person is not null) { <input type="hidden" name="person" value="@Model.Person" /> }
+      @if (Model.Zeitraum != "") { <input type="hidden" name="zeitraum" value="@Model.Zeitraum" /> }
+      else { <input type="hidden" name="von" value="@Model.Von?.ToString("yyyy-MM-dd")" /><input type="hidden" name="bis" value="@Model.Bis?.ToString("yyyy-MM-dd")" /> }
+      <svg class="i"><use href="#i-search" /></svg>
+      <input type="search" name="q" value="@Model.Q" maxlength="100" placeholder="@T("In Aktivitäten suchen")" aria-label="@T("In Aktivitäten suchen")" />
+    </form>
+    <details class="dropdown">
+      <summary class="btn btn-secondary @(Model.Person is null ? "" : "btn-an")">@if (Model.Person is { } wer) { <span class="av av-20 av-@Fmt.Farbe(wer)">@Fmt.Initialen(wer)</span><span class="truncate">@wer</span> } else { <span>@T("Alle Personen")</span> }<svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+      <div class="menu menu-rechts menu-scroll">
+        <a class="@(Model.Person is null ? "on" : "")" href="@Model.Link(person: "")">@T("Alle Personen")</a>
+        @foreach (var p in Model.Personen) { <a class="@(Model.Person == p ? "on" : "")" href="@Model.Link(person: p)">@(p == ich ? TF("{0} (ich)", p) : p)</a> }
+      </div>
+    </details>
+    <details class="dropdown">
+      <summary class="btn btn-secondary @(Model.Von is null && Model.Bis is null ? "" : "btn-an")"><span>@zeitText</span><svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+      <div class="menu menu-rechts chronik-zeit">
+        @foreach (var (wert, name) in zeitraeume) { <a class="@(Model.Zeitraum == wert && (wert != "" || (Model.Von is null && Model.Bis is null)) ? "on" : "")" href="@Model.Link(zeitraum: wert)">@T(name)</a> }
+        <form method="get" action="/aktivitaeten">
+          @if (Model.Art != "") { <input type="hidden" name="art" value="@Model.Art" /> }
+          @if (Model.Person is not null) { <input type="hidden" name="person" value="@Model.Person" /> }
+          @if (Model.Q is not null) { <input type="hidden" name="q" value="@Model.Q" /> }
+          <label class="field"><span>@T("Von")</span><input class="input" type="date" name="von" value="@Model.Von?.ToString("yyyy-MM-dd")" /></label>
+          <label class="field"><span>@T("Bis")</span><input class="input" type="date" name="bis" value="@Model.Bis?.ToString("yyyy-MM-dd")" /></label>
+          <button class="btn btn-primary btn-sm" type="submit">@T("Anwenden")</button>
+        </form>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div class="chronik-tage">
+  @if (Model.Zeilen.Count == 0)
+  {
+    <div class="card empty empty-lg"><svg class="i"><use href="#i-activity" /></svg><p>@T(Model.Gefiltert ? "Keine Aktivitäten für diese Auswahl." : "Noch keine Aktivitäten.")</p>
+      @if (Model.Gefiltert) { <a class="btn btn-secondary btn-sm" href="/aktivitaeten">@T("Filter zurücksetzen")</a> }</div>
+  }
+  @foreach (var tag in Model.Zeilen.GroupBy(z => z.Tag))
+  {
+    var (name, datum) = Tag(tag.Key);
+    <section>
+      <h2>@name @if (datum != "") { <span>@datum</span> }</h2>
+      <ol class="card chronik-liste">
+        @foreach (var z in tag)
+        {
+          <li><a class="chronik-zeile" href="/aktivitaeten/eintrag/@z.Schluessel?returnUrl=@rueck" data-chronik-eintrag>
+            <time>@z.Uhr</time>
+            <span class="chronik-icon tag-@ChronikArten.Ton(z.Art)"><svg class="i"><use href="#@ChronikArten.Icon(z.Art)" /></svg></span>
+            <span class="chronik-text"><strong>@ChronikService.Titel(z)</strong>@if (ChronikService.Zeile2(z) is { } t) { <span>@t</span> }</span>
+            <span class="tag tag-@ChronikArten.Ton(z.Art)">@T(ChronikArten.Name(z.Art))</span>
+            @if (z.Wer is { } w) { <span class="av av-20 av-@Fmt.Farbe(w)" title="@w">@Fmt.Initialen(w)</span> } else { <span class="av av-20 av-5" title="@T("Nicht erfasst")">?</span> }
+          </a></li>
+        }
+      </ol>
+    </section>
+  }
+  @if (Model.Seite > 1 || Model.Mehr)
+  {
+    <nav class="chronik-blaettern" aria-label="@T("Seiten")">
+      @if (Model.Seite > 1) { <a class="btn btn-secondary" href="@Model.Link(seite: Model.Seite - 1)"><svg class="i"><use href="#i-chevron-left" /></svg>@T("Neuere")</a> }
+      <span class="grow"></span>
+      @if (Model.Mehr) { <a class="btn btn-secondary" href="@Model.Link(seite: Model.Seite + 1)">@T("Ältere")<svg class="i"><use href="#i-chevron-right" /></svg></a> }
+    </nav>
+  }
+</div>
+</div>
+<aside class="chronik-seite" data-chronik-seite aria-label="@T("Eintrag")" tabindex="-1" hidden></aside>
+</div>
+<dialog class="kal-dialog" data-chronik-fenster></dialog>
+@section Skripte { <script src="~/js/aktivitaeten.js" asp-append-version="true"></script> }

@@ -1,0 +1,43 @@
+@model NotizForm
+@{
+    var neu = Model.Id is null;
+    var zurueck = !string.IsNullOrEmpty(Model.ReturnUrl) && Url.IsLocalUrl(Model.ReturnUrl) ? Model.ReturnUrl : "/aktivitaeten";
+}
+<form class="kal-d" method="post" asp-antiforgery="true" action="/aktivitaeten/notiz" data-notiz-form>
+  <header>
+    <h2>@T(neu ? "Neue Notiz" : "Notiz Bearbeiten")</h2><span class="grow"></span>
+    <a class="icon-btn" href="@zurueck" data-chronik-zu aria-label="@T("Schließen")"><svg class="i"><use href="#i-x" /></svg></a>
+  </header>
+  <div class="kal-d-inhalt">
+    @if (!neu) { <input type="hidden" name="Id" value="@Model.Id" /> }
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+    <fieldset class="checks">
+      <legend>@T("Art")</legend>
+      <label class="check-pill"><input type="radio" name="Telefonat" value="false" checked="@(!Model.Telefonat)" /><span>@T("Notiz")</span></label>
+      <label class="check-pill"><input type="radio" name="Telefonat" value="true" checked="@Model.Telefonat" /><span>@T("Telefonat")</span></label>
+    </fieldset>
+    <label class="field"><span>@T("Text")</span><textarea class="input" name="Text" rows="6" maxlength="8000" autofocus>@Model.Text</textarea><span class="err" asp-validation-for="Text"></span></label>
+    <div class="kal-zwei">
+      <div class="field"><span id="nz-kontakt">@T("Kontakt")</span>
+        <div class="picker" data-picker="/suche/kontakte"><input class="input" type="text" name="KontaktName" value="@Model.KontaktName" placeholder="@T("Name eingeben …")" autocomplete="off" aria-labelledby="nz-kontakt" data-picker-text />
+          <input type="hidden" name="KontaktId" value="@Model.KontaktId" data-picker-id /><div class="picker-list" data-picker-list hidden></div></div>
+        <span class="err" asp-validation-for="KontaktId"></span></div>
+      <div class="field"><span id="nz-objekt">@T("Objekt")</span>
+        <div class="picker" data-picker="/suche/objekte"><input class="input" type="text" name="ObjektName" value="@Model.ObjektName" placeholder="@T("Titel, Ort oder Nummer …")" autocomplete="off" aria-labelledby="nz-objekt" data-picker-text />
+          <input type="hidden" name="ObjektId" value="@Model.ObjektId" data-picker-id /><div class="picker-list" data-picker-list hidden></div></div>
+        <span class="err" asp-validation-for="ObjektId"></span></div>
+    </div>
+    @if (neu)
+    {
+      <div class="notiz-aufgabe">
+        <label class="switch"><svg class="i"><use href="#i-check-square" /></svg><span><strong>@T("Aufgabe Dazu Anlegen")</strong><small>@T("Erscheint unter Aufgaben und im Kalender")</small></span><span class="grow"></span>
+          <input type="checkbox" name="MitAufgabe" value="true" checked="@Model.MitAufgabe" /><span class="switch-ui"></span></label>
+        <div class="notiz-aufgabe-felder">
+          <label class="field"><span>@T("Was ist zu tun?")</span><input class="input" name="Aufgabe" value="@Model.Aufgabe" maxlength="300" /><span class="err" asp-validation-for="Aufgabe"></span></label>
+          <label class="field"><span>@T("Fällig am")</span><input class="input" type="date" name="AufgabeAm" value="@Model.AufgabeAm?.ToString("yyyy-MM-dd")" /></label>
+        </div>
+      </div>
+    }
+  </div>
+  <footer><p class="err" data-notiz-fehler role="alert"></p><span class="grow"></span><a class="btn btn-secondary" href="@zurueck" data-chronik-zu>@T("Abbrechen")</a><button class="btn btn-primary" type="submit"><svg class="i"><use href="#i-check" /></svg>@T("Speichern")</button></footer>
+</form>

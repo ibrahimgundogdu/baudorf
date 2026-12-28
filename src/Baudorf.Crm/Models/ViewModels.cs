@@ -268,3 +268,65 @@ public sealed class MatchingVm
     public List<MatchErgebnis> Ergebnisse { get; init; } = [];
     public int ProfileGesamt { get; init; }
 }
+
+// ---------- Aktivitäten nach Tagen
+public sealed class ChronikVm
+{
+    public string Art { get; init; } = "";
+    public string? Person { get; init; }
+    public string Zeitraum { get; init; } = "";
+    public DateOnly? Von { get; init; }
+    public DateOnly? Bis { get; init; }
+    public string? Q { get; init; }
+    public int Seite { get; init; }
+    public bool Mehr { get; init; }
+    public DateOnly Heute { get; init; }
+    public List<ChronikZeile> Zeilen { get; init; } = [];
+    public List<string> Personen { get; init; } = [];
+    public bool Gefiltert => Art != "" || Person is not null || Von is not null || Bis is not null || Q is not null;
+
+    /// <summary>Dieselbe Ansicht mit einer Änderung. Ein neuer Filter beginnt wieder auf Seite 1.</summary>
+    public string Link(string? art = null, string? person = null, string? zeitraum = null, int seite = 1)
+    {
+        var q = new List<string>();
+        void Dazu(string name, string? wert) { if (!string.IsNullOrEmpty(wert)) q.Add(name + "=" + Uri.EscapeDataString(wert)); }
+        Dazu("art", art ?? Art);
+        Dazu("person", person ?? Person);
+        Dazu("zeitraum", zeitraum ?? Zeitraum);
+        if (zeitraum is null && Zeitraum == "") { Dazu("von", Von?.ToString("yyyy-MM-dd")); Dazu("bis", Bis?.ToString("yyyy-MM-dd")); }
+        Dazu("q", Q);
+        if (seite > 1) q.Add("seite=" + seite);
+        return "/aktivitaeten" + (q.Count > 0 ? "?" + string.Join('&', q) : "");
+    }
+}
+
+public sealed class ChronikEintragVm
+{
+    public required ChronikZeile Z { get; init; }
+    public required string ReturnUrl { get; init; }
+    public Aktivitaet? Aktivitaet { get; set; }
+    public string? Telefon { get; set; }
+    public bool DarfAendern { get; set; }
+    public List<ChronikZeile> Zuletzt { get; set; } = [];
+    public Protokoll? Protokoll { get; set; }
+    public Protokoll? Angelegt { get; set; }
+    public Protokoll? Geloescht { get; set; }
+    public List<Baudorf.Crm.Data.Feldwechsel> Felder { get; set; } = [];
+    public string? Link { get; set; }
+}
+
+public sealed class NotizForm
+{
+    public const string KategorieTelefonat = "Telefonat";
+    public int? Id { get; set; }
+    public bool Telefonat { get; set; }
+    public string? Text { get; set; }
+    public int? KontaktId { get; set; }
+    public string? KontaktName { get; set; }
+    public int? ObjektId { get; set; }
+    public string? ObjektName { get; set; }
+    public bool MitAufgabe { get; set; }
+    public string? Aufgabe { get; set; }
+    public DateOnly? AufgabeAm { get; set; }
+    public string? ReturnUrl { get; set; }
+}

@@ -98,7 +98,7 @@ public class HerkunftViewComponent(CrmDbContext db, IServiceProvider dienste) : 
 
     // ------------------------------------------------ Zusammenfassen (neueste zuerst)
 
-    private static List<Protokoll> Zusammenfassen(List<Protokoll> liste, bool inEinemZug)
+    public static List<Protokoll> Zusammenfassen(List<Protokoll> liste, bool inEinemZug)
     {
         var neu = new List<(Protokoll P, List<Feldwechsel> Felder, DateTime Von)>();
         foreach (var p in liste)

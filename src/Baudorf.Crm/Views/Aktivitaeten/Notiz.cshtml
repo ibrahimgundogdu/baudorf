@@ -1,0 +1,7 @@
+@model NotizForm
+@{
+    ViewData["Title"] = T(Model.Id is null ? "Neue Notiz" : "Notiz Bearbeiten");
+    ViewData["Nav"] = "aktivitaeten";
+}
+<nav class="crumbs"><a href="/aktivitaeten">@T("Aktivitäten")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
+<div class="card kal-karte-seite"><partial name="_Notiz" model="Model" /></div>

@@ -103,7 +103,7 @@ public class FeedService(CrmDbContext db)
         @"^.*?\bhat (?:das|den|die) \w+ mit der ID \d+ (?<verb>[\wäöüß]+)\.?$",
         System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    private static string AktionText(string? aktion)
+    public static string AktionText(string? aktion)
     {
         if (string.IsNullOrWhiteSpace(aktion)) return "hat geändert";
         var m = AltText.Match(aktion.Trim());

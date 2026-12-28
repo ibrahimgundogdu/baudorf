@@ -1,0 +1,137 @@
+@model ChronikEintragVm
+@{
+    var z = Model.Z;
+    var aenderung = z.Art == ChronikArten.Aenderung;
+    var notiz = z.Art is ChronikArten.Notiz or ChronikArten.Telefonat or ChronikArten.Anfrage;
+    var titel = ChronikService.Titel(z);
+    var hier = Uri.EscapeDataString(Model.ReturnUrl);
+    var a = Model.Aktivitaet;
+    var ueberschrift = z.Art switch
+    {
+        ChronikArten.Telefonat when z.KontaktName is not null => TF("Telefonat mit {0}", z.KontaktName),
+        ChronikArten.Aenderung => titel,
+        ChronikArten.Notiz or ChronikArten.Anfrage when z.KontaktName is not null || z.ObjektName is not null => titel,
+        _ => ChronikService.EigenerTitel(z),
+    };
+    string Wann(DateTime d) => d.TimeOfDay == TimeSpan.Zero ? CareFmt.TagJahr(d) : CareFmt.TagJahr(d) + ", " + CareFmt.UhrText(d);
+    void Feldzeile(Feldwechsel f, bool neu)
+    {
+        <div class="chronik-feld">
+          <dt>@Feldnamen.Text(f.Feld)</dt>
+          <dd>
+            @if (!neu)
+            {
+              @if (f.Alt is not null) { <del>@Feldnamen.Wert(f.Feld, f.Alt)</del> } else { <span class="muted">@T("leer")</span> }
+              <svg class="i i-12" role="img" aria-label="@T("jetzt")"><use href="#i-arrow-right" /></svg>
+            }
+            @if (f.Neu is not null) { <ins>@Feldnamen.Wert(f.Feld, f.Neu)</ins> } else { <span class="muted">@T("leer")</span> }
+          </dd>
+        </div>
+    }
+}
+<article class="chronik-eintrag">
+  <header>
+    <div class="chronik-e-kopf">
+      <span class="tag tag-@ChronikArten.Ton(z.Art)">@T(ChronikArten.Name(z.Art))</span>
+      @if (z.Art == ChronikArten.Aufgabe) { <span class="tag tag-@(z.Erledigt ? "green" : "gray")">@T(z.Erledigt ? "Erledigt" : "Offen")</span> }
+      <span class="grow"></span>
+      @if (a is not null && (!notiz || Model.DarfAendern))
+      {
+        <a class="icon-btn" href="@(notiz ? $"/aktivitaeten/notiz/{a.Id}" : $"/kalender/{a.Id}/bearbeiten")?returnUrl=@hier" data-chronik-dialog="@(notiz ? "" : null)" title="@T("Bearbeiten")" aria-label="@T("Bearbeiten")"><svg class="i"><use href="#i-edit" /></svg></a>
+      }
+      @if (a is not null && notiz && Model.DarfAendern)
+      {
+        <form method="post" asp-antiforgery="true" action="/aktivitaeten/@a.Id/loeschen" data-confirm="@T("Diesen Eintrag endgültig löschen?")"><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+          <button class="icon-btn" type="submit" title="@T("Löschen")" aria-label="@T("Löschen")"><svg class="i"><use href="#i-trash" /></svg></button></form>
+      }
+      <a class="icon-btn" href="@Model.ReturnUrl" data-chronik-zu aria-label="@T("Schließen")"><svg class="i"><use href="#i-x" /></svg></a>
+    </div>
+    <h2>@ueberschrift</h2>
+    <p class="chronik-wer">
+      @if (z.Wer is { } w) { <span class="av av-20 av-@Fmt.Farbe(w)">@Fmt.Initialen(w)</span> }
+      <span>@(z.Wer ?? T("Nicht erfasst"))@(z.Zeit is { } t ? ", " + Wann(t) : ", " + T("Ohne Datum"))</span>
+    </p>
+  </header>
+
+  <div class="chronik-inhalt">
+    @if (aenderung)
+    {
+      var geloescht = z.Vorgang == Vorgaenge.Geloescht;
+      var neu = z.Vorgang is Vorgaenge.Angelegt or Vorgaenge.Geloescht;
+      <section>
+        <h3>@T(geloescht ? "Gelöscht" : z.Vorgang == Vorgaenge.Angelegt ? "Angaben beim Anlegen" : "Was Sich Geändert Hat")</h3>
+        @if (Model.Felder.Count > 0)
+        {
+          <dl class="chronik-felder">@foreach (var f in Model.Felder) { Feldzeile(geloescht ? f with { Neu = f.Neu ?? f.Alt } : f, neu); }</dl>
+        }
+        else if (geloescht) { <p>@T("Der Inhalt wurde beim Löschen nicht aufbewahrt.")</p> }
+        else { <p>@ChronikService.Aenderungstext(z)</p> }
+      </section>
+      <section>
+        <h3>@T("Woher")</h3>
+        @if (Model.Protokoll is { } p)
+        {
+          <div class="kal-i"><svg class="i"><use href="#i-globe" /></svg><div>@T(p.Quelle)
+            @{ var geraet = string.Join(", ", new[] { p.Geraet, p.Ip is not null && User.IsInRole(CrmRollen.Admin) ? "IP " + p.Ip : null }.Where(x => x is not null)); }
+            @if (geraet != "") { <small>@geraet</small> }</div></div>
+        }
+        else { <p class="muted">@T("Nicht erfasst")</p> }
+      </section>
+      <section>
+        <h3>@T("Gehört Zu")</h3>
+        <div class="kal-i"><svg class="i"><use href="#@Datensaetze.Icon(z.Bereich!, z.Entitaet!)" /></svg><div>@titel
+          <small>@T(Datensaetze.Name(z.Bereich!, z.Entitaet!))@(z.Bereich == Bereiche.Web ? ", baudorf.de" : z.Bereich == Bereiche.Care ? ", Property Care" : "")</small>
+          @if (Model.Angelegt is { } an) { <small>@TF("Angelegt von {0} am {1}", an.Benutzer, Fmt.DatumZeit(an.Zeitpunkt))</small> }
+          @if (Model.Geloescht is { } g) { <small class="warn">@TF("Gelöscht von {0} am {1}", g.Benutzer, Fmt.DatumZeit(g.Zeitpunkt))</small> }</div></div>
+      </section>
+    }
+    else
+    {
+      var text = notiz ? ChronikService.NotizText(z) : z.Text;
+      @if (!string.IsNullOrWhiteSpace(text)) { <section><h3>@T(z.Art == ChronikArten.Anfrage ? "Anfrage" : "Notiz")</h3><p class="chronik-notiz">@text</p></section> }
+      @if (z.Art == ChronikArten.Aufgabe && z.Faellig is { } fa) { <section><h3>@T("Fällig am")</h3><p>@Wann(fa)</p></section> }
+      @if (z.Kategorie is { } kat && z.Art != ChronikArten.Telefonat) { <section><h3>@T("Kategorie")</h3><p>@T(kat)</p></section> }
+      @if (a?.Kontakt is not null || a?.Objekt is not null)
+      {
+        <section>
+          <h3>@T("Gehört Zu")</h3>
+          @if (a.Kontakt is { } k)
+          {
+            <div class="kal-i"><svg class="i"><use href="#i-user" /></svg><div><a href="/kontakte/@k.Id">@k.Anzeigename</a>@if (Model.Telefon is { } tel) { <small>@tel</small> }</div>
+              @if (Model.Telefon is { } nummer) { <a class="link" href="tel:@TerminErinnerung.TelLink(nummer)">@T("Anrufen")</a> }</div>
+          }
+          @if (a.Objekt is { } o)
+          {
+            <div class="kal-i"><svg class="i"><use href="#i-building" /></svg><div><a href="/objekte/@o.Id">@o.Anzeigename</a>
+              @{ var info = string.Join(", ", new[] { T(o.Objektart?.Name), o.Ort }.Where(x => !string.IsNullOrWhiteSpace(x))); }
+              @if (info != "") { <small>@info</small> }</div><a class="link" href="/objekte/@o.Id">@T("Öffnen")</a></div>
+          }
+        </section>
+      }
+      @if (Model.Zuletzt.Count > 0)
+      {
+        <section>
+          <h3>@TF("Weitere Einträge zu {0}", z.KontaktName)</h3>
+          @foreach (var x in Model.Zuletzt)
+          {
+            <div class="kal-i"><svg class="i"><use href="#@ChronikArten.Icon(x.Art)" /></svg><div><a href="/aktivitaeten/eintrag/@x.Schluessel?returnUrl=@hier" data-chronik-eintrag>@(x.Art is ChronikArten.Termin or ChronikArten.Aufgabe ? ChronikService.EigenerTitel(x) : ChronikService.Zeile2(x) is { Length: > 90 } l ? l[..89] + "…" : ChronikService.Zeile2(x))</a>
+              <small>@(x.Zeit is { } xz ? CareFmt.Kurz(xz) + (x.Uhr == "" ? "" : ", " + x.Uhr) : T("Ohne Datum"))</small></div></div>
+          }
+        </section>
+      }
+    }
+  </div>
+
+  @{ var aufgabeUrl = a is null ? null : $"/kalender/neu?typ=Aufgabe&kontaktId={a.KontaktId}&objektId={a.ObjektId}&returnUrl={hier}"; }
+  @if (a is not null || Model.Link is not null)
+  {
+    <footer>
+      @if (a is not null && notiz) { <a class="btn btn-secondary" href="@aufgabeUrl"><svg class="i"><use href="#i-check-square" /></svg>@T("Aufgabe anlegen")</a> }
+      else if (a is not null) { <a class="btn btn-secondary" href="/kalender/@a.Id?returnUrl=@hier"><svg class="i"><use href="#i-calendar" /></svg>@T("Alle Angaben")</a> }
+      <span class="grow"></span>
+      @if (Model.Link is { } link) { <a class="btn btn-primary" href="@link"><svg class="i"><use href="#@Datensaetze.Icon(z.Bereich!, z.Entitaet!)" /></svg>@T("Öffnen")</a> }
+      else if (z.KontaktId is { } kid) { <a class="btn btn-primary" href="/kontakte/@kid"><svg class="i"><use href="#i-user" /></svg>@T("Kontakt öffnen")</a> }
+      else if (z.ObjektId is { } oid) { <a class="btn btn-primary" href="/objekte/@oid"><svg class="i"><use href="#i-building" /></svg>@T("Objekt öffnen")</a> }
+    </footer>
+  }
+</article>

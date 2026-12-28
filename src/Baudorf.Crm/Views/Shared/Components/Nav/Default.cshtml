@@ -18,6 +18,7 @@
     <a class="@Cls("aufgaben")" aria-current="@Aria("aufgaben")" href="/aufgaben"><svg class="i"><use href="#i-check-square" /></svg><span>@T("Aufgaben")</span>
       @if (Model.Aufgaben > 0) { <span class="badge">@Model.Aufgaben</span> }</a>
     <a class="@Cls("kalender")" aria-current="@Aria("kalender")" href="/kalender"><svg class="i"><use href="#i-calendar" /></svg><span>@T("Kalender")</span></a>
+    <a class="@Cls("aktivitaeten")" aria-current="@Aria("aktivitaeten")" href="/aktivitaeten"><svg class="i"><use href="#i-activity" /></svg><span>@T("Aktivitäten")</span></a>
 
     <div class="nav-label">@T("Datensätze")</div>
     <a class="@Cls("kontakte")" aria-current="@Aria("kontakte")" href="/kontakte"><span class="rec rec-blue"><svg class="i"><use href="#i-user" /></svg></span><span>@T("Kontakte")</span><span class="count">@Model.Kontakte.ToString("#,##0", Fmt.De)</span></a>

@@ -1,0 +1,7 @@
+@model ChronikEintragVm
+@{
+    ViewData["Title"] = ChronikService.Titel(Model.Z);
+    ViewData["Nav"] = "aktivitaeten";
+}
+<nav class="crumbs"><a href="@Model.ReturnUrl">@T("Aktivitäten")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><span>@ViewData["Title"]</span></nav>
+<div class="card chronik-einzeln"><partial name="_Eintrag" model="Model" /></div>

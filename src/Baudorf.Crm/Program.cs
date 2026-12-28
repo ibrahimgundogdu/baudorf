@@ -43,6 +43,7 @@ builder.Services.AddScoped<EingangService>();
 builder.Services.AddScoped<WiderrufBestaetigung>();
 builder.Services.AddHostedService<WiderrufBestaetiger>();
 builder.Services.AddScoped<KalenderService>();
+builder.Services.AddScoped<ChronikService>();
 builder.Services.AddScoped<TerminService>();
 builder.Services.AddScoped<TerminErinnerung>();
 builder.Services.AddHostedService<TerminErinnerer>();

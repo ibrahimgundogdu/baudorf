@@ -137,7 +137,7 @@
     </section>
 
     <section class="card">
-      <div class="card-head"><h2>@T("Aktivität im Team")</h2></div>
+      <div class="card-head"><h2>@T("Aktivität im Team")</h2><a class="link" href="/aktivitaeten">@T("Alle ansehen")</a></div>
       @{ ViewData["Bezug"] = true; }
       <partial name="_Feed" model="Model.Feed" view-data="ViewData" />
     </section>
