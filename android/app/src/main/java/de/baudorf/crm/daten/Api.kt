@@ -43,6 +43,14 @@ class Api(private val netz: OkHttpClient, private val anmeldung: Anmeldung, priv
     suspend fun eintragNeu(eingabe: EintragEingabe) { abrufen("eintraege", json.encodeToString(eingabe)) }
     suspend fun personen(): List<String> = holen("personen")
 
+    suspend fun kalender(von: String, tage: Int, person: String): List<Tag> = holen("kalender", "von" to von, "tage" to "$tage", "person" to person)
+    suspend fun termin(id: Int): TerminDetail = holen("kalender/$id")
+    suspend fun terminArten(): List<TerminArt> = holen("kalender/arten")
+    suspend fun terminSpeichern(eingabe: TerminEingabe) { abrufen("kalender", json.encodeToString(eingabe)) }
+    suspend fun terminVerschieben(id: Int, datum: String, uhrzeit: String?) { abrufen("kalender/$id/verschieben", json.encodeToString(VerschiebenEingabe(datum, uhrzeit))) }
+    suspend fun terminErledigt(id: Int, erledigt: Boolean) { abrufen("kalender/$id/erledigt", json.encodeToString(ErledigtEingabe(erledigt))) }
+    suspend fun terminLoeschen(id: Int, folgende: Boolean) { abrufen("kalender/$id/loeschen", json.encodeToString(LoeschenEingabe(folgende))) }
+
     suspend fun kontakte(q: String, rolle: Int?, seite: Int = 1): Kontakte = holen("kontakte", "q" to q, "rolle" to rolle?.toString(), "seite" to "$seite")
     suspend fun kontakt(id: Int): KontaktDetail = holen("kontakte/$id")
     suspend fun objekte(q: String, status: Int?): Objekte = holen("objekte", "q" to q, "status" to status?.toString())

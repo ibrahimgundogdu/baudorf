@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Baudorf.Crm.Data;
+using Baudorf.Crm.Models;
 using Baudorf.Crm.Services.Care;
 using Baudorf.Shared.Eingang;
 using Microsoft.AspNetCore.Mvc;
@@ -39,6 +40,13 @@ public static class AppApi
         g.MapGet("/aufgaben", AufgabenAsync);
         g.MapPost("/aufgaben", AufgabeNeuAsync);
         g.MapPost("/aufgaben/{id:int}/erledigt", AufgabeErledigtAsync);
+        g.MapGet("/kalender", KalenderAsync);
+        g.MapPost("/kalender", TerminSpeichernAsync);
+        g.MapGet("/kalender/arten", TerminArtenAsync);
+        g.MapGet("/kalender/{id:int}", TerminAsync);
+        g.MapPost("/kalender/{id:int}/verschieben", TerminVerschiebenAsync);
+        g.MapPost("/kalender/{id:int}/erledigt", TerminErledigtAsync);
+        g.MapPost("/kalender/{id:int}/loeschen", TerminLoeschenAsync);
         g.MapGet("/personen", (ClaimsPrincipal ich, KalenderService kalender) => kalender.PersonenAsync(ich.Anzeigename()));
         g.MapPost("/eintraege", EintragNeuAsync);
 
@@ -67,7 +75,7 @@ public static class AppApi
             Zeit.Jetzt.ToString(IstEn ? "dddd, d MMMM" : "dddd, d. MMMM", Kultur),
             await neu.CountAsync(ct),
             [.. (await neu.OrderByDescending(e => e.ErstelltAm).ThenByDescending(e => e.Id).Take(3).ToListAsync(ct)).Select(Anfrage)],
-            [.. termine.Select(e => new AppTermin(e.Art, e.Id, e.Titel, e.Info, e.Ganztags ? T("Ganztägig") : CareFmt.Uhr(e.Von), KalenderArten.Ton(e.Art), e.Erledigt))],
+            [.. termine.Select(Termin)],
             await offen.CountAsync(ct),
             [.. aufgaben.Select(Aufgabe)]);
     }
@@ -213,6 +221,102 @@ public static class AppApi
         return Results.NoContent();
     }
 
+    // ---------------- Kalender
+
+    private static async Task<IResult> KalenderAsync(ClaimsPrincipal ich, KalenderService kalender, DateOnly von, int tage = 7, string? person = null)
+    {
+        if (von.Year is < 2000 or > 2100) return Grund("Bitte das Datum prüfen.");
+        tage = Math.Clamp(tage, 1, 62);
+        await kalender.MerkenAsync(ich);
+        var filter = Leer(person) switch { null => ich.Anzeigename(), "alle" => null, var p => p };
+        var eintraege = (await kalender.LadenAsync(von, von.AddDays(tage), filter, ich)).ToLookup(e => e.Tag);
+        return Results.Ok(Enumerable.Range(0, tage).Select(von.AddDays).Select(t => new AppTag(t, [.. eintraege[t].Select(Termin)])));
+    }
+
+    /// <summary>Der Bezug steht in der App in einer eigenen Zeile, im gebildeten Titel wäre er doppelt.</summary>
+    private static AppTermin Termin(KalenderEintrag e) => new(e.Art, e.Id,
+        e.Info is { Length: > 0 } i && e.Titel.EndsWith(": " + i, StringComparison.Ordinal) ? e.Titel[..^(i.Length + 2)] : e.Titel, Einzeilig(e.Info),
+        e.Ganztags ? T("Ganztägig") : CareFmt.Uhr(e.Von), KalenderArten.Ton(e.Art), e.Erledigt, e.Ganztags, e.Erinnert, e.Beweglich ? null : e.Link);
+
+    private static readonly string[] HauptArten = ["Besichtigung", "Bewertung", "Notar", "Telefonat", "Sonstiges"];
+
+    private static async Task<List<AppArt>> TerminArtenAsync(CrmDbContext db, CancellationToken ct) =>
+        [.. (await db.Aktivitaetskategorien.AsNoTracking().Where(k => k.Aktiv).OrderBy(k => k.Sortierung).ThenBy(k => k.Name).ToListAsync(ct))
+            .OrderBy(k => Array.IndexOf(HauptArten, k.Name) is var i && i < 0 ? 99 : i).Select(k => new AppArt(k.Id, T(k.Name), HauptArten.Contains(k.Name)))];
+
+    private static Task<Aktivitaet?> EintragAsync(CrmDbContext db, int id, CancellationToken ct) =>
+        db.Aktivitaeten.Include(a => a.Erinnerungen).FirstOrDefaultAsync(a => a.Id == id && a.Typ != AktivitaetTypen.Notiz, ct);
+
+    private static async Task<IResult> TerminAsync(int id, ClaimsPrincipal ich, CrmDbContext db, TerminService termine, CancellationToken ct)
+    {
+        var a = await db.Aktivitaeten.AsNoTracking().Include(x => x.Kategorie).Include(x => x.Erinnerungen)
+            .Include(x => x.Objekt).ThenInclude(o => o!.Objektart).Include(x => x.Kontakt).ThenInclude(k => k!.Kommunikation)
+            .AsSplitQuery().FirstOrDefaultAsync(x => x.Id == id && x.Typ != AktivitaetTypen.Notiz, ct);
+        if (a is null) return Results.NotFound();
+        var aufgabe = a.Typ == AktivitaetTypen.Aufgabe;
+        var z = KalenderService.Zeitpunkt(a);
+        var ganztags = z?.TimeOfDay == TimeSpan.Zero && a.Ende is null;
+        var zeit = z is not { } t ? T("Ohne Datum") : CareFmt.TagJahr(t) + (ganztags ? ""
+            : ", " + (a.Ende is { } e ? TF("{0} bis {1}", CareFmt.Uhr(t), e.Date == t.Date ? CareFmt.Uhr(e) : Fmt.DatumZeit(e)) : CareFmt.UhrText(t)));
+        // Selbst gebildeter Titel: leer an das Formular geben, damit er bei einer Änderung neu entsteht.
+        var gebildet = !aufgabe && a.Kategorie is { } k && a.Titel == TerminService.AutoTitel(k, a.Objekt, a.Kontakt);
+        var bezug = Einzeilig(KalenderService.Bezug(a));
+        var marken = new List<AppMarke> { new(a.Kategorie is { } art ? T(art.Name) : T(a.Typ), aufgabe ? "amber" : "blue", true) };
+        if (a.Erledigt) marken.Add(new(T("Erledigt"), "green"));
+        var folgende = await termine.Folgende(a).CountAsync(ct);
+        return Results.Ok(new AppTerminDetail(a.Id, aufgabe, gebildet && bezug is not null ? bezug : KalenderService.Titel(a), zeit, marken, a.Erledigt,
+            a.KontaktId, a.Kontakt is null ? null : Glatt(a.Kontakt.Anzeigename), a.Kontakt is null ? null : Tel(Nummer(a.Kontakt)),
+            a.ObjektId, a.Objekt?.Anzeigename, a.Objekt is null ? null : OrtUndArt(a.Objekt), Leer(a.Ort), Leer(a.Ort) ?? (a.Objekt is null ? null : KalenderService.Adresse(a.Objekt)),
+            a.Erinnerungen.Count > 0 && a.Erinnerungen.All(x => x.GesendetAm is not null), Leer(a.Zustaendig),
+            a.SerieId is null ? null : folgende == 0 ? T("Der letzte Termin der Serie") : folgende == 1 ? T("Danach folgt noch 1 Termin") : TF("Danach folgen noch {0} Termine", folgende),
+            folgende, TerminService.DarfLoeschen(a, ich), Leer(a.Beschreibung),
+            new AppTerminEingabe(a.Id, aufgabe, a.KategorieId, gebildet ? null : a.Titel, z is { } d ? DateOnly.FromDateTime(d) : null, z is { } v && !ganztags ? TimeOnly.FromDateTime(v) : null,
+                a.Ende is { } b && b.Date == z?.Date ? TimeOnly.FromDateTime(b) : null, a.KontaktId, a.ObjektId, a.DealId, a.Ort, Leer(a.Zustaendig),
+                [.. a.Erinnerungen.Select(x => x.MinutenVorher).Order()], a.Beschreibung, null, null)));
+    }
+
+    private static async Task<IResult> TerminSpeichernAsync([FromBody] AppTerminEingabe d, ClaimsPrincipal ich, TerminService termine, KalenderService kalender)
+    {
+        var f = new TerminForm
+        {
+            Id = d.Id, Typ = d.Aufgabe ? AktivitaetTypen.Aufgabe : AktivitaetTypen.Termin, KategorieId = d.KategorieId, Titel = Kurz(d.Titel, 300),
+            Datum = d.Datum, Von = d.Von, Bis = d.Bis, KontaktId = d.KontaktId, ObjektId = d.ObjektId, DealId = d.DealId, Ort = Kurz(d.Ort, 200),
+            Zustaendig = Kurz(d.Zustaendig, 100), Erinnerungen = d.Erinnerungen ?? [], Beschreibung = Kurz(d.Notiz, 8000),
+            Wiederholung = d.Wiederholung, WiederholungBis = d.WiederholungBis,
+        };
+        var plan = await termine.PruefenAsync(f);
+        if (plan.Fehlt) return Results.NotFound();
+        if (plan.Fehler.Count > 0) return Results.BadRequest(new { grund = plan.Fehler[0].Text });
+        var a = await termine.SpeichernAsync(plan, f, ich.Anzeigename());
+        await kalender.MerkenAsync(ich);
+        return Results.Ok(new { a.Id });
+    }
+
+    private static async Task<IResult> TerminVerschiebenAsync(int id, [FromBody] AppVerschiebenEingabe d, CrmDbContext db, CancellationToken ct)
+    {
+        if (await EintragAsync(db, id, ct) is not { } a) return Results.NotFound();
+        if (d.Datum.Year is < 2000 or > 2100) return Grund("Bitte das Datum prüfen.");
+        TerminService.Verschieben(a, d.Datum, d.Uhrzeit);
+        await db.SaveChangesAsync(ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> TerminErledigtAsync(int id, [FromBody] AppErledigtEingabe d, CrmDbContext db, CancellationToken ct)
+    {
+        if (await EintragAsync(db, id, ct) is not { } a) return Results.NotFound();
+        a.Erledigt = d.Erledigt;
+        await db.SaveChangesAsync(ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> TerminLoeschenAsync(int id, [FromBody] AppLoeschenEingabe d, ClaimsPrincipal ich, CrmDbContext db, TerminService termine, CancellationToken ct)
+    {
+        if (await EintragAsync(db, id, ct) is not { } a) return Results.NotFound();
+        if (!TerminService.DarfLoeschen(a, ich)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+        await termine.LoeschenAsync(a, d.Folgende);
+        return Results.NoContent();
+    }
+
     /// <summary>Notiz oder festgehaltener Anruf an einem Kontakt oder Objekt.</summary>
     private static async Task<IResult> EintragNeuAsync([FromBody] AppEintragEingabe d, ClaimsPrincipal ich, CrmDbContext db, CancellationToken ct)
     {
@@ -346,7 +450,7 @@ public static class AppApi
         var treffer = (await matching.AlleAsync()).GroupBy(m => m.Objekt.Id).ToDictionary(g => g.Key, g => g.Select(m => m.Profil.KontaktId).Distinct().Count());
         return new AppObjekte(zaehler.Sum(z => z.Anzahl),
             [.. statusListe.Select(s => new AppAuswahl(s.Id, T(s.Name), zaehler.FirstOrDefault(z => z.Key == s.Id)?.Anzahl ?? 0)).Where(s => s.Anzahl > 0)],
-            [.. objekte.Select(o => new AppObjekt(o.Id, o.Anzeigename, OrtUndArt(o), Fmt.Preis(o), o.Flaeche is null ? null : Fmt.Qm(o.Flaeche), Status(o), treffer.GetValueOrDefault(o.Id)))]);
+            [.. objekte.Select(o => new AppObjekt(o.Id, o.Anzeigename, OrtUndArt(o), Fmt.Preis(o), o.Flaeche is null ? null : Fmt.Qm(o.Flaeche), Status(o), treffer.GetValueOrDefault(o.Id), KalenderService.Adresse(o)))]);
     }
 
     private static async Task<IResult> ObjektDetailAsync(int id, CrmDbContext db, MatchingService matching, FeedService feed, CancellationToken ct)

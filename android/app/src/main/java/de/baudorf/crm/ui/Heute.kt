@@ -60,6 +60,7 @@ import kotlinx.coroutines.launch
 fun HeuteSeite(app: CrmApp, nav: NavHostController) {
     val modell = ladeModell("heute") { app.api.heute() }
     val d = modell.daten
+    val context = LocalContext.current
     LaunchedEffect(d) { if (d != null) app.neu.value = d.neu }
     val abhaken = abhaken(app) { id, erledigt ->
         modell.daten = modell.daten?.let { h -> h.copy(aufgaben = h.aufgaben.map { if (it.id == id) it.copy(erledigt = erledigt) else it }, aufgabenOffen = h.aufgabenOffen + if (erledigt) -1 else 1) }
@@ -67,17 +68,17 @@ fun HeuteSeite(app: CrmApp, nav: NavHostController) {
     MitPlus(nav) {
         PullToRefreshBox(modell.laedt && d != null, modell::neuLaden, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-                item { SeitenTitel(stringResource(R.string.heute), d?.datum ?: " ") }
+                item { SeitenTitel(stringResource(R.string.heute), d?.datum ?: " ") { RundKnopf(Symbole.Kalender, stringResource(R.string.kalender)) { nav.navigate(ZielKalender) } } }
                 if (d == null) { item { Warten(modell.fehler, modell::neuLaden) }; return@LazyColumn }
                 item { FehlerZeile(modell.fehler) }
                 item { Box(Modifier.padding(Seitenrand)) { Abschnitt(stringResource(R.string.neue_anfragen), d.neu, stringResource(R.string.alle)) { nav.reiter(ZielEingang) } } }
                 if (d.anfragen.isEmpty()) item { Karte(Modifier.padding(Seitenrand)) { Hinweis(stringResource(R.string.heute_leer)) } }
                 items(d.anfragen, { "a${it.id}" }) { NeueAnfrage(it) { nav.navigate(ZielAnfrage(it.id)) } }
                 if (d.termine.isNotEmpty()) {
-                    item { Box(Modifier.padding(Seitenrand)) { Abschnitt(stringResource(R.string.termine), d.termine.size) } }
+                    item { Box(Modifier.padding(Seitenrand)) { Abschnitt(stringResource(R.string.termine), d.termine.size, stringResource(R.string.alle)) { nav.navigate(ZielKalender) } } }
                     item {
                         Karte(Modifier.padding(Seitenrand)) {
-                            d.termine.forEachIndexed { i, t -> if (i > 0) Trennlinie(); TerminZeile(t) }
+                            d.termine.forEachIndexed { i, t -> if (i > 0) Trennlinie(); TerminZeile(t) { nav.termin(t, context) } }
                         }
                     }
                 }
@@ -141,8 +142,8 @@ private fun NeueAnfrage(a: Anfrage, oeffnen: () -> Unit) {
 }
 
 @Composable
-private fun TerminZeile(t: Termin) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+private fun TerminZeile(t: Termin, oeffnen: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = oeffnen).heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         SymbolFeld(if (t.art == "schluessel") Symbole.Schluessel else Symbole.Kalender)
         Column(Modifier.weight(1f)) {
             Text(t.titel, style = Schrift.Zeile, maxLines = 1, overflow = TextOverflow.Ellipsis, textDecoration = if (t.erledigt) TextDecoration.LineThrough else null)
@@ -177,10 +178,11 @@ fun AufgabenZeile(a: Aufgabe, setzen: (Boolean) -> Unit) {
     }
 }
 
-/** Seite mit dem Plus-Knopf unten rechts und dem Blatt "Neu anlegen". */
+/** Seite mit dem Plus-Knopf unten rechts und dem Blatt "Neu anlegen".
+ * @param datum Tag, für den ein Termin oder eine Aufgabe vorgeschlagen wird, sonst heute. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MitPlus(nav: NavHostController, inhalt: @Composable () -> Unit) {
+fun MitPlus(nav: NavHostController, datum: String? = null, inhalt: @Composable () -> Unit) {
     var offen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         inhalt()
@@ -203,7 +205,8 @@ fun MitPlus(nav: NavHostController, inhalt: @Composable () -> Unit) {
         }
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(stringResource(R.string.neu_anlegen), Modifier.padding(start = 20.dp, bottom = 8.dp), style = Schrift.Name)
-            Punkt(Symbole.Haken, R.string.aufgabe, R.string.aufgabe_text, ZielAufgabeNeu())
+            Punkt(Symbole.Kalender, R.string.termin, R.string.termin_text, ZielTerminForm(datum = datum))
+            Punkt(Symbole.Haken, R.string.aufgabe, R.string.aufgabe_text, ZielAufgabeNeu(datum = datum))
             Punkt(Symbole.Notiz, R.string.notiz, R.string.notiz_text, ZielEintragNeu(false))
             Punkt(Symbole.Telefon, R.string.anruf, R.string.anruf_text, ZielEintragNeu(true))
         }

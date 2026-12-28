@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -261,7 +262,7 @@ fun FehlerZeile(fehler: Exception?) {
 @Composable
 fun Eingabe(
     wert: String, onWert: (String) -> Unit, platzhalter: String, modifier: Modifier = Modifier, symbol: ImageVector? = null,
-    mehrzeilig: Boolean = false, suche: Boolean = false, maxLaenge: Int = 300,
+    mehrzeilig: Boolean = false, suche: Boolean = false, maxLaenge: Int = 300, zahl: Boolean = false,
 ) {
     val form = RoundedCornerShape(14.dp)
     val tastatur = LocalSoftwareKeyboardController.current
@@ -269,6 +270,7 @@ fun Eingabe(
         wert, { onWert(it.take(maxLaenge)) }, modifier.fillMaxWidth(), textStyle = Schrift.Lauf, cursorBrush = SolidColor(Farben.Gold),
         singleLine = !mehrzeilig, minLines = if (mehrzeilig) 3 else 1,
         keyboardOptions = KeyboardOptions(
+            keyboardType = if (zahl) KeyboardType.Number else KeyboardType.Text,
             capitalization = if (suche) KeyboardCapitalization.None else KeyboardCapitalization.Sentences,
             imeAction = if (suche) ImeAction.Search else if (mehrzeilig) ImeAction.Default else ImeAction.Done,
         ),

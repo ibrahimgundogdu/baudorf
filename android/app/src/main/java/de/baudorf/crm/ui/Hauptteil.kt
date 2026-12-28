@@ -74,8 +74,13 @@ import kotlinx.serialization.Serializable
 @Serializable data class ZielAnfrage(val id: Int)
 @Serializable data class ZielKontakt(val id: Int)
 @Serializable data class ZielObjekt(val id: Int)
-@Serializable data class ZielAufgabeNeu(val kontaktId: Int? = null, val objektId: Int? = null, val bezug: String? = null)
+@Serializable data class ZielAufgabeNeu(val kontaktId: Int? = null, val objektId: Int? = null, val bezug: String? = null, val datum: String? = null)
 @Serializable data class ZielEintragNeu(val anruf: Boolean, val kontaktId: Int? = null, val objektId: Int? = null, val bezug: String? = null)
+@Serializable data object ZielKalender
+@Serializable data class ZielTermin(val id: Int)
+
+/** Mit id bearbeiten, ohne neu anlegen. */
+@Serializable data class ZielTerminForm(val id: Int? = null, val datum: String? = null)
 
 private class Reiter(val ziel: Any, val text: Int, val symbol: ImageVector)
 
@@ -115,7 +120,8 @@ fun Hauptteil(app: CrmApp) {
             }
         }
     }
-    val mitLeiste = hier == null || Reiterleiste.any { hier.hasRoute(it.ziel::class) }
+    val kalender = hier?.hasRoute<ZielKalender>() == true
+    val mitLeiste = hier == null || kalender || Reiterleiste.any { hier.hasRoute(it.ziel::class) }
 
     CompositionLocalProvider(LocalMeldung provides meldung) {
         Scaffold(
@@ -126,7 +132,11 @@ fun Hauptteil(app: CrmApp) {
                     Snackbar(it, containerColor = Farben.Tinte, contentColor = Farben.Weiss, actionColor = Farben.GoldFlaeche, shape = RoundedCornerShape(14.dp))
                 }
             },
-            bottomBar = { if (mitLeiste) Navigation(hier, neu) { ziel -> nav.reiter(ziel) } },
+            bottomBar = { if (mitLeiste) {
+                // Der Kalender gehört zu dem Reiter, aus dem er geöffnet wurde. Dessen Knopf führt dorthin zurück.
+                val reiter = if (kalender) nav.previousBackStackEntry?.destination else hier
+                Navigation(reiter, neu) { ziel -> if (!kalender || reiter?.hasRoute(ziel::class) != true || !nav.popBackStack(ziel, false)) nav.reiter(ziel) }
+            } },
         ) { rand ->
             NavHost(nav, ZielHeute, Modifier.fillMaxSize().padding(rand).consumeWindowInsets(rand)) {
                 composable<ZielHeute> { HeuteSeite(app, nav) }
@@ -135,6 +145,9 @@ fun Hauptteil(app: CrmApp) {
                 composable<ZielObjekte> { ObjekteSeite(app, nav) }
                 composable<ZielMehr> { MehrSeite(app, nav, ich) }
                 composable<ZielAufgaben> { AufgabenSeite(app, nav) }
+                composable<ZielKalender> { KalenderSeite(app, nav) }
+                composable<ZielTermin> { TerminSeite(app, nav, it.toRoute<ZielTermin>().id) }
+                composable<ZielTerminForm> { TerminFormSeite(app, nav, it.toRoute()) }
                 composable<ZielAnfrage> { AnfrageSeite(app, nav, it.toRoute<ZielAnfrage>().id, ich?.bearbeiten == true) }
                 composable<ZielKontakt> { KontaktSeite(app, nav, it.toRoute<ZielKontakt>().id) }
                 composable<ZielObjekt> { ObjektSeite(app, nav, it.toRoute<ZielObjekt>().id) }

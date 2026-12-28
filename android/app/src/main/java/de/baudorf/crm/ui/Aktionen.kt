@@ -27,6 +27,9 @@ fun Context.mailen(adresse: String, betreff: String? = null) = oeffnen(
 
 fun Context.karteZeigen(adresse: String) = oeffnen(Intent(Intent.ACTION_VIEW, "geo:0,0?q=${Uri.encode(adresse)}".toUri()))
 
+/** Wegbeschreibung in Google Maps, ohne die App im Browser. */
+fun Context.route(adresse: String) = webseite("https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(adresse)}")
+
 fun Context.webseite(adresse: String) {
     val uri = adresse.toUri()
     if (uri.scheme == "https") oeffnen(Intent(Intent.ACTION_VIEW, uri))

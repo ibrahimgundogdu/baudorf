@@ -13,7 +13,17 @@ public sealed record AppAnfrage(int Id, string Name, string Initialen, string Ze
 
 public sealed record AppAufgabe(int Id, string Titel, string? Bezug, string? Faellig, string Ton, bool Erledigt, string? Zustaendig);
 
-public sealed record AppTermin(string Art, int Id, string Titel, string? Info, string Zeit, string Ton, bool Erledigt);
+public sealed record AppTermin(string Art, int Id, string Titel, string? Info, string Zeit, string Ton, bool Erledigt, bool Ganztags, bool Erinnert, string? Link);
+
+public sealed record AppTag(DateOnly Datum, List<AppTermin> Eintraege);
+
+/// <summary>Ein Termin oder eine Aufgabe. Eingabe enthält die Rohwerte zum Bearbeiten.</summary>
+public sealed record AppTerminDetail(int Id, bool Aufgabe, string Titel, string Zeit, List<AppMarke> Marken, bool Erledigt,
+    int? KontaktId, string? KontaktName, string? Telefon, int? ObjektId, string? ObjektName, string? ObjektInfo, string? Ort, string? Route,
+    bool ErinnerungVorbei, string? Zustaendig, string? Serie, int Folgende, bool Loeschbar, string? Notiz, AppTerminEingabe Eingabe);
+
+/// <summary>Haupt = im Terminformular immer sichtbar.</summary>
+public sealed record AppArt(int Id, string Name, bool Haupt);
 
 public sealed record AppHeute(string Datum, int Neu, List<AppAnfrage> Anfragen, List<AppTermin> Termine, int AufgabenOffen, List<AppAufgabe> Aufgaben);
 
@@ -42,7 +52,7 @@ public sealed record AppVerweis(int Id, string Name, string? Info, AppMarke? Mar
 public sealed record AppKontaktDetail(int Id, string Name, string Initialen, string? Untertitel, List<AppMarke> Marken, string? Warnung,
     string? Telefon, string? WhatsApp, string? Email, List<AppVerlauf> Verlauf, List<AppFeld> Details, List<AppVerweis> Objekte, List<AppGruppe<AppFeld>> Suche);
 
-public sealed record AppObjekt(int Id, string Name, string? Info, string Preis, string? Flaeche, AppMarke? Status, int Interessenten);
+public sealed record AppObjekt(int Id, string Name, string? Info, string Preis, string? Flaeche, AppMarke? Status, int Interessenten, string? Adresse);
 
 public sealed record AppObjekte(int Gesamt, List<AppAuswahl> Status, List<AppObjekt> Zeilen);
 
@@ -55,3 +65,7 @@ public sealed record AppNotizEingabe(string? Notiz);
 public sealed record AppErledigtEingabe(bool Erledigt);
 public sealed record AppAufgabeEingabe(string? Titel, DateOnly? Datum, TimeOnly? Uhrzeit, int? KontaktId, int? ObjektId, string? Zustaendig);
 public sealed record AppEintragEingabe(string? Text, bool Anruf, int? KontaktId, int? ObjektId);
+public sealed record AppTerminEingabe(int? Id, bool Aufgabe, int? KategorieId, string? Titel, DateOnly? Datum, TimeOnly? Von, TimeOnly? Bis,
+    int? KontaktId, int? ObjektId, int? DealId, string? Ort, string? Zustaendig, int[]? Erinnerungen, string? Notiz, string? Wiederholung, DateOnly? WiederholungBis);
+public sealed record AppVerschiebenEingabe(DateOnly Datum, TimeOnly? Uhrzeit);
+public sealed record AppLoeschenEingabe(bool Folgende);

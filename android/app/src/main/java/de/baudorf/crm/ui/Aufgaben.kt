@@ -99,13 +99,13 @@ fun AufgabenSeite(app: CrmApp, nav: NavHostController) {
 // ---------------- Neu anlegen
 
 /** Kontakt oder Objekt, zu dem ein Eintrag gehört. */
-private data class Bezug(val name: String, val kontaktId: Int?, val objektId: Int?)
+internal data class Bezug(val name: String, val kontaktId: Int?, val objektId: Int?, val adresse: String? = null)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AufgabeNeuSeite(app: CrmApp, nav: NavHostController, ziel: ZielAufgabeNeu) {
     var titel by rememberSaveable { mutableStateOf("") }
-    var datum by rememberSaveable { mutableStateOf<LocalDate?>(LocalDate.now()) }
+    var datum by rememberSaveable { mutableStateOf<LocalDate?>(ziel.datum?.let(LocalDate::parse) ?: LocalDate.now()) }
     var zeit by rememberSaveable { mutableStateOf<LocalTime?>(null) }
     var person by rememberSaveable { mutableStateOf<String?>(null) }
     val bezug = bezugMerken(ziel.bezug, ziel.kontaktId, ziel.objektId)
@@ -145,26 +145,35 @@ fun AufgabeNeuSeite(app: CrmApp, nav: NavHostController, ziel: ZielAufgabeNeu) {
         }
     }
 
-    if (dialog == "datum") {
-        val wahl = rememberDatePickerState((datum ?: heute).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog(
-            { dialog = "" },
-            { TextButton({ wahl.selectedDateMillis?.let { datum = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }; dialog = "" }) { Text(stringResource(R.string.uebernehmen)) } },
-            dismissButton = { TextButton({ dialog = "" }) { Text(stringResource(R.string.abbrechen)) } },
-        ) { DatePicker(wahl) }
-    }
-    if (dialog == "zeit") {
-        val wahl = rememberTimePickerState(zeit?.hour ?: 10, zeit?.minute ?: 0, is24Hour = true)
-        AlertDialog(
-            { dialog = "" },
-            { TextButton({ zeit = LocalTime.of(wahl.hour, wahl.minute); dialog = "" }) { Text(stringResource(R.string.uebernehmen)) } },
-            dismissButton = { TextButton({ if (zeit != null) zeit = null; dialog = "" }) { Text(stringResource(if (zeit != null) R.string.entfernen else R.string.abbrechen)) } },
-            text = { TimePicker(wahl) }, containerColor = Farben.Weiss,
-        )
-    }
+    if (dialog == "datum") DatumDialog(datum ?: heute, { dialog = "" }) { datum = it }
+    if (dialog == "zeit") ZeitDialog(zeit, { dialog = "" }) { zeit = it }
 }
 
-private val UHR = DateTimeFormatter.ofPattern("HH:mm")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DatumDialog(start: LocalDate, schliessen: () -> Unit, waehlen: (LocalDate) -> Unit) {
+    val wahl = rememberDatePickerState(start.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+    DatePickerDialog(
+        schliessen,
+        { TextButton({ wahl.selectedDateMillis?.let { waehlen(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }; schliessen() }) { Text(stringResource(R.string.uebernehmen)) } },
+        dismissButton = { TextButton(schliessen) { Text(stringResource(R.string.abbrechen)) } },
+    ) { DatePicker(wahl) }
+}
+
+/** Uhrzeit wählen oder eine vorhandene entfernen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ZeitDialog(start: LocalTime?, schliessen: () -> Unit, waehlen: (LocalTime?) -> Unit) {
+    val wahl = rememberTimePickerState(start?.hour ?: 10, start?.minute ?: 0, is24Hour = true)
+    AlertDialog(
+        schliessen,
+        { TextButton({ waehlen(LocalTime.of(wahl.hour, wahl.minute)); schliessen() }) { Text(stringResource(R.string.uebernehmen)) } },
+        dismissButton = { TextButton({ if (start != null) waehlen(null); schliessen() }) { Text(stringResource(if (start != null) R.string.entfernen else R.string.abbrechen)) } },
+        text = { TimePicker(wahl) }, containerColor = Farben.Weiss,
+    )
+}
+
+internal val UHR = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
 fun EintragNeuSeite(app: CrmApp, nav: NavHostController, ziel: ZielEintragNeu) {
@@ -181,7 +190,7 @@ fun EintragNeuSeite(app: CrmApp, nav: NavHostController, ziel: ZielEintragNeu) {
 }
 
 @Composable
-private fun mitFokus(): Modifier {
+internal fun mitFokus(): Modifier {
     val fokus = remember { FocusRequester() }
     LaunchedEffect(Unit) { fokus.requestFocus() }
     return Modifier.focusRequester(fokus)
@@ -189,7 +198,7 @@ private fun mitFokus(): Modifier {
 
 /** Gemeinsamer Rahmen: speichert genau einmal und kehrt danach zurück. */
 @Composable
-private fun Formular(app: CrmApp, nav: NavHostController, titel: String, vollstaendig: Boolean, fertig: String, speichern: suspend () -> Unit, inhalt: @Composable () -> Unit) {
+internal fun Formular(app: CrmApp, nav: NavHostController, titel: String, vollstaendig: Boolean, fertig: String, speichern: suspend () -> Unit, inhalt: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     val meldung = LocalMeldung.current
     val context = LocalContext.current
@@ -227,7 +236,6 @@ private fun bezugMerken(name: String?, kontaktId: Int?, objektId: Int?): BezugHa
     saver = androidx.compose.runtime.saveable.listSaver({ listOf(it.wert?.name, it.wert?.kontaktId?.toString(), it.wert?.objektId?.toString()) }, { BezugHalter(it) }),
 ) { BezugHalter(listOf(name, kontaktId?.toString(), objektId?.toString())) }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BezugFeld(app: CrmApp, halter: BezugHalter) {
     var offen by remember { mutableStateOf(false) }
@@ -236,16 +244,24 @@ private fun BezugFeld(app: CrmApp, halter: BezugHalter) {
         Box(Modifier.weight(1f)) { AuswahlFeld(halter.wert?.name ?: stringResource(R.string.zuordnen), if (halter.wert?.objektId != null) Symbole.Gebaeude else Symbole.Person, halter.wert == null) { offen = true } }
         if (halter.wert != null) SymbolKnopf(Symbole.Kreuz, stringResource(R.string.entfernen), Farben.Text) { halter.wert = null }
     }
-    if (!offen) return
-    ModalBottomSheet({ offen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Farben.Grund) {
+    if (offen) BezugBlatt(app, stringResource(R.string.zuordnen), true, true, { offen = false }) { halter.wert = it }
+}
+
+/** Kontakt oder Objekt suchen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun BezugBlatt(app: CrmApp, platzhalter: String, kontakte: Boolean, objekte: Boolean, schliessen: () -> Unit, waehlen: (Bezug) -> Unit) {
+    ModalBottomSheet(schliessen, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Farben.Grund) {
         var q by remember { mutableStateOf("") }
         var fehler by remember { mutableStateOf<Exception?>(null) }
         val treffer by produceState<List<Pair<Bezug, String?>>?>(null, q) {
             delay(300)
             try {
                 fehler = null
-                value = app.api.objekte(q, null).zeilen.take(if (q.isBlank()) 0 else 15).map { Bezug(it.name, null, it.id) to it.info } +
-                    app.api.kontakte(q.trim(), null).zeilen.take(30).map { Bezug(it.name, it.id, null) to it.info }
+                // Beides zusammen: Objekte erst zu einem Suchwort, sonst stünden die Kontakte weit unten.
+                val o = if (!objekte || (kontakte && q.isBlank())) emptyList() else app.api.objekte(q.trim(), null).zeilen.take(if (kontakte) 15 else 40)
+                val k = if (!kontakte) emptyList() else app.api.kontakte(q.trim(), null).zeilen.take(30)
+                value = o.map { Bezug(it.name, null, it.id, it.adresse) to it.info } + k.map { Bezug(it.name, it.id, null) to it.info }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -253,14 +269,14 @@ private fun BezugFeld(app: CrmApp, halter: BezugHalter) {
             }
         }
         Column(Modifier.fillMaxSize().imePadding()) {
-            Eingabe(q, { q = it }, stringResource(R.string.zuordnen), mitFokus().padding(horizontal = 16.dp), Symbole.Suche, suche = true, maxLaenge = 100)
+            Eingabe(q, { q = it }, platzhalter, mitFokus().padding(horizontal = 16.dp), Symbole.Suche, suche = true, maxLaenge = 100)
             FehlerZeile(fehler)
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
                 val liste = treffer
                 if (liste == null) { if (fehler == null) item { Warten(null) {} } }
                 else if (liste.isEmpty()) item { Hinweis(stringResource(R.string.nichts_gefunden)) }
                 else items(liste) { (b, info) ->
-                    Row(Modifier.fillMaxWidth().clickable { halter.wert = b; offen = false }.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { waehlen(b); schliessen() }.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         SymbolFeld(if (b.objektId != null) Symbole.Gebaeude else Symbole.Person)
                         Column(Modifier.weight(1f)) {
                             Text(b.name, style = Schrift.Zeile, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -48,6 +48,8 @@ fun MehrSeite(app: CrmApp, nav: NavHostController, ich: Ich?) {
             }
             GruppenTitel(stringResource(R.string.app_name))
             Karte {
+                MenueZeile(Symbole.Kalender, stringResource(R.string.kalender)) { nav.navigate(ZielKalender) }
+                Trennlinie()
                 MenueZeile(Symbole.Haken, stringResource(R.string.aufgaben)) { nav.navigate(ZielAufgaben) }
                 Trennlinie()
                 MenueZeile(Symbole.Extern, stringResource(R.string.crm_im_browser)) { context.webseite(BuildConfig.CRM_URL) }

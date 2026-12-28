@@ -24,7 +24,21 @@ const val STATUS_ERLEDIGT = "Erledigt"
     val id: Int, val titel: String, val bezug: String? = null, val faellig: String? = null, val ton: String, val erledigt: Boolean, val zustaendig: String? = null,
 )
 
-@Serializable data class Termin(val art: String, val id: Int, val titel: String, val info: String? = null, val zeit: String, val ton: String, val erledigt: Boolean)
+/** @param link Seite im CRM für Einträge aus Property Care, die App hat dafür noch keine eigene. */
+@Serializable data class Termin(
+    val art: String, val id: Int, val titel: String, val info: String? = null, val zeit: String, val ton: String, val erledigt: Boolean,
+    val ganztags: Boolean = false, val erinnert: Boolean = false, val link: String? = null,
+)
+@Serializable data class Tag(val datum: String, val eintraege: List<Termin>)
+@Serializable data class TerminArt(val id: Int, val name: String, val haupt: Boolean)
+
+@Serializable data class TerminDetail(
+    val id: Int, val aufgabe: Boolean, val titel: String, val zeit: String, val marken: List<Marke>, val erledigt: Boolean,
+    val kontaktId: Int? = null, val kontaktName: String? = null, val telefon: String? = null,
+    val objektId: Int? = null, val objektName: String? = null, val objektInfo: String? = null, val ort: String? = null, val route: String? = null,
+    val erinnerungVorbei: Boolean, val zustaendig: String? = null, val serie: String? = null, val folgende: Int, val loeschbar: Boolean, val notiz: String? = null,
+    val eingabe: TerminEingabe,
+)
 
 @Serializable data class Heute(
     val datum: String, val neu: Int, val anfragen: List<Anfrage>, val termine: List<Termin>, val aufgabenOffen: Int, val aufgaben: List<Aufgabe>,
@@ -54,7 +68,7 @@ const val STATUS_ERLEDIGT = "Erledigt"
 )
 
 @Serializable data class Objekt(
-    val id: Int, val name: String, val info: String? = null, val preis: String, val flaeche: String? = null, val status: Marke? = null, val interessenten: Int,
+    val id: Int, val name: String, val info: String? = null, val preis: String, val flaeche: String? = null, val status: Marke? = null, val interessenten: Int, val adresse: String? = null,
 )
 @Serializable data class Objekte(val gesamt: Int, val status: List<Auswahl>, val zeilen: List<Objekt>)
 
@@ -69,4 +83,13 @@ const val STATUS_ERLEDIGT = "Erledigt"
 @Serializable data class AufgabeEingabe(
     val titel: String, val datum: String? = null, val uhrzeit: String? = null, val kontaktId: Int? = null, val objektId: Int? = null, val zustaendig: String? = null,
 )
+/** Uhrzeiten als HH:mm(:ss), Datum als JJJJ-MM-TT. Ohne id entsteht ein neuer Eintrag. */
+@Serializable data class TerminEingabe(
+    val id: Int? = null, val aufgabe: Boolean = false, val kategorieId: Int? = null, val titel: String? = null,
+    val datum: String? = null, val von: String? = null, val bis: String? = null, val kontaktId: Int? = null, val objektId: Int? = null, val dealId: Int? = null,
+    val ort: String? = null, val zustaendig: String? = null, val erinnerungen: List<Int> = emptyList(), val notiz: String? = null,
+    val wiederholung: String? = null, val wiederholungBis: String? = null,
+)
+@Serializable data class VerschiebenEingabe(val datum: String, val uhrzeit: String?)
+@Serializable data class LoeschenEingabe(val folgende: Boolean)
 @Serializable data class EintragEingabe(val text: String, val anruf: Boolean, val kontaktId: Int? = null, val objektId: Int? = null)
