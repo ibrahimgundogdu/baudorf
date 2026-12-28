@@ -89,7 +89,7 @@ public class AuthorizationController(
             return RedirectToPage("/Account/AccessDenied", new { app = client.DisplayName });
         }
 
-        var identity = await BuildIdentityAsync(user, client.ClientId, request.GetScopes());
+        var identity = await BuildIdentityAsync(user, client, request.GetScopes());
 
         // Dauerhafte Autorisierung (implizite Zustimmung) wiederverwenden oder anlegen —
         // ermöglicht das gezielte Widerrufen von Refresh-Tokens pro Konto/Anwendung.
@@ -138,9 +138,8 @@ public class AuthorizationController(
                 OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
 
         // Claims frisch aufbauen → geänderte Rollen/Namen greifen beim nächsten Refresh.
-        var identity = await BuildIdentityAsync(user, client.ClientId, result.Principal!.GetScopes());
+        var identity = await BuildIdentityAsync(user, client, result.Principal!.GetScopes());
         identity.SetAuthorizationId(result.Principal!.GetAuthorizationId());
-        identity.SetResources(result.Principal!.GetResources());
 
         return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
@@ -217,7 +216,7 @@ public class AuthorizationController(
 
     // ---------------------------------------------------------------------------------------
 
-    private async Task<ClaimsIdentity> BuildIdentityAsync(BaudorfUser user, string clientId, ImmutableArray<string> scopes)
+    private async Task<ClaimsIdentity> BuildIdentityAsync(BaudorfUser user, ClientApp client, ImmutableArray<string> scopes)
     {
         var identity = new ClaimsIdentity(
             authenticationType: TokenValidationParameters.DefaultAuthenticationType,
@@ -230,14 +229,20 @@ public class AuthorizationController(
                 .SetClaim(Claims.Name, user.AnzeigeName)
                 .SetClaim(Claims.GivenName, user.Vorname)
                 .SetClaim(Claims.FamilyName, user.Nachname)
-                .SetClaims(Claims.Role, [.. await appRoles.GetRolesAsync(user.Id, clientId)]);
+                .SetClaims(Claims.Role, [.. await appRoles.GetRolesAsync(user.Id, client.RollenClientId)]);
 
         // "amr": Anwendungen sehen, ob die Anmeldung mit zweitem Faktor geschützt ist.
         identity.SetClaims(Claims.AuthenticationMethodReference,
             user.TwoFactorEnabled ? ["otp", "mfa"] : ["otp"]);
 
         identity.SetScopes(scopes);
-        identity.SetDestinations(GetDestinations);
+        // Apps rufen mit dem Zugriffstoken eine API auf: Empfänger setzen und den zweiten Faktor mitgeben,
+        // weil die API (anders als die Portale) kein Identitätstoken sieht.
+        var api = !string.IsNullOrWhiteSpace(client.ApiEmpfaenger);
+        if (api) identity.SetResources(client.ApiEmpfaenger!);
+        identity.SetDestinations(c => api && c.Type == Claims.AuthenticationMethodReference
+            ? [Destinations.AccessToken, Destinations.IdentityToken]
+            : GetDestinations(c));
         return identity;
     }
 

@@ -18,6 +18,39 @@ public class EingangService(CrmDbContext db, ILogger<EingangService> logger)
     public IQueryable<Eingang> Sichtbar(ClaimsPrincipal u) =>
         u.DarfCare() ? db.Eingaenge : db.Eingaenge.Where(e => e.Quelle != EingangQuellen.Care);
 
+    /// <summary>Status ändern: wer sich zuerst kümmert, wird zuständig. Speichern muss der Aufrufer.</summary>
+    public static void StatusSetzen(Eingang e, string status, string ich)
+    {
+        e.Status = status;
+        var fertig = status == EingangStatus.Erledigt;
+        e.ErledigtAm = fertig ? Zeit.Jetzt : null;
+        e.ErledigtVon = fertig ? ich : null;
+        if (status != EingangStatus.Neu) e.Zustaendig ??= ich;
+    }
+
+    public static string ArtTon(string art) => art switch
+    {
+        EingangArten.Widerruf => "red",
+        EingangArten.Objektanfrage => "gold",
+        EingangArten.Registrierung or EingangArten.Zugangsanfrage => "violet",
+        EingangArten.Anfrage => "blue",
+        _ => "gray",
+    };
+
+    public static string StatusTon(string status) => status switch { EingangStatus.Neu => "amber", EingangStatus.Erledigt => "green", _ => "blue" };
+
+    public static string AntwortBetreff(Eingang e) => "Re: " + (e.Betreff ?? e.Art) + (e.Quelle == EingangQuellen.Care ? "" : " · Baudorf Immobilien");
+
+    /// <summary>Nummer für tel:-Links, null ohne Ziffern.</summary>
+    public static string? Waehlbar(string? nummer)
+    {
+        var z = new string((nummer ?? "").Replace("(0)", "").Where(c => char.IsAsciiDigit(c) || c == '+').ToArray());
+        return z.Any(char.IsAsciiDigit) ? z : null;
+    }
+
+    /// <summary>Nummer für wa.me, nur bei deutschen Mobilnummern.</summary>
+    public static string? WhatsApp(string? nummer) => IstMobil(nummer ?? "") ? "49" + Ziffern(nummer)[1..] : null;
+
     /// <summary>null = in Ordnung, sonst Grund der Ablehnung.</summary>
     public static string? Pruefen(EingangDaten d)
     {

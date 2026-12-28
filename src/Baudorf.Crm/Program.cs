@@ -1,5 +1,6 @@
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Services;
+using Baudorf.Crm.Services.App;
 using Baudorf.Crm.Services.Care;
 using Baudorf.Crm.Services.Web;
 using Baudorf.PropertyCare.Data;
@@ -162,12 +163,24 @@ builder.Services.AddAuthentication(o =>
         o.MapInboundClaims = false;
         o.TokenValidationParameters.ValidTypes = ["at+jwt"];
         o.TokenValidationParameters.ClockSkew = TimeSpan.FromMinutes(1);
+    })
+    // Nur für /api/app: Zugriffstoken der Android-App für eine angemeldete Person.
+    .AddJwtBearer(AppApi.Schema, o =>
+    {
+        o.Authority = authority;
+        o.Audience = AppApi.Empfaenger;
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters.ValidTypes = ["at+jwt"];
+        o.TokenValidationParameters.ClockSkew = TimeSpan.FromMinutes(1);
+        o.TokenValidationParameters.NameClaimType = "name";
+        o.TokenValidationParameters.RoleClaimType = "role";
     });
 
 builder.Services.AddAuthorization(o =>
 {
     o.AddPolicy(EingangApi.Schema, p => p.AddAuthenticationSchemes(EingangApi.Schema).RequireAuthenticatedUser()
         .RequireAssertion(c => c.User.FindAll("scope").SelectMany(s => s.Value.Split(' ')).Contains(EingangOptions.Scope)));
+    o.AddPolicy(AppApi.Schema, p => p.AddAuthenticationSchemes(AppApi.Schema).RequireAuthenticatedUser().RequireRole(CrmRollen.Alle));
     // Jede Seite verlangt eine CRM-Rolle aus Baudorf ID (Baudorf ID lässt ohne Rolle gar nicht erst durch).
     o.AddPolicy(CrmRollen.PolicyZugang, p => p.RequireAuthenticatedUser().RequireRole(CrmRollen.Alle));
     o.AddPolicy(CrmRollen.PolicyBearbeiten, p => p.RequireRole(CrmRollen.Admin, CrmRollen.Vertrieb));
@@ -251,6 +264,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapEingangApi();
+app.MapAppApi();
 app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous();
 
 app.Run();

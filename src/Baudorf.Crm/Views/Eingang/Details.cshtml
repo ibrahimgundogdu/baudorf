@@ -1,14 +1,13 @@
 @model EingangVm
 @{
     var e = Model.Eingang;
-    var care = e.Quelle == EingangQuellen.Care;
     ViewData["Title"] = e.Name;
     var basis = (string)ViewData["Basis"]!;
     ViewData["Nav"] = basis switch { "/web/eingang" => "web-eingang", "/care/eingang" => "care-eingang", _ => "eingang" };
     var bearbeiten = User.KannBearbeiten();
-    var tel = e.Telefon is null ? null : new string(e.Telefon.Where(c => char.IsAsciiDigit(c) || c == '+').ToArray());
-    var wa = EingangService.Ziffern(e.Telefon) is ['0', '1', '5' or '6' or '7', ..] z ? "49" + z[1..] : null;
-    var betreff = "Re: " + (e.Betreff ?? e.Art) + (care ? "" : " · Baudorf Immobilien");
+    var tel = EingangService.Waehlbar(e.Telefon);
+    var wa = EingangService.WhatsApp(e.Telefon);
+    var betreff = EingangService.AntwortBetreff(e);
 }
 <div class="record">
   <div class="record-main">

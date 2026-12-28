@@ -1,0 +1,58 @@
+package de.baudorf.crm
+
+import android.app.Application
+import android.os.SystemClock
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import de.baudorf.crm.daten.Anmeldung
+import de.baudorf.crm.daten.Api
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import okhttp3.OkHttpClient
+import java.time.Duration
+import java.util.Locale
+
+class CrmApp : Application() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val netz by lazy {
+        OkHttpClient.Builder().callTimeout(Duration.ofSeconds(30)).followRedirects(false)
+            .addInterceptor { it.proceed(it.request().newBuilder().header("User-Agent", "BaudorfCRM/${BuildConfig.VERSION_NAME}").build()) }
+            .build()
+    }
+    val anmeldung by lazy { Anmeldung(this, netz, scope) }
+    val api by lazy { Api(netz, anmeldung, ::sprache) }
+
+    /** Anzahl neuer Anfragen für das Abzeichen in der Leiste. */
+    val neu = MutableStateFlow(0)
+
+    /** Die App fragt nach jedem Start und nach zwei Minuten im Hintergrund nach Fingerabdruck oder PIN. */
+    val entsperrt = MutableStateFlow(false)
+
+    override fun onCreate() {
+        super.onCreate()
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            private var weg = 0L
+            override fun onStop(owner: LifecycleOwner) { weg = SystemClock.elapsedRealtime() }
+            override fun onStart(owner: LifecycleOwner) {
+                if (weg > 0 && SystemClock.elapsedRealtime() - weg > SPERRE_NACH) entsperrt.value = false
+            }
+        })
+    }
+
+    fun abmelden() {
+        anmeldung.abmelden()
+        neu.value = 0
+        entsperrt.value = false
+    }
+
+    /** "de" oder "en": gewählte Sprache, sonst die des Geräts. */
+    fun sprache(): String = if ((AppCompatDelegate.getApplicationLocales()[0] ?: Locale.getDefault()).language == "de") "de" else "en"
+
+    private companion object {
+        const val SPERRE_NACH = 2 * 60 * 1000L
+    }
+}

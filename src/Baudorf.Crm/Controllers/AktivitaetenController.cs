@@ -67,13 +67,7 @@ public class AktivitaetenController(CrmDbContext db, KalenderService kalender) :
             Fehler(faelligAm is null ? "Bitte ein Datum wählen." : "Das Ende muss nach dem Beginn liegen.");
             return Zurueck(returnUrl, "/kalender");
         }
-        // Notizen ohne Titel: erste Zeile als Titel
-        if (titel is null)
-        {
-            var ersteZeile = beschreibung!.Split('\n')[0].Trim();
-            titel = ersteZeile.Length > 120 ? ersteZeile[..117] + "…" : ersteZeile;
-            if (ersteZeile == beschreibung.Trim()) beschreibung = null;
-        }
+        if (titel is null) (titel, beschreibung) = KalenderService.NotizTitel(beschreibung!);
         if (kontaktId is not null && !await db.Kontakte.AnyAsync(k => k.Id == kontaktId)) kontaktId = null;
         if (objektId is not null && !await db.Objekte.AnyAsync(o => o.Id == objektId)) objektId = null;
         if (dealId is not null && !await db.Deals.AnyAsync(d => d.Id == dealId)) dealId = null;

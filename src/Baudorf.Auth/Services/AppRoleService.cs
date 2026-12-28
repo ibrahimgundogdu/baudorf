@@ -23,7 +23,7 @@ public class AppRoleService(
     /// </summary>
     public async Task EnsureDefaultRoleAsync(string userId, ClientApp client, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(client.DefaultRole)) return;
+        if (string.IsNullOrWhiteSpace(client.DefaultRole) || client.RollenVon is not null) return;
         if (await db.UserAppRoles.AnyAsync(r => r.UserId == userId && r.ClientId == client.ClientId, ct)) return;
         db.UserAppRoles.Add(new UserAppRole { UserId = userId, ClientId = client.ClientId, Rolle = client.DefaultRole });
         await db.SaveChangesAsync(ct);
@@ -40,7 +40,7 @@ public class AppRoleService(
 
     /// <summary>Darf das Konto die Anwendung überhaupt nutzen?</summary>
     public async Task<bool> HasAccessAsync(string userId, ClientApp client, CancellationToken ct = default) =>
-        !client.RequireRole || (await GetRolesAsync(userId, client.ClientId, ct)).Count > 0;
+        !client.RequireRole || (await GetRolesAsync(userId, client.RollenClientId, ct)).Count > 0;
 
     public IReadOnlyList<ClientApp> Clients => clients.All;
 }

@@ -50,6 +50,13 @@ public static partial class Sprache
     public static Task Middleware(HttpContext ctx, Func<Task> next)
     {
         var req = ctx.Request;
+        // Die App schickt ihre Sprache im Kopf mit und kennt keine Cookies.
+        if (req.Path.StartsWithSegments("/api/app"))
+        {
+            CultureInfo.CurrentCulture = De;
+            CultureInfo.CurrentUICulture = req.Headers.AcceptLanguage.ToString().StartsWith("en", StringComparison.OrdinalIgnoreCase) ? En : De;
+            return next();
+        }
         string? wahl = req.Query["lang"];
         if (wahl is "de" or "en")
         {

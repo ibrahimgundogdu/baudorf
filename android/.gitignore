@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+*.apk
+*.aab
+# Signaturschlüssel und Firebase-Konfiguration nie einchecken
+*.jks
+*.keystore
+keystore.properties
+google-services.json

@@ -1,0 +1,182 @@
+package de.baudorf.crm.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import de.baudorf.crm.CrmApp
+import de.baudorf.crm.R
+import de.baudorf.crm.daten.Ich
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+@Serializable data object ZielHeute
+@Serializable data object ZielEingang
+@Serializable data object ZielKontakte
+@Serializable data object ZielObjekte
+@Serializable data object ZielMehr
+@Serializable data object ZielAufgaben
+@Serializable data class ZielAnfrage(val id: Int)
+@Serializable data class ZielKontakt(val id: Int)
+@Serializable data class ZielObjekt(val id: Int)
+@Serializable data class ZielAufgabeNeu(val kontaktId: Int? = null, val objektId: Int? = null, val bezug: String? = null)
+@Serializable data class ZielEintragNeu(val anruf: Boolean, val kontaktId: Int? = null, val objektId: Int? = null, val bezug: String? = null)
+
+private class Reiter(val ziel: Any, val text: Int, val symbol: ImageVector)
+
+private val Reiterleiste = listOf(
+    Reiter(ZielHeute, R.string.heute, Symbole.Haus),
+    Reiter(ZielEingang, R.string.eingang, Symbole.Post),
+    Reiter(ZielKontakte, R.string.kontakte, Symbole.Personen),
+    Reiter(ZielObjekte, R.string.objekte, Symbole.Gebaeude),
+    Reiter(ZielMehr, R.string.mehr, Symbole.Mehr),
+)
+
+/** Alles hinter Anmeldung und Sperre. */
+@Composable
+fun Hauptteil(app: CrmApp) {
+    val nav = rememberNavController()
+    val scope = rememberCoroutineScope()
+    val leiste = remember { SnackbarHostState() }
+    val rueckgaengig = stringResource(R.string.rueckgaengig)
+    val neu by app.neu.collectAsStateWithLifecycle()
+    var ich by remember { mutableStateOf<Ich?>(null) }
+    val hier = nav.currentBackStackEntryAsState().value?.destination
+    // Beim Start ohne Netz fehlt die Antwort noch: dann beim nächsten Seitenwechsel wieder versuchen.
+    LaunchedEffect(hier?.id) {
+        if (ich == null) try {
+            ich = app.api.ich().also { app.neu.value = it.neu }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Ohne Netz zeigt jede Seite ihren eigenen Hinweis.
+        }
+    }
+    val meldung: (String, (() -> Unit)?) -> Unit = remember(rueckgaengig) {
+        { text, zurueck ->
+            scope.launch {
+                leiste.currentSnackbarData?.dismiss()
+                if (leiste.showSnackbar(text, if (zurueck != null) rueckgaengig else null, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) zurueck?.invoke()
+            }
+        }
+    }
+    val mitLeiste = hier == null || Reiterleiste.any { hier.hasRoute(it.ziel::class) }
+
+    CompositionLocalProvider(LocalMeldung provides meldung) {
+        Scaffold(
+            containerColor = Farben.Grund, contentWindowInsets = WindowInsets.statusBars,
+            snackbarHost = {
+                // Auf Unterseiten über der Fußleiste, damit die Meldung keine Knöpfe verdeckt.
+                SnackbarHost(leiste, if (mitLeiste) Modifier else Modifier.navigationBarsPadding().padding(bottom = 76.dp)) {
+                    Snackbar(it, containerColor = Farben.Tinte, contentColor = Farben.Weiss, actionColor = Farben.GoldFlaeche, shape = RoundedCornerShape(14.dp))
+                }
+            },
+            bottomBar = { if (mitLeiste) Navigation(hier, neu) { ziel -> nav.reiter(ziel) } },
+        ) { rand ->
+            NavHost(nav, ZielHeute, Modifier.fillMaxSize().padding(rand).consumeWindowInsets(rand)) {
+                composable<ZielHeute> { HeuteSeite(app, nav) }
+                composable<ZielEingang> { EingangSeite(app, nav, ich?.bearbeiten == true) }
+                composable<ZielKontakte> { KontakteSeite(app, nav) }
+                composable<ZielObjekte> { ObjekteSeite(app, nav) }
+                composable<ZielMehr> { MehrSeite(app, nav, ich) }
+                composable<ZielAufgaben> { AufgabenSeite(app, nav) }
+                composable<ZielAnfrage> { AnfrageSeite(app, nav, it.toRoute<ZielAnfrage>().id, ich?.bearbeiten == true) }
+                composable<ZielKontakt> { KontaktSeite(app, nav, it.toRoute<ZielKontakt>().id) }
+                composable<ZielObjekt> { ObjektSeite(app, nav, it.toRoute<ZielObjekt>().id) }
+                composable<ZielAufgabeNeu> { AufgabeNeuSeite(app, nav, it.toRoute()) }
+                composable<ZielEintragNeu> { EintragNeuSeite(app, nav, it.toRoute()) }
+            }
+        }
+    }
+}
+
+/** Reiter wechseln, jeder Reiter merkt sich seine Stelle. */
+fun NavHostController.reiter(ziel: Any) = navigate(ziel) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+@Composable
+private fun Navigation(hier: NavDestination?, neu: Int, wechseln: (Any) -> Unit) {
+    Column(Modifier.background(Farben.Weiss)) {
+        Trennlinie()
+        Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(66.dp).padding(horizontal = 8.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            Reiterleiste.forEach { r ->
+                val gewaehlt = hier?.hierarchy?.any { it.hasRoute(r.ziel::class) } ?: (r.ziel == ZielHeute)
+                val name = stringResource(r.text)
+                val neuText = stringResource(R.string.neu_zahl, neu)
+                val zeigeZahl = r.ziel == ZielEingang && neu > 0
+                Column(
+                    Modifier.weight(1f).selectable(gewaehlt, role = Role.Tab) { wechseln(r.ziel) }
+                        .semantics { if (zeigeZahl) contentDescription = "$name, $neuText" },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(58.dp, 32.dp).background(if (gewaehlt) Farben.GoldFlaeche else Color.Transparent, RoundedCornerShape(16.dp)), Alignment.Center) {
+                        Icon(r.symbol, null, Modifier.size(22.dp), tint = if (gewaehlt) Farben.Gold else Farben.Text)
+                        if (zeigeZahl) Box(Modifier.offset(12.dp, (-9).dp).background(Farben.Rot, RoundedCornerShape(8.dp)).padding(horizontal = 5.dp)) {
+                            Text(if (neu > 99) "99+" else "$neu", style = Schrift.Mini.copy(fontSize = 10.sp, lineHeight = 14.sp), color = Farben.Weiss)
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(name, style = Schrift.Mini, color = if (gewaehlt) Farben.Tinte else Farben.Text, maxLines = 1)
+                }
+            }
+        }
+    }
+}

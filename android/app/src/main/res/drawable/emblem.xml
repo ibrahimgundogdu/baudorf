@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Baudorf-Emblem in Gold, nachgezeichnet nach baudorf-emblem-gold.png -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="72dp" android:height="72dp" android:viewportWidth="180" android:viewportHeight="180">
+<path android:strokeWidth="13" android:pathData="M90,11.5a78.5,78.5 0,1 1,-0.01 0z"><aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="8" android:startY="90" android:endX="172" android:endY="90"><item android:offset="0" android:color="#C9AE7C"/><item android:offset="0.18" android:color="#C4A46B"/><item android:offset="0.45" android:color="#C4A46B"/><item android:offset="0.5" android:color="#EBDDC0"/><item android:offset="0.55" android:color="#C4A46B"/><item android:offset="1" android:color="#B8965A"/></gradient></aapt:attr></path>
+<path android:fillColor="#C4A46B" android:pathData="M52,90l6,4.5V147h-6z"/>
+<path android:fillColor="#D9BF8E" android:pathData="M59.2,95l6,4.5V150h-6z"/>
+<path android:fillColor="#C4A46B" android:pathData="M84,48l6,4.5V163h-6z"/>
+<path android:fillColor="#D9BF8E" android:pathData="M91.2,53l6,4.5V163h-6z"/>
+<path android:fillColor="#C4A46B" android:pathData="M115,90l6,4.5V147h-6z"/>
+<path android:fillColor="#D9BF8E" android:pathData="M122.2,95l6,4.5V144h-6z"/>
+</vector>

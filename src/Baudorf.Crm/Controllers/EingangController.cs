@@ -98,13 +98,9 @@ public class EingangController(CrmDbContext db, EingangService eingang, CareStat
     {
         if (await LadenAsync(id) is not { } e) return NotFound();
         if (!EingangStatus.Alle.Contains(status)) return BadRequest();
-        e.Status = status;
-        var fertig = status == EingangStatus.Erledigt;
-        e.ErledigtAm = fertig ? Zeit.Jetzt : null;
-        e.ErledigtVon = fertig ? Ich : null;
-        if (status != EingangStatus.Neu) e.Zustaendig ??= Ich;
+        EingangService.StatusSetzen(e, status, Ich);
         await db.SaveChangesAsync();
-        Hinweis(fertig ? "Als erledigt markiert." : "Änderungen gespeichert.");
+        Hinweis(status == EingangStatus.Erledigt ? "Als erledigt markiert." : "Änderungen gespeichert.");
         return Redirect($"{Basis}/{id}");
     }
 

@@ -1,0 +1,88 @@
+package de.baudorf.crm.daten
+
+import de.baudorf.crm.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+
+sealed class ApiFehler(ursache: Throwable? = null) : Exception(ursache) {
+    class KeinNetz(ursache: Throwable? = null) : ApiFehler(ursache)
+    class Abgemeldet : ApiFehler()
+    class KeinZugriff : ApiFehler()
+    class NichtGefunden : ApiFehler()
+
+    /** Die Uhr des Geräts geht so falsch, dass die Anmeldung nicht geprüft werden kann. */
+    class Uhrzeit : ApiFehler()
+
+    /** @param grund fertiger Text des Servers in der gewählten Sprache */
+    class Server(val code: Int, val grund: String?) : ApiFehler()
+}
+
+/** Schnittstelle des CRM unter /api/app. Texte kommen fertig übersetzt vom Server. */
+class Api(private val netz: OkHttpClient, private val anmeldung: Anmeldung, private val sprache: () -> String) {
+    val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+
+    suspend fun ich(): Ich = holen("ich")
+    suspend fun heute(): Heute = holen("heute")
+
+    suspend fun eingang(filter: String, seite: Int = 1): Anfragen = holen("eingang", "filter" to filter, "seite" to "$seite")
+    suspend fun anfrage(id: Int): AnfrageDetail = holen("eingang/$id")
+    suspend fun anfrageStatus(id: Int, status: String): AnfrageDetail = senden("eingang/$id/status", StatusEingabe(status))
+    suspend fun anfrageNotiz(id: Int, notiz: String): AnfrageDetail = senden("eingang/$id/notiz", NotizEingabe(notiz))
+
+    suspend fun aufgaben(filter: String): Aufgaben = holen("aufgaben", "filter" to filter)
+    suspend fun aufgabeErledigt(id: Int, erledigt: Boolean) { abrufen("aufgaben/$id/erledigt", json.encodeToString(ErledigtEingabe(erledigt))) }
+    suspend fun aufgabeNeu(eingabe: AufgabeEingabe) { abrufen("aufgaben", json.encodeToString(eingabe)) }
+    suspend fun eintragNeu(eingabe: EintragEingabe) { abrufen("eintraege", json.encodeToString(eingabe)) }
+    suspend fun personen(): List<String> = holen("personen")
+
+    suspend fun kontakte(q: String, rolle: Int?, seite: Int = 1): Kontakte = holen("kontakte", "q" to q, "rolle" to rolle?.toString(), "seite" to "$seite")
+    suspend fun kontakt(id: Int): KontaktDetail = holen("kontakte/$id")
+    suspend fun objekte(q: String, status: Int?): Objekte = holen("objekte", "q" to q, "status" to status?.toString())
+    suspend fun objekt(id: Int): ObjektDetail = holen("objekte/$id")
+
+    private suspend inline fun <reified T> holen(pfad: String, vararg werte: Pair<String, String?>): T = json.decodeFromString(abrufen(pfad, null, *werte))
+    private suspend inline fun <reified E, reified T> senden(pfad: String, eingabe: E): T = json.decodeFromString(abrufen(pfad, json.encodeToString(eingabe)))
+
+    private suspend fun abrufen(pfad: String, daten: String?, vararg werte: Pair<String, String?>): String {
+        val url = "${BuildConfig.CRM_URL}/api/app/$pfad".toHttpUrl().newBuilder()
+            .apply { werte.forEach { (name, wert) -> if (!wert.isNullOrBlank()) addQueryParameter(name, wert) } }.build()
+        for (versuch in 0..1) {
+            // Abgelehntes Token (z. B. nach einer Rollenänderung): einmal frisch holen, dann aufgeben.
+            val token = anmeldung.token(erneuern = versuch > 0)
+            val anfrage = Request.Builder().url(url)
+                .header("Authorization", "Bearer $token")
+                .header("Accept-Language", sprache())
+                .apply { if (daten != null) post(daten.toRequestBody(JSON)) }.build()
+            val (code, text) = withContext(Dispatchers.IO) {
+                try {
+                    netz.newCall(anfrage).execute().use { it.code to it.body.string() }
+                } catch (e: IOException) {
+                    throw ApiFehler.KeinNetz(e)
+                }
+            }
+            when (code) {
+                in 200..299 -> return text
+                401 -> continue
+                403 -> throw ApiFehler.KeinZugriff()
+                404 -> throw ApiFehler.NichtGefunden()
+                else -> throw ApiFehler.Server(code, runCatching { json.decodeFromString<Grund>(text).grund }.getOrNull())
+            }
+        }
+        throw ApiFehler.KeinZugriff()
+    }
+
+    @Serializable
+    private data class Grund(val grund: String)
+
+    private companion object {
+        val JSON = "application/json; charset=utf-8".toMediaType()
+    }
+}

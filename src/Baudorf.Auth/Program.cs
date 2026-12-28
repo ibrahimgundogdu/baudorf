@@ -87,7 +87,8 @@ builder.Services.AddOpenIddict()
         o.SetAuthorizationEndpointUris("connect/authorize")
          .SetTokenEndpointUris("connect/token")
          .SetUserInfoEndpointUris("connect/userinfo")
-         .SetEndSessionEndpointUris("connect/logout");
+         .SetEndSessionEndpointUris("connect/logout")
+         .SetRevocationEndpointUris("connect/revoke");
 
         o.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow().AllowClientCredentialsFlow()
          .RequireProofKeyForCodeExchange();
@@ -182,6 +183,9 @@ var clientOrigins = app.Services.GetRequiredService<IClientCatalog>().All
     .Where(u => Uri.TryCreate(u, UriKind.Absolute, out _))
     .Select(u => new Uri(u).GetLeftPart(UriPartial.Authority))
     .Distinct().ToList();
+// Apps kehren über ein eigenes Schema zurück (de.baudorf.crm:/…): Chrome prüft form-action auch für diese Weiterleitung.
+var appSchemes = app.Services.GetRequiredService<IClientCatalog>().Mobile
+    .SelectMany(c => c.RedirectUris).Select(u => new Uri(u).Scheme + ":").Distinct();
 var csp = string.Join("; ",
     "default-src 'self'",
     "img-src 'self' data:",
@@ -189,7 +193,7 @@ var csp = string.Join("; ",
     "script-src 'self' https://challenges.cloudflare.com",
     "frame-src https://challenges.cloudflare.com " + string.Join(' ', clientOrigins),
     "connect-src 'self' https://challenges.cloudflare.com",
-    "form-action 'self' " + string.Join(' ', clientOrigins),
+    "form-action 'self' " + string.Join(' ', clientOrigins.Concat(appSchemes)),
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "object-src 'none'");

@@ -1684,5 +1684,15 @@ public static partial class Sprache
         ["Zeitplan der Immobilien-Nachlassbetreuung"] = "Timeline of inherited property care",
         ["Zitat"] = "Quote",
         ["Übersicht aller Leistungen"] = "Overview of all services",
+
+        // --- Android-App
+        ["Orte"] = "Places",
+        ["Regionen"] = "Regions",
+        ["Umkreis"] = "Radius",
+        ["Auf Anfrage"] = "On request",
+        ["Verkaufsvorgang"] = "Deal",
+        ["Passendes Suchprofil"] = "Matching search profile",
+        ["Dieser Eintrag ist nicht mehr vorhanden."] = "This entry no longer exists.",
+        ["Dieser Status ist nicht bekannt."] = "This status is not known.",
     };
 }

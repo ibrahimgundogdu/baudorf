@@ -119,6 +119,13 @@ public class KalenderService(CrmDbContext db, CareStatus care, IServiceProvider 
     public static string Titel(Aktivitaet a) =>
         a.Kategorie?.Name is { } k && (a.Titel == k || a.Titel.StartsWith(k + ": ")) ? Sprache.T(k) + a.Titel[k.Length..] : a.Titel;
 
+    /// <summary>Notiz ohne Titel: die erste Zeile wird der Titel, ist sie der ganze Text, entfällt die Beschreibung.</summary>
+    public static (string Titel, string? Beschreibung) NotizTitel(string text)
+    {
+        var ersteZeile = text.Trim().Split('\n')[0].Trim();
+        return ersteZeile.Length > 120 ? (ersteZeile[..117] + "…", text) : (ersteZeile, ersteZeile == text.Trim() ? null : text);
+    }
+
     public static string? Adresse(Data.Objekt o) => string.IsNullOrWhiteSpace(o.Strasse) && string.IsNullOrWhiteSpace(o.Ort) ? null : Fmt.Adresse(o);
 
     public static string? Bezug(Aktivitaet a) => a.Objekt?.Anzeigename ?? a.Kontakt?.Anzeigename;

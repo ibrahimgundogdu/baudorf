@@ -28,7 +28,7 @@ public static class AuthSeeder
         var catalog = services.GetRequiredService<IClientCatalog>();
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("AuthSeeder");
 
-        foreach (var client in catalog.All)
+        foreach (var client in catalog.All.Concat(catalog.Mobile))
         {
             var descriptor = new OpenIddictApplicationDescriptor
             {
@@ -42,6 +42,7 @@ public static class AuthSeeder
                     Permissions.Endpoints.Authorization,
                     Permissions.Endpoints.EndSession,
                     Permissions.Endpoints.Token,
+                    Permissions.Endpoints.Revocation,
                     Permissions.GrantTypes.AuthorizationCode,
                     Permissions.GrantTypes.RefreshToken,
                     Permissions.ResponseTypes.Code,
