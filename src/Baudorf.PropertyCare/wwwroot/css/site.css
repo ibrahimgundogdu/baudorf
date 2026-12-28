@@ -18,8 +18,8 @@ img, video { max-width: 100%; display: block; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3, h4 { margin: 0; font-weight: 300; letter-spacing: -0.025em; line-height: 1.08; color: var(--deep); }
-/* Überschriften: jedes Wort groß (Wunsch Baudorf) */
-h1, h2, h3, .cap { text-transform: capitalize; }
+/* Englische Überschriften: jedes Wort groß. Deutsche folgen der normalen Rechtschreibung (Wunsch Baudorf). */
+:is(h1, h2, h3, .cap):lang(en) { text-transform: capitalize; }
 p { margin: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: 16px; top: -60px; z-index: 100; background: var(--deep); color: #fff; padding: 10px 16px; border-radius: var(--r-sm); }
@@ -68,10 +68,11 @@ p { margin: 0; }
 .nav { position: sticky; top: 0; z-index: 40; background: rgba(251, 250, 246, .92); border-bottom: 1px solid rgba(216, 220, 214, .7); }
 @supports (backdrop-filter: blur(1px)) { .nav { background: rgba(251, 250, 246, .78); -webkit-backdrop-filter: saturate(1.4) blur(18px); backdrop-filter: saturate(1.4) blur(18px); } }
 .nav__in { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 84px; }
-.logo { display: inline-flex; flex-direction: column; gap: 3px; text-decoration: none; color: var(--deep); line-height: 1; }
-.logo__name { font-size: 19px; font-weight: 600; letter-spacing: .28em; }
-.logo__sub { font-size: 9.5px; font-weight: 500; letter-spacing: .42em; color: var(--gold-dk); }
-.logo--light { color: var(--ivory); }
+/* Firmenlogo als Bild; der Text darin bleibt für Vorleseprogramme erhalten */
+.logo { --logo: url("/img/logo-ink.webp"); display: inline-flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--deep); line-height: 1; }
+.logo__name { width: 129px; height: 38px; font-size: 0; background: var(--logo) left center / contain no-repeat; }
+.logo__sub { padding-left: 1px; font-size: 9.5px; font-weight: 500; letter-spacing: .4em; white-space: nowrap; color: var(--gold-dk); }
+.logo--light { --logo: url("/img/logo-cream.webp"); color: var(--ivory); }
 .logo--light .logo__sub { color: var(--gold-lt); }
 .nav__links { display: flex; gap: 34px; }
 .nav__links a, .nav__portal { font-size: 14.5px; text-decoration: none; color: var(--ink); opacity: .86; transition: opacity .2s; }
@@ -85,7 +86,7 @@ p { margin: 0; }
 .lang a.is-active { opacity: 1; color: var(--deep); }
 .nav__burger { display: none; background: transparent; border: 1px solid var(--line); border-radius: 50%; width: 42px; height: 42px; place-items: center; cursor: pointer; }
 .has-hero .nav { position: absolute; left: 0; right: 0; background: transparent; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.nav--light .logo { color: var(--ivory); }
+.nav--light .logo { --logo: url("/img/logo-cream.webp"); color: var(--ivory); }
 .nav--light .logo__sub { color: var(--gold-lt); }
 .nav--light .nav__links a, .nav--light .nav__portal { color: var(--ivory); }
 .nav--light .lang { color: rgba(251, 250, 246, .7); }
@@ -103,7 +104,8 @@ p { margin: 0; }
 .menu__lang a.is-active { opacity: 1; color: var(--gold-lt); }
 body.menu-open .nav { z-index: 70; }
 body.menu-open { overflow: hidden; }
-body.menu-open .nav .logo { color: var(--ivory); }
+body.menu-open .nav .logo { --logo: url("/img/logo-cream.webp"); color: var(--ivory); }
+body.menu-open .nav .logo__sub { color: var(--gold-lt); }
 body.menu-open .nav .nav__burger { color: var(--ivory); border-color: rgba(251, 250, 246, .3); }
 
 /* ---------- Hero (Video) ---------- */
@@ -645,7 +647,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .has-hero .nav { position: fixed; transition: background .3s, border-color .3s; }
 .has-hero.is-scrolled .nav { background: rgba(251, 250, 246, .92); border-color: rgba(216, 220, 214, .7); }
 @supports (backdrop-filter: blur(1px)) { .has-hero.is-scrolled .nav { background: rgba(251, 250, 246, .8); -webkit-backdrop-filter: saturate(1.4) blur(18px); backdrop-filter: saturate(1.4) blur(18px); } }
-.is-scrolled .nav--light .logo { color: var(--deep); }
+.is-scrolled .nav--light .logo { --logo: url("/img/logo-ink.webp"); color: var(--deep); }
 .is-scrolled .nav--light .logo__sub { color: var(--gold-dk); }
 .is-scrolled .nav--light .nav__links a, .is-scrolled .nav--light .nav__portal { color: var(--ink); }
 .is-scrolled .nav--light .lang { color: var(--muted); }

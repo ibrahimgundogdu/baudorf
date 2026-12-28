@@ -73,7 +73,7 @@
   </section>
 
   <section class="panel">
-    <div class="panel__h"><h2>@T("Person Einladen", "Invite a Person")</h2></div>
+    <div class="panel__h"><h2>@T("Person einladen", "Invite a Person")</h2></div>
     <form method="post" asp-antiforgery="true" action="/verwaltung/zugaenge/einladen" class="za-form za-form--grid">
       <div class="field"><label for="e-obj">@T("Objekt", "Property")</label>
         <select id="e-obj" name="objektId" required>
@@ -120,7 +120,7 @@
   }
 
   <section class="panel panel--flush">
-    <div class="panel__h panel__h--pad"><h2>@T("Zugänge Je Objekt", "Access by Property")</h2></div>
+    <div class="panel__h panel__h--pad"><h2>@T("Zugänge je Objekt", "Access by Property")</h2></div>
     <table class="table table--log">
       <thead><tr><th>@T("Objekt", "Property")</th><th>@T("Person", "Person")</th><th>@T("Rolle", "Role")</th><th>@T("Konto", "Account")</th><th></th></tr></thead>
       <tbody>
@@ -150,7 +150,7 @@
   @if (Model.Bearbeitet.Count > 0)
   {
     <section class="panel panel--flush">
-      <div class="panel__h panel__h--pad"><h2>@T("Zuletzt Bearbeitete Anfragen", "Recently Handled Requests")</h2></div>
+      <div class="panel__h panel__h--pad"><h2>@T("Zuletzt bearbeitete Anfragen", "Recently Handled Requests")</h2></div>
       <table class="table table--log">
         <thead><tr><th>@T("Person", "Person")</th><th>@T("Objekt laut Anfrage", "Property as stated")</th><th>@T("Ergebnis", "Outcome")</th><th>@T("Notiz", "Note")</th></tr></thead>
         <tbody>
