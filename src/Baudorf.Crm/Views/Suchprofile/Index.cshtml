@@ -1,0 +1,131 @@
+@model SuchprofileVm
+@{
+    ViewData["Title"] = T("Suchprofile");
+    ViewData["Nav"] = "suchprofile";
+    var bearbeiten = User.KannBearbeiten();
+    string Url(string? tab = null, int? preis = -1, int? merkmal = -1, int seite = 1, string? q = "§")
+    {
+        var p = new List<string>();
+        var (t, k, m, s) = (tab ?? Model.Tab, preis == -1 ? Model.Preis : preis, merkmal == -1 ? Model.Merkmal : merkmal, q == "§" ? Model.Q : q);
+        if (t != "alle") p.Add("tab=" + t);
+        if (!string.IsNullOrEmpty(s)) p.Add("q=" + Uri.EscapeDataString(s));
+        if (k is not null) p.Add("preis=" + k);
+        if (m is not null) p.Add("merkmal=" + m);
+        if (seite > 1) p.Add("seite=" + seite);
+        return "/suchprofile" + (p.Count > 0 ? "?" + string.Join("&", p) : "");
+    }
+    var zurueck = Uri.EscapeDataString(Url(seite: Model.Seite));
+    // Ohne Schreibrecht führt die Zeile zum Kontakt, dort steht das Profil zum Lesen
+    string Ziel(Suchprofil s) => bearbeiten ? $"/suchprofile/{s.Id}?returnUrl={zurueck}" : $"/kontakte/{s.KontaktId}?tab=suchprofile";
+    string Preis(int i) => SuchprofilService.Spanne(SuchprofilService.Preisstufen[i - 1].Von, SuchprofilService.Preisstufen[i - 1].Bis, Fmt.EuroKurz)!;
+    var klassen = (Suchprofil s) => s.Merkmale.Where(m => m.Merkmal.Gruppe == "Assetklasse").Select(m => T(m.Merkmal.Name)).ToList();
+    var gefiltert = Model.Preis is not null || Model.Merkmal is not null || Model.Q is not null;
+    (string Key, string Text)[] tabs = [("alle", "Alle"), ("treffer", "Mit Treffern"), ("ohne", "Ohne Treffer"), ("pausiert", "Pausiert")];
+}
+@functions {
+    static Microsoft.AspNetCore.Html.IHtmlContent Treffer(SuchprofilZeile z, bool lang)
+    {
+        var (ton, text) = !z.Profil.Aktiv ? ("amber", T("Pausiert")) : z.Treffer > 0 ? ("green", SuchprofilService.Objekte(z.Treffer)) : ("", T(lang ? "Keine Treffer" : "Keine"));
+        return new Microsoft.AspNetCore.Html.HtmlString(ton == "" ? $"<span class=\"{(lang ? "tag tag-gray" : "muted")}\">{text}</span>" : $"<span class=\"tag tag-{ton}\">{text}</span>");
+    }
+}
+<header class="page-head">
+  <div class="title-row">
+    <span class="rec rec-violet rec-lg"><svg class="i"><use href="#i-search" /></svg></span>
+    <h1 class="title">@T("Suchprofile")</h1>
+  </div>
+  <div class="head-actions">
+    @if (bearbeiten) { <a class="btn btn-primary" href="/suchprofile/neu?returnUrl=@zurueck" aria-label="@T("Neues Suchprofil")"><svg class="i"><use href="#i-plus" /></svg><span class="hide-sm">@T("Neues Suchprofil")</span></a> }
+  </div>
+</header>
+
+<div class="viewbar sp-leiste">
+  <nav class="segmented" aria-label="@T("Suchprofile filtern")">
+    @foreach (var (key, text) in tabs)
+    {
+      <a class="seg @(Model.Tab == key ? "active" : "")" aria-current="@(Model.Tab == key ? "page" : "false")" href="@Url(tab: key)">@T(text) <span class="seg-n">@Model.Zahlen[key].ToString("#,##0", Fmt.De)</span></a>
+    }
+  </nav>
+  <form method="get" action="/suchprofile" class="search-inline" role="search">
+    @if (Model.Tab != "alle") { <input type="hidden" name="tab" value="@Model.Tab" /> }
+    @if (Model.Preis is not null) { <input type="hidden" name="preis" value="@Model.Preis" /> }
+    @if (Model.Merkmal is not null) { <input type="hidden" name="merkmal" value="@Model.Merkmal" /> }
+    <svg class="i"><use href="#i-search" /></svg>
+    <input type="search" name="q" value="@Model.Q" placeholder="@T("Kontakt oder Ort suchen")" aria-label="@T("Kontakt oder Ort suchen")" />
+  </form>
+  <div class="sp-filter">
+    <details class="dropdown">
+      <summary class="chip @(Model.Preis is not null ? "chip-on" : "")">@(Model.Preis is >= 1 and <= 4 ? Preis(Model.Preis.Value) : T("Kaufpreis"))<svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+      <div class="menu">
+        <a class="@(Model.Preis is null ? "on" : "")" href="@Url(preis: null)">@T("Alle")</a>
+        @for (var i = 1; i <= SuchprofilService.Preisstufen.Length; i++) { <a class="@(Model.Preis == i ? "on" : "")" href="@Url(preis: i)">@Preis(i)</a> }
+      </div>
+    </details>
+    <details class="dropdown">
+      <summary class="chip @(Model.Merkmal is not null ? "chip-on" : "")">@T(Model.Merkmale.FirstOrDefault(m => m.Id == Model.Merkmal)?.Name ?? "Assetklasse")<svg class="i i-12"><use href="#i-chevron-down" /></svg></summary>
+      <div class="menu menu-scroll">
+        <a class="@(Model.Merkmal is null ? "on" : "")" href="@Url(merkmal: null)">@T("Alle")</a>
+        @foreach (var m in Model.Merkmale) { <a class="@(m.Id == Model.Merkmal ? "on" : "")" href="@Url(merkmal: m.Id)">@T(m.Name)</a> }
+      </div>
+    </details>
+    @if (gefiltert) { <a class="chip chip-ghost" href="@Url(preis: null, merkmal: null, q: null)"><svg class="i i-12"><use href="#i-x" /></svg>@T("Filter zurücksetzen")</a> }
+  </div>
+</div>
+
+@if (Model.Zeilen.Count == 0)
+{
+  <div class="card empty empty-lg"><svg class="i"><use href="#i-search" /></svg><p>@T(gefiltert ? "Keine Suchprofile gefunden." : Model.Tab == "pausiert" ? "Kein Suchprofil ist pausiert." : "Keine Suchprofile.")</p></div>
+}
+else
+{
+  <div class="table-wrap">
+    <table class="grid sp-tab">
+      <thead><tr><th>@T("Kontakt")</th><th>@T("Sucht In")</th><th>@T("Kaufpreis")</th><th>@T("Faktor")</th><th>@T("Assetklasse")</th><th>@T("Treffer")</th><th>@T("Angelegt")</th></tr></thead>
+      <tbody>
+        @foreach (var z in Model.Zeilen)
+        {
+          var s = z.Profil;
+          var name = s.Kontakt.Anzeigename ?? T("Ohne Namen");
+          var k = klassen(s);
+          <tr data-href="@Ziel(s)">
+            <td><a href="@Ziel(s)" class="cell-name"><span class="av av-20 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span><span class="truncate">@name</span></a></td>
+            <td>@if (SuchprofilService.Lage(s) is { } lage) { <span class="sp-ort" title="@lage"><svg class="i i-12"><use href="#i-pin" /></svg><span class="truncate">@lage</span></span> } else { <span class="muted">@T("Offen")</span> }</td>
+            <td>@if (SuchprofilService.Spanne(s.KaufpreisVon, s.KaufpreisBis, Fmt.EuroKurz) is { } p) { @p } else { <span class="muted">@T("Offen")</span> }</td>
+            <td>@if (SuchprofilService.Spanne(s.FaktorVon, s.FaktorBis, v => Fmt.Zahl(v)) is { } f) { @f } else { <span class="muted">@T("Offen")</span> }</td>
+            <td>@if (k.Count == 0) { <span class="muted">@T("Offen")</span> } else { <div class="tags"><span class="tag tag-gray">@k[0]</span>@if (k.Count > 1) { <span class="tag tag-gray" title="@string.Join(", ", k.Skip(1))">+@(k.Count - 1)</span> }</div> }</td>
+            <td>@Treffer(z, false)</td>
+            <td class="muted">@Fmt.Datum(s.ErstelltAm)</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mlist">
+    @foreach (var z in Model.Zeilen)
+    {
+      var s = z.Profil;
+      var name = s.Kontakt.Anzeigename ?? T("Ohne Namen");
+      var preis = SuchprofilService.Spanne(s.KaufpreisVon, s.KaufpreisBis, Fmt.EuroKurz);
+      var faktor = SuchprofilService.Spanne(s.FaktorVon, s.FaktorBis, v => Fmt.Zahl(v));
+      var zweite = string.Join(", ", new[] { preis, faktor is null ? null : $"{T("Faktor")} {faktor}" }.Where(x => x is not null));
+      if (zweite == "") { zweite = string.Join(", ", klassen(s).Take(2)); }
+      <a class="mrow sp-mrow" href="@Ziel(s)">
+        <span class="av av-28 av-@Fmt.Farbe(name)">@Fmt.Initialen(name)</span>
+        <span class="row-main">
+          <span class="row-title">@name</span>
+          <span class="row-sub">@(SuchprofilService.Lage(s) ?? T("Ort offen"))</span>
+          @if (zweite != "") { <span class="row-sub">@zweite</span> }
+        </span>
+        @Treffer(z, true)
+      </a>
+    }
+  </div>
+
+  <div class="pager">
+    <span class="muted">@(Model.Gesamt == 1 ? T("1 Suchprofil") : TF("{0} Suchprofile", Model.Gesamt.ToString("#,##0", Fmt.De)))@(Model.Seiten > 1 ? ", " + TF("Seite {0} von {1}", Model.Seite, Model.Seiten) : "")</span>
+    <span class="grow"></span>
+    @if (Model.Seite > 1) { <a class="btn btn-secondary btn-sm" href="@Url(seite: Model.Seite - 1)"><svg class="i"><use href="#i-chevron-left" /></svg>@T("Zurück")</a> }
+    @if (Model.Seite < Model.Seiten) { <a class="btn btn-secondary btn-sm" href="@Url(seite: Model.Seite + 1)">@T("Weiter")<svg class="i"><use href="#i-chevron-right" /></svg></a> }
+  </div>
+}

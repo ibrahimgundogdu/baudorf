@@ -50,7 +50,6 @@ public sealed partial class Protokollant(IHttpContextAccessor http, NpgsqlDataSo
         [(Bereiche.Crm, "KontaktRolle")] = ("Kontakt", "KontaktId", "Rolle"),
         [(Bereiche.Crm, "KontaktMerkmal")] = ("Kontakt", "KontaktId", "Merkmal"),
         [(Bereiche.Crm, "KontaktBeziehung")] = ("Kontakt", "KontaktId", "Beziehung"),
-        [(Bereiche.Crm, "Suchprofil")] = ("Kontakt", "KontaktId", "Suchprofil"),
         [(Bereiche.Crm, "SuchprofilMerkmal")] = ("Suchprofil", "SuchprofilId", "Merkmal"),
         [(Bereiche.Crm, "SuchprofilObjektart")] = ("Suchprofil", "SuchprofilId", "Objektart"),
         [(Bereiche.Crm, "Energieausweis")] = ("Objekt", "ObjektId", "Energieausweis"),
@@ -75,7 +74,7 @@ public sealed partial class Protokollant(IHttpContextAccessor http, NpgsqlDataSo
     /// Wird so ein Datensatz endgültig gelöscht (Löschwunsch, Spam), bleibt nur, wer ihn wann gelöscht hat:
     /// Name und frühere Werte verschwinden auch aus dem Protokoll.
     /// </summary>
-    private static readonly HashSet<string> Personen = ["Kontakt", "Eingang", "ApplicationUser", "Zugangsanfrage"];
+    private static readonly HashSet<string> Personen = ["Kontakt", "Suchprofil", "Eingang", "ApplicationUser", "Zugangsanfrage"];
 
     private static readonly string[] NamensFelder =
         ["Anzeigename", "AnzeigeName", "Titel", "TitelDe", "Bezeichnung", "FrageDe", "Name", "Label", "Raum", "Text", "Key", "Schluessel", "Slug", "VonPfad", "Dateiname", "FileName", "Alt", "Email", "Plattform", "Art"];
@@ -105,7 +104,7 @@ public sealed partial class Protokollant(IHttpContextAccessor http, NpgsqlDataSo
 
         List<Feldwechsel> felder;
         if (!teil) felder = await FelderAsync(db, et, art, vorher, nachher, null, ct);
-        else if (art != EntityState.Modified && (typ is "Suchprofil" or "Energieausweis")) felder = await FelderAsync(db, et, art, vorher, nachher, t.Teil, ct);
+        else if (art != EntityState.Modified && typ is "Energieausweis") felder = await FelderAsync(db, et, art, vorher, nachher, t.Teil, ct);
         else if (art == EntityState.Added) felder = [new(TeilName(typ, t.Teil, werte), null, await KurztextAsync(db, typ, werte, ct))];
         else if (art == EntityState.Deleted) felder = [new(TeilName(typ, t.Teil, werte), await KurztextAsync(db, typ, werte, ct), null)];
         else if (typ is "Kommunikation" or "Adresse")
@@ -113,13 +112,13 @@ public sealed partial class Protokollant(IHttpContextAccessor http, NpgsqlDataSo
             var (alt, neu) = (await KurztextAsync(db, typ, vorher!, ct), await KurztextAsync(db, typ, werte, ct));
             felder = alt == neu ? [] : [new(TeilName(typ, t.Teil, werte), alt, neu)];
         }
-        else felder = await FelderAsync(db, et, art, vorher, nachher, typ is "Energieausweis" or "Suchprofil" ? t.Teil : $"{t.Teil}|{await KurztextAsync(db, typ, werte, ct)}", ct);
+        else felder = await FelderAsync(db, et, art, vorher, nachher, typ is "Energieausweis" ? t.Teil : $"{t.Teil}|{await KurztextAsync(db, typ, werte, ct)}", ct);
 
         if (art == EntityState.Modified && felder.Count == 0) return null;
         if (!teil) return new(typ, Schluessel(et, werte), true, art,
             typ == nameof(Deal) ? await VerweisAsync(db, db.Model.FindEntityType(typeof(Data.Objekt))!, werte["ObjektId"], ct) : Name(werte), felder);
 
-        // Zum Datensatz hinauf, höchstens zwei Stufen (Merkmal → Suchprofil → Kontakt)
+        // Zum Datensatz hinauf, höchstens zwei Stufen
         var (eltern, id) = (t.Eltern, werte[t.Fk]);
         if (Teile.TryGetValue((bereich, eltern), out var oben) && await ZeileAsync(db, eltern, id, ct) is { } zeile) (eltern, id) = (oben.Eltern, zeile[oben.Fk]);
         return id is null ? null : new(eltern, Text(id)!, false, art, null, felder);
@@ -165,7 +164,6 @@ public sealed partial class Protokollant(IHttpContextAccessor http, NpgsqlDataSo
     {
         "Kommunikation" => w.GetValue<string>("Kanal"),
         "ObjektKontakt" => w.GetValue<string>("Rolle"),
-        "SuchprofilMerkmal" or "SuchprofilObjektart" => $"Suchprofil|{teil}",
         _ => teil,
     };
 
@@ -282,7 +280,9 @@ public sealed partial class Protokollant(IHttpContextAccessor http, NpgsqlDataSo
                 else if (bereich == Bereiche.Care) felder = [];
             }
             else if (db.Model.GetEntityTypes().FirstOrDefault(t => t.ClrType.Name == g.Key.Entitaet) is { } et && Kennung(et, g.Key.Id) is { } id)
-                name = await ZeileAsync(db, g.Key.Entitaet, id, ct) is { } z ? Name(z) ?? name : name;
+                name = await ZeileAsync(db, g.Key.Entitaet, id, ct) is not { } z ? name
+                    // Suchprofile heißen im Altbestand fast alle gleich, erkennbar ist nur, wer sucht
+                    : g.Key.Entitaet == nameof(Suchprofil) ? await VerweisAsync(db, db.Model.FindEntityType(typeof(Kontakt))!, z["KontaktId"], ct) : Name(z) ?? name;
 
             zeilen.Add(new()
             {

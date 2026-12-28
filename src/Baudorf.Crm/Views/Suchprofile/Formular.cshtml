@@ -1,0 +1,139 @@
+@model SuchprofilForm
+@{
+    var neu = Model.Id == 0;
+    var titel = neu ? T("Neues Suchprofil") : Model.KontaktName ?? T("Suchprofil");
+    ViewData["Title"] = titel;
+    ViewData["Nav"] = "suchprofile";
+    var zurueck = Model.ReturnUrl is { } u && Url.IsLocalUrl(u) ? u : "/suchprofile";
+    var klassen = Model.Merkmale.Where(m => m.Gruppe == "Assetklasse").ToList();
+    var strategien = Model.Merkmale.Where(m => m.Gruppe != "Assetklasse").ToList();
+    var ausgewaehlt = Model.MerkmalIds.ToHashSet();
+    var mehr = Model.FlaecheVon is not null || Model.FlaecheBis is not null || Model.FaktorVon is not null || Model.ObjektartIds.Count > 0
+        || Model.Notiz is not null || strategien.Any(m => ausgewaehlt.Contains(m.Id));
+    var json = System.Text.Json.JsonSerializer.Serialize(klassen.Select(m => new { id = m.Id, name = T(m.Name) }));
+    string Fehler(string feld) => ViewData.ModelState.TryGetValue(feld, out var e) && e.Errors.Count > 0 ? "input-validation-error" : "";
+    void Betrag(string name, string titelText, string? wert, string? einheit)
+    {
+        <label class="field"><span>@T(titelText)</span>
+          <span class="sp-betrag"><input class="input @Fehler(name)" name="@name" value="@wert" inputmode="decimal" autocomplete="off" data-zahl="@(einheit ?? "faktor")" />@if (einheit is not null) { <i>@einheit</i> }</span>
+          <span class="err">@(ViewData.ModelState.TryGetValue(name, out var e) ? e.Errors.FirstOrDefault()?.ErrorMessage : null)</span>
+        </label>
+    }
+}
+<form method="post" asp-antiforgery="true" action="@(neu ? "/suchprofile/neu" : $"/suchprofile/{Model.Id}")" class="sp" data-suchprofil>
+  <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+  <header class="sp-kopf">
+    <a class="icon-btn sp-nur-schmal" href="@zurueck" aria-label="@T("Zurück")"><svg class="i"><use href="#i-chevron-left" /></svg></a>
+    <nav class="sp-pfad"><svg class="i"><use href="#i-search" /></svg><a href="/suchprofile">@T("Suchprofile")</a><svg class="i i-12"><use href="#i-chevron-right" /></svg><h1 class="truncate">@titel</h1></nav>
+    <span class="grow"></span>
+    @if (!neu && User.IsInRole(CrmRollen.Admin))
+    {
+      <button class="btn btn-secondary sp-weg" type="submit" formnovalidate formaction="/suchprofile/@Model.Id/loeschen" data-confirm="@T("Suchprofil endgültig löschen?")"><svg class="i sp-nur-schmal"><use href="#i-trash" /></svg><span>@T("Löschen")</span></button>
+    }
+    <a class="btn btn-secondary sp-nur-breit" href="@zurueck">@T("Abbrechen")</a>
+    <button class="btn btn-primary sp-nur-breit" type="submit"><svg class="i"><use href="#i-check-square" /></svg>@T("Speichern")</button>
+  </header>
+
+  <div class="sp-form">
+    <div class="sp-innen">
+      @if (!ViewData.ModelState.IsValid)
+      {
+        <div class="alert alert-err" role="alert"><svg class="i"><use href="#i-alert" /></svg><span>@(ViewData.ModelState.TryGetValue("", out var allg) && allg.Errors.Count > 0 ? allg.Errors[0].ErrorMessage : T("Bitte die markierten Felder prüfen."))</span></div>
+      }
+      <section>
+        <h2>@T("Wer Sucht")</h2>
+        <div class="sp-wer">
+          <div class="field">
+            <span>@T("Kontakt")</span>
+            <div class="picker" data-picker="/suche/kontakte">
+              <input class="input @Fehler("KontaktId")" type="text" name="KontaktName" value="@Model.KontaktName" placeholder="@T("Kontakt suchen …")" aria-label="@T("Kontakt")" autocomplete="off" data-picker-text />
+              <input type="hidden" name="KontaktId" value="@Model.KontaktId" data-picker-id />
+              <div class="picker-list" data-picker-list hidden></div>
+            </div>
+            <span asp-validation-for="KontaktId" class="err"></span>
+          </div>
+          <fieldset class="checks sp-pillen"><legend>@T("Kauf oder Miete")</legend>
+            @foreach (var (wert, text) in new[] { ("Kauf", "Kauf"), ("Miete", "Miete"), ("", "Beides") })
+            {
+              <label class="check-pill"><input type="radio" name="Vermarktungsart" value="@wert" checked="@((Model.Vermarktungsart ?? "") == wert)" /><span>@T(text)</span></label>
+            }
+          </fieldset>
+        </div>
+      </section>
+
+      <section>
+        <h2>@T("Wo")</h2>
+        <div class="field">
+          <span id="sp-orte">@T("Orte und Regionen")</span>
+          <div class="sp-chips picker" data-chips="orte">
+            <input class="sp-roh" name="Orte" value="@Model.Orte" aria-labelledby="sp-orte" placeholder="@T("Ort, Region oder Bundesland …")" />
+          </div>
+          <span class="hint" data-orte-hinweis hidden></span>
+        </div>
+        <fieldset class="checks sp-pillen"><legend>@T("Umkreis um jeden Ort")</legend>
+          <label class="check-pill"><input type="radio" name="Umkreis" value="" checked="@string.IsNullOrEmpty(Model.Umkreis)" /><span>@T("Nur der Ort")</span></label>
+          @foreach (var km in SuchprofilService.Umkreise) { <label class="check-pill"><input type="radio" name="Umkreis" value="@km" checked="@(Model.Umkreis == km.ToString())" /><span>@km km</span></label> }
+          <label class="check-pill"><input type="radio" name="Umkreis" value="x" checked="@(Model.Umkreis == "x")" /><span>@T("Anderer")</span></label>
+          <span class="sp-betrag sp-anderer"><input class="input @Fehler("UmkreisKm")" name="UmkreisKm" value="@Model.UmkreisKm" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="@T("Umkreis in km")" /><i>km</i></span>
+        </fieldset>
+        <span asp-validation-for="UmkreisKm" class="err"></span>
+      </section>
+
+      <section>
+        <h2>@T("Wie Viel")</h2>
+        <div class="sp-drei">
+          @{ Betrag("KaufpreisVon", "Kaufpreis von", Model.KaufpreisVon, "€"); Betrag("KaufpreisBis", "Kaufpreis bis", Model.KaufpreisBis, "€"); Betrag("FaktorBis", "Faktor bis", Model.FaktorBis, null); }
+        </div>
+      </section>
+
+      <section>
+        <h2>@T("Was")</h2>
+        <div class="field">
+          <span id="sp-klasse">@T("Assetklasse")</span>
+          <div class="sp-chips picker" data-chips="merkmal" data-options="@json">
+            @foreach (var m in klassen.Where(m => ausgewaehlt.Contains(m.Id))) { <input type="hidden" name="MerkmalIds" value="@m.Id" /> }
+          </div>
+        </div>
+        <details class="sp-mehr-angaben" open="@(mehr || !ViewData.ModelState.IsValid)">
+          <summary><span><strong>@T("Weitere Angaben")</strong><small>@T("Fläche, Objektart, Strategie, Faktor von, Bezeichnung, Notiz")</small></span><svg class="i"><use href="#i-chevron-down" /></svg></summary>
+          <div>
+            <div class="sp-drei">
+              @{ Betrag("FlaecheVon", "Fläche von", Model.FlaecheVon, "m²"); Betrag("FlaecheBis", "Fläche bis", Model.FlaecheBis, "m²"); Betrag("FaktorVon", "Faktor von", Model.FaktorVon, null); }
+            </div>
+            <fieldset class="checks"><legend>@T("Objektart")</legend>
+              @foreach (var o in Model.Objektarten) { <label class="check-pill"><input type="checkbox" name="ObjektartIds" value="@o.Id" checked="@Model.ObjektartIds.Contains(o.Id)" /><span>@T(o.Name)</span></label> }
+            </fieldset>
+            <fieldset class="checks"><legend>@T("Strategie")</legend>
+              @foreach (var m in strategien) { <label class="check-pill"><input type="checkbox" name="MerkmalIds" value="@m.Id" checked="@ausgewaehlt.Contains(m.Id)" /><span>@T(m.Name)</span></label> }
+            </fieldset>
+            <label class="field"><span>@T("Bezeichnung")</span><input class="input" name="Bezeichnung" value="@Model.Bezeichnung" maxlength="200" /></label>
+            <label class="field"><span>@T("Notiz")</span><textarea class="input" name="Notiz" rows="3" maxlength="4000">@Model.Notiz</textarea></label>
+          </div>
+        </details>
+      </section>
+
+      <label class="switch sp-schalter">
+        <span class="grow"><strong>@T("Im Matching Berücksichtigen")</strong><small>@T("Ausschalten, wenn gerade nicht gesucht wird")</small></span>
+        <input type="checkbox" name="Aktiv" value="true" checked="@Model.Aktiv" /><span class="switch-ui"></span>
+      </label>
+      <input type="hidden" name="Aktiv" value="false" />
+
+      @if (!neu)
+      {
+        <p class="sp-kontakt"><a class="link" href="/kontakte/@Model.KontaktId?tab=suchprofile">@T("Zum Kontakt")</a></p>
+        <vc:herkunft bereich="crm" entitaet="Suchprofil" id="@Model.Id" karte="true" />
+      }
+    </div>
+  </div>
+
+  <aside class="sp-rechts" data-treffer-seite aria-label="@T("Passende Objekte")">
+    <button type="button" class="icon-btn sp-nur-schmal sp-zu" data-treffer-zu aria-label="@T("Schließen")"><svg class="i"><use href="#i-x" /></svg></button>
+    <div data-treffer><partial name="_Treffer" model="Model.Vorschau" /></div>
+  </aside>
+
+  <footer class="sp-fuss">
+    <div aria-live="polite"><svg class="i"><use href="#i-check-square" /></svg><span data-treffer-kurz></span><button type="button" class="link" data-treffer-auf>@T("Ansehen")</button></div>
+    <button class="btn btn-primary" type="submit">@T("Speichern")</button>
+  </footer>
+</form>
+@section Skripte { <script src="~/js/suchprofile.js" asp-append-version="true"></script> }

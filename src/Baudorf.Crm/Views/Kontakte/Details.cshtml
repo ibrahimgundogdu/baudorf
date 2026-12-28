@@ -7,7 +7,7 @@
     var bearbeiten = User.KannBearbeiten();
     var adresse = k.Adressen.OrderByDescending(a => a.IstPrimaer).FirstOrDefault();
     var offeneDeals = k.Deals.Where(d => !d.Phase.IstAbschluss && !d.Phase.IstVerloren).ToList();
-    var aktiveProfile = k.Suchprofile.Where(s => s.Aktiv).ToList();
+    var profile = k.Suchprofile.OrderByDescending(s => s.Aktiv).ThenByDescending(s => s.ErstelltAm).ToList();
     string Tab(string t) => Model.Tab == t ? "tab-link active" : "tab-link";
     var self = $"/kontakte/{k.Id}";
 }
@@ -58,7 +58,7 @@
       <a class="@Tab("aktivitaet")" href="@self">@T("Aktivität")</a>
       <a class="@Tab("aufgaben")" href="@self?tab=aufgaben">@T("Aufgaben") <span class="tab-n">@Model.OffeneAufgaben.Count</span></a>
       <a class="@Tab("deals")" href="@self?tab=deals">@T("Deals") <span class="tab-n">@k.Deals.Count</span></a>
-      <a class="@Tab("suchprofile")" href="@self?tab=suchprofile">@T("Suchprofile") <span class="tab-n">@aktiveProfile.Count</span></a>
+      <a class="@Tab("suchprofile")" href="@self?tab=suchprofile">@T("Suchprofile") <span class="tab-n">@profile.Count</span></a>
       <a class="@Tab("matching")" href="@self?tab=matching">@T("Matching") <span class="tab-n">@Model.Matches.Count</span></a>
       @if (k.IstFirma) { <a class="@Tab("mitarbeiter")" href="@self?tab=mitarbeiter">@T("Mitarbeiter") <span class="tab-n">@k.Mitarbeiter.Count</span></a> }
     </nav>
@@ -103,19 +103,33 @@
           break;
 
         case "suchprofile":
-          @if (aktiveProfile.Count == 0)
+          var hierher = Uri.EscapeDataString($"{self}?tab=suchprofile");
+          @if (bearbeiten && profile.Count > 0)
           {
-            <div class="empty"><svg class="i"><use href="#i-search" /></svg><p>@T("Kein aktives Suchprofil.")</p></div>
+            <div class="sp-knopfzeile"><a class="btn btn-secondary" href="/suchprofile/neu?kontaktId=@k.Id&returnUrl=@hierher"><svg class="i"><use href="#i-plus" /></svg>@T("Weiteres Suchprofil")</a></div>
           }
-          @foreach (var s in aktiveProfile)
+          @if (profile.Count == 0)
           {
+            <div class="empty"><svg class="i"><use href="#i-search" /></svg><p>@T("Noch kein Suchprofil.")</p>
+              @if (bearbeiten) { <a class="btn btn-secondary" href="/suchprofile/neu?kontaktId=@k.Id&returnUrl=@hierher"><svg class="i"><use href="#i-plus" /></svg>@T("Neues Suchprofil")</a> }
+            </div>
+          }
+          @foreach (var s in profile)
+          {
+            var passend = Model.Matches.Where(m => m.Profil.Id == s.Id).Select(m => m.Objekt.Id).Distinct().Count();
             <div class="card profile">
-              <div class="card-head"><h3>@(s.Bezeichnung ?? T("Suchprofil"))</h3>@if (s.Vermarktungsart is not null) { <span class="tag tag-gray">@T(s.Vermarktungsart)</span> }</div>
+              <div class="card-head"><h3>@(s.Bezeichnung ?? T("Suchprofil"))</h3><div class="sp-kopf-rechts">
+                @if (s.Vermarktungsart is not null) { <span class="tag tag-gray">@T(s.Vermarktungsart)</span> }
+                @if (!s.Aktiv) { <span class="tag tag-amber">@T("Pausiert")</span> }
+                else if (passend > 0) { <a class="tag tag-green" href="@self?tab=matching">@SuchprofilService.Objekte(passend)</a> }
+                else { <span class="tag tag-gray">@T("Keine Treffer")</span> }
+                @if (bearbeiten) { <a class="btn btn-secondary btn-sm" href="/suchprofile/@s.Id?returnUrl=@hierher">@T("Bearbeiten")</a> }
+              </div></div>
               <dl class="kv">
-                @if (s.Orte is not null || s.Regionen is not null) { <dt>@T("Lage")</dt><dd>@string.Join(", ", new[] { s.Orte, s.Regionen }.Where(x => x != null))@(s.RadiusKm is not null ? $" · {s.RadiusKm} km" + (s.RadiusOrt is null ? "" : TF(" um {0}", s.RadiusOrt)) : "")</dd> }
-                @if (s.KaufpreisVon is not null || s.KaufpreisBis is not null) { <dt>@T("Kaufpreis")</dt><dd>@Fmt.EuroKurz(s.KaufpreisVon) – @Fmt.EuroKurz(s.KaufpreisBis)</dd> }
-                @if (s.FlaecheVon is not null || s.FlaecheBis is not null) { <dt>@T("Fläche")</dt><dd>@Fmt.Qm(s.FlaecheVon) – @Fmt.Qm(s.FlaecheBis)</dd> }
-                @if (s.FaktorVon is not null || s.FaktorBis is not null) { <dt>@T("Faktor")</dt><dd>@Fmt.Zahl(s.FaktorVon) – @Fmt.Zahl(s.FaktorBis)</dd> }
+                @if (SuchprofilService.Lage(s) is { } lage) { <dt>@T("Lage")</dt><dd>@lage</dd> }
+                @if (SuchprofilService.Spanne(s.KaufpreisVon, s.KaufpreisBis, Fmt.EuroKurz) is { } preis) { <dt>@T("Kaufpreis")</dt><dd>@preis</dd> }
+                @if (SuchprofilService.Spanne(s.FlaecheVon, s.FlaecheBis, Fmt.Qm) is { } flaeche) { <dt>@T("Fläche")</dt><dd>@flaeche</dd> }
+                @if (SuchprofilService.Spanne(s.FaktorVon, s.FaktorBis, v => Fmt.Zahl(v)) is { } faktor) { <dt>@T("Faktor")</dt><dd>@faktor</dd> }
                 @if (s.Objektarten.Count > 0) { <dt>@T("Objektart")</dt><dd>@string.Join(", ", s.Objektarten.Select(o => T(o.Objektart.Name)))</dd> }
                 @if (s.Merkmale.Count > 0) { <dt>@T("Merkmale")</dt><dd><div class="tags">@foreach (var m in s.Merkmale) { <span class="tag tag-violet">@T(m.Merkmal.Name)</span> }</div></dd> }
                 @if (s.Notiz is not null) { <dt>@T("Notiz")</dt><dd class="pre">@s.Notiz</dd> }

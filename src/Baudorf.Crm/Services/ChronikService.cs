@@ -174,7 +174,7 @@ public class ChronikService(CrmDbContext db, CareStatus care, WebStatus web, Kal
         if (z.Art == ChronikArten.Aenderung)
         {
             var art = Sprache.T(Datensaetze.Name(z.Bereich!, z.Entitaet!));
-            return z.Titel is not { Length: > 0 } t ? art : z.Entitaet == "Deal" ? $"{art} {t}" : z.Entitaet is "SiteSetting" or "WebAngabe" or "WebText" or "WebFotoPlatz" ? art : t;
+            return z.Titel is not { Length: > 0 } t ? art : z.Entitaet is "Deal" or "Suchprofil" ? $"{art} {t}" : z.Entitaet is "SiteSetting" or "WebAngabe" or "WebText" or "WebFotoPlatz" ? art : t;
         }
         if (z.Art is ChronikArten.Termin or ChronikArten.Aufgabe) return EigenerTitel(z);
         return z.KontaktName ?? z.ObjektName ?? EigenerTitel(z);

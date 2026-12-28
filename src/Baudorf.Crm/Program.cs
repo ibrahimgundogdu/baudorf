@@ -37,6 +37,7 @@ builder.Services.AddDbContext<CrmDbContext>((sp, o) => o.UseNpgsql(connectionStr
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<OrtsIndex>();
 builder.Services.AddScoped<MatchingService>();
+builder.Services.AddScoped<SuchprofilService>();
 builder.Services.AddScoped<VerlaufService>();
 builder.Services.AddScoped<FeedService>();
 builder.Services.AddScoped<EingangService>();

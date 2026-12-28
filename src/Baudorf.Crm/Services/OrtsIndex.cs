@@ -136,6 +136,37 @@ public partial class OrtsIndex(IServiceScopeFactory scopes)
         return liste.DistinctBy(b => (b.Art, b.Schluessel)).ToList();
     }
 
+    /// <summary>false = das Matching kann mit der Angabe nichts anfangen (Schreibfehler, Stadtteil).</summary>
+    public async Task<bool> KenntAsync(string text) => (await BegriffeAsync(new Suchprofil { Orte = text })).Count > 0;
+
+    /// <summary>Vorschläge beim Tippen: Bundesweit, Regionen, Bundesländer, Orte (auch über Postleitzahl und Kurzform).</summary>
+    public async Task<List<(string Name, string Zusatz)>> VorschlaegeAsync(string eingabe, int max = 10)
+    {
+        await LadenAsync();
+        var n = Norm(eingabe);
+        var liste = new List<(string, string)>();
+        if (n.Length < 2) return liste;
+        if (n.Length == 5 && n.All(char.IsAsciiDigit))
+        {
+            if (_plz!.TryGetValue(n, out var p)) liste.Add((p.Ort, p.Bundesland ?? ""));
+            return liste;
+        }
+        var kurz = Kurzformen.GetValueOrDefault(n);
+        bool beginnt(string k) => k == kurz || k.StartsWith(n, StringComparison.Ordinal);
+        if (Bundesweit.Any(beginnt)) liste.Add(("Bundesweit", Sprache.T("Ganz Deutschland, ohne Umkreis")));
+        foreach (var r in Regionen.Keys.Where(beginnt))
+            liste.Add((CultureInfo.InvariantCulture.TextInfo.ToTitleCase(r), Sprache.TF("Region mit {0} Städten", Regionen[r].Length)));
+        liste.AddRange(_laender!.Where(l => beginnt(l.Key)).Select(l => (l.Value, Sprache.T("Bundesland"))));
+
+        // Trennzeichen im Namen (Elmenhorst/Lichtenhagen) würden beim Speichern zwei Orte ergeben.
+        var orte = _ortSchluessel!.Where(k => !_laender!.ContainsKey(k) && !k.Contains('/'));
+        var treffer = orte.Where(beginnt).OrderByDescending(k => k == kurz || k == n)
+            .Concat(orte.Where(k => k.Contains(" " + n, StringComparison.Ordinal) || k.Contains("-" + n, StringComparison.Ordinal))).Distinct().Take(max).ToList();
+        if (liste.Count == 0 && treffer.Count == 0 && FindeOrt(n) is { } nah) treffer.Add(Norm(nah.Ort));
+        liste.AddRange(treffer.Select(k => (_orte![k].Ort, _orte[k].Bundesland ?? "")));
+        return liste.Take(max).ToList();
+    }
+
     private OrtsBegriff? Aufloesen(string text, int? radius)
     {
         var n = Norm(text);

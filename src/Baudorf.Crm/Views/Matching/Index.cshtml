@@ -54,6 +54,7 @@
             @foreach (var m in a.Merkmale) { <span class="tag tag-violet">@T(m.Merkmal.Name)</span> }
           </div>
         </div>
+        @if (User.KannBearbeiten()) { <a class="btn btn-secondary btn-sm" href="/suchprofile/@a.Id?returnUrl=@Uri.EscapeDataString("/matching?profil=" + a.Id)">@T("Bearbeiten")</a> }
       </div>
       <h2 class="sec-h">@TF("{0} passende Objekte", Model.Ergebnisse.Count(e => e.Score >= MatchingService.MindestScore))
         @if (Model.Ergebnisse.Any(e => e.Score < MatchingService.MindestScore)) { <span class="muted">@T("· weitere mit geringerer Übereinstimmung")</span> }

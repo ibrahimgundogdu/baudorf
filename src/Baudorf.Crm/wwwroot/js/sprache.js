@@ -2,6 +2,14 @@
 (() => {
   "use strict";
   const en = {
+    "{0} entfernen": "Remove {0}",
+    "Orte und Regionen": "Towns and Regions",
+    "Weiteren Ort eingeben …": "Add another town …",
+    "Ort, Region oder Bundesland …": "Town, region or state …",
+    "Assetklasse": "Asset class",
+    "Hinzufügen …": "Add …",
+    "Gelb markierte Orte kennt das Matching nicht. Bitte aus den Vorschlägen wählen.": "Matching does not know the towns marked in yellow. Please pick one from the suggestions.",
+    "Die passenden Objekte konnten nicht geladen werden. Speichern geht trotzdem.": "The matching properties could not be loaded. You can still save.",
     "Anderes Foto wählen": "Choose another photo",
     "Speichern": "Save",
     "Gespeichert": "Saved",

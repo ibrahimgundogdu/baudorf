@@ -1,0 +1,34 @@
+@model SuchprofilVorschau
+@{
+    var n = Model.Passend.Count;
+    var titel = !Model.Vergleichbar ? T("Noch Nichts zu Vergleichen") : n == 0 ? T("Kein Objekt Passt") : n == 1 ? T("1 Objekt Passt") : TF("{0} Objekte Passen", n);
+    void Zeile(VorschauZeile z)
+    {
+        var o = z.Objekt;
+        <a class="sp-zeile" href="/objekte/@o.Id" target="_blank" rel="noopener">
+          <span class="row-main">
+            <strong>@o.Anzeigename</strong>
+            <span>@Fmt.Preis(o)@(o.FaktorIst is { } f ? $", {T("Faktor")} {Fmt.Zahl(f, "0.0")}" : "")</span>
+            <span class="sp-grund @(z.Passt ? "ok" : "")"><svg class="i i-12"><use href="#@(z.Passt ? "i-check-square" : "i-x")" /></svg>@z.Grund</span>
+          </span>
+          <span class="tag @(z.Score >= MatchingService.MindestScore ? "tag-green" : "tag-gray")">@z.Score %</span>
+        </a>
+    }
+}
+<div data-unbekannt="@System.Text.Json.JsonSerializer.Serialize(Model.Unbekannt)" data-kurz="@(!Model.Vergleichbar ? T("Noch nichts zu vergleichen") : n == 0 ? T("Kein Objekt passt") : n == 1 ? T("1 Objekt passt") : TF("{0} Objekte passen", n))" data-gut="@(n > 0 ? "1" : "")">
+  @if (!Model.Vergleichbar)
+  {
+    <div class="empty sp-leer"><svg class="i"><use href="#i-match" /></svg><h2>@titel</h2><p>@T("Sobald ein Ort und ein weiteres Kriterium eingetragen sind, stehen hier die passenden Objekte.")</p></div>
+  }
+  else
+  {
+    <header><h2>@titel</h2><p>@T(Model.Aktiv ? "Ändert sich mit jeder Angabe" : "Pausiert, erscheint nicht im Matching")</p></header>
+    @foreach (var z in Model.Passend.Take(20)) { Zeile(z); }
+    @if (n > 20) { <p class="sp-mehr">@TF("und {0} weitere", n - 20)</p> }
+    @if (Model.Daneben.Count > 0)
+    {
+      <header><h3>@T("Knapp Daneben")</h3><p>@T("Erscheint nicht im Matching")</p></header>
+      @foreach (var z in Model.Daneben) { Zeile(z); }
+    }
+  }
+</div>
