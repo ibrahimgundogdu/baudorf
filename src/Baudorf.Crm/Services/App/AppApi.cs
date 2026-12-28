@@ -51,6 +51,7 @@ public static partial class AppApi
         MapAktivitaeten(g);
         MapSuchprofile(g);
         MapGeraet(g);
+        MapHinweise(g);
 
         g.MapGet("/kontakte", KontakteAsync);
         g.MapGet("/kontakte/{id:int}", KontaktDetailAsync);
@@ -60,9 +61,9 @@ public static partial class AppApi
 
     // ---------------- Ich und Heute
 
-    private static async Task<AppIch> IchAsync(ClaimsPrincipal ich, EingangService eingang, CareStatus care, CancellationToken ct) =>
+    private static async Task<AppIch> IchAsync(ClaimsPrincipal ich, CrmDbContext db, EingangService eingang, CareStatus care, CancellationToken ct) =>
         new(ich.Anzeigename(), ich.Vorname(), Fmt.Initialen(ich.Anzeigename()), ich.RolleText(), ich.KannBearbeiten(), care.Aktiv && ich.DarfCare(),
-            await eingang.Sichtbar(ich).CountAsync(e => e.Status == EingangStatus.Neu, ct));
+            await eingang.Sichtbar(ich).CountAsync(e => e.Status == EingangStatus.Neu, ct), await UngelesenAsync(db, ich, ct));
 
     private static async Task<AppHeute> HeuteAsync(ClaimsPrincipal ich, CrmDbContext db, EingangService eingang, KalenderService kalender, CancellationToken ct)
     {
@@ -79,7 +80,8 @@ public static partial class AppApi
             [.. (await neu.OrderByDescending(e => e.ErstelltAm).ThenByDescending(e => e.Id).Take(3).ToListAsync(ct)).Select(Anfrage)],
             [.. termine.Select(Termin)],
             await offen.CountAsync(ct),
-            [.. aufgaben.Select(Aufgabe)]);
+            [.. aufgaben.Select(Aufgabe)],
+            await UngelesenAsync(db, ich, ct));
     }
 
     // ---------------- Eingang

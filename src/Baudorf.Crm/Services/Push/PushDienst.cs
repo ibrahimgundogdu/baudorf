@@ -36,6 +36,8 @@ public class PushDienst(CrmDbContext db, Fcm fcm, PushWecker wecker, ILogger<Pus
 {
     /// <summary>Wer die App so lange nicht geöffnet hat, ist dort abgemeldet oder nicht mehr dabei.</summary>
     public const int TageAktiv = 30;
+    /// <summary>So lange bleiben Benachrichtigungen in der Liste der App.</summary>
+    public const int TageListe = 90;
 
     public bool Aktiv => fcm.Konfiguriert;
 
@@ -87,9 +89,19 @@ public class PushDienst(CrmDbContext db, Fcm fcm, PushWecker wecker, ILogger<Pus
     {
         if (geraete.Count == 0) return;
         NpgsqlParameter Zeitwert(DateTime t) => new() { Value = t, NpgsqlDbType = NpgsqlDbType.Timestamp };
+        var inhalt = JsonSerializer.Serialize(daten);
+        var ziel = new NpgsqlParameter { Value = daten.TryGetValue("id", out var id) ? int.Parse(id) : DBNull.Value, NpgsqlDbType = NpgsqlDbType.Integer };
+        // Je Person ein Eintrag in der Liste, je Telefon eine Nachricht mit dessen Nummer.
         await db.Database.ExecuteSqlAsync($"""
+            WITH g AS (SELECT "Id", "Email" FROM crm."AppGeraet" WHERE "Id" = ANY({geraete.ToArray()})),
+            da AS (SELECT "Email", max("Id") AS "Id" FROM crm."AppHinweis" WHERE {typ} = {PushTypen.Morgen} AND "Typ" = {typ} AND "ErstelltAm" >= {Zeitwert(Zeit.Jetzt.Date)} GROUP BY "Email"),
+            neu AS (
+                INSERT INTO crm."AppHinweis" ("Email", "Typ", "ZielId", "Daten", "ErstelltAm")
+                SELECT DISTINCT "Email", {typ}, {ziel}::int, {inhalt}::jsonb, {Zeitwert(Zeit.Jetzt)}::timestamp FROM g WHERE NOT EXISTS (SELECT 1 FROM da WHERE da."Email" = g."Email")
+                RETURNING "Id", "Email")
             INSERT INTO crm."AppNachricht" ("GeraetId", "Typ", "Daten", "SendenAb", "VerfaelltAm")
-            SELECT "Id", {typ}, {JsonSerializer.Serialize(daten)}::jsonb, {Zeitwert(Zeit.Jetzt)}, {Zeitwert(verfaellt)} FROM crm."AppGeraet" WHERE "Id" = ANY({geraete.ToArray()})
+            SELECT g."Id", {typ}, {inhalt}::jsonb || jsonb_build_object('hinweis', COALESCE(neu."Id", da."Id")::text), {Zeitwert(Zeit.Jetzt)}, {Zeitwert(verfaellt)}
+            FROM g LEFT JOIN neu ON neu."Email" = g."Email" LEFT JOIN da ON da."Email" = g."Email"
             """);
         wecker.Wecken();
     }
@@ -130,6 +142,8 @@ public class PushVersand(IServiceScopeFactory scopes, Fcm fcm, PushWecker wecker
         await db.AppNachrichten.Where(n => n.VerfaelltAm <= jetzt).ExecuteDeleteAsync(stop);
         var alt = jetzt.AddDays(-2 * PushDienst.TageAktiv);
         await db.AppGeraete.Where(g => g.GesehenAm < alt).ExecuteDeleteAsync(stop);
+        var listeAb = jetzt.AddDays(-PushDienst.TageListe);
+        await db.AppHinweise.Where(h => h.ErstelltAm < listeAb).ExecuteDeleteAsync(stop);
         var weg = new HashSet<int>();
         foreach (var n in await db.AppNachrichten.AsNoTracking().Include(n => n.Geraet).Where(n => n.SendenAb <= jetzt).OrderBy(n => n.Id).Take(100).ToListAsync(stop))
         {

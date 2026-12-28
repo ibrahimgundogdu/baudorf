@@ -21,6 +21,7 @@ import de.baudorf.crm.BuildConfig
 import de.baudorf.crm.CrmApp
 import de.baudorf.crm.MainActivity
 import de.baudorf.crm.R
+import de.baudorf.crm.daten.GelesenEingabe
 import de.baudorf.crm.daten.GeraetEingabe
 import de.baudorf.crm.daten.GeraetStand
 import de.baudorf.crm.daten.HinweisWahl
@@ -118,8 +119,18 @@ class Hinweise(private val app: CrmApp) {
             bau.addAction(0, app.getString(if (typ == TERMIN) R.string.in_15_minuten else R.string.in_1_stunde), spaeter(daten, marke, Spaeter.VERSCHIEBEN))
         }
         verwaltung.notify(marke, 1, bau.build())
-        if (typ == ANFRAGE || typ == WIDERRUF) app.neu.value += 1
     }
+
+    /** In der App gelesen: dann braucht es den Hinweis oben auf dem Telefon nicht mehr. */
+    fun entfernen(eingabe: GelesenEingabe?) {
+        if (eingabe == null) verwaltung.cancelAll()
+        else if (eingabe.zielId != null) (if (eingabe.ziel == TERMIN) listOf(TERMIN) else listOf(ANFRAGE, WIDERRUF)).forEach { verwaltung.cancel("$it/${eingabe.zielId}", 1) }
+    }
+
+    /** "2 Termine, 1 Aufgabe", null wenn nichts ansteht. */
+    fun tagText(d: Map<String, String>): String? = listOf("termine" to R.plurals.n_termine, "aufgaben" to R.plurals.n_aufgaben, "besuche" to R.plurals.n_besuche)
+        .mapNotNull { (feld, wort) -> d[feld]?.toIntOrNull()?.takeIf { it > 0 }?.let { app.resources.getQuantityString(wort, it, it) } }
+        .takeIf { it.isNotEmpty() }?.joinToString(", ")
 
     /** Antippen von "erinnern": Hinweis weg und später noch einmal zeigen. */
     fun verschieben(daten: Map<String, String>) {
@@ -146,9 +157,7 @@ class Hinweise(private val app: CrmApp) {
         ANFRAGE -> app.getString(R.string.hinweis_anfrage, d["quelle"].orEmpty()) to app.getString(R.string.hinweis_entsperren)
         WIDERRUF -> app.getString(R.string.hinweis_widerruf, d["quelle"].orEmpty()) to app.getString(R.string.hinweis_entsperren)
         PROBE -> app.getString(R.string.hinweis_probe) to app.getString(R.string.hinweis_probe_text)
-        MORGEN -> listOf("termine" to R.plurals.n_termine, "aufgaben" to R.plurals.n_aufgaben, "besuche" to R.plurals.n_besuche)
-            .mapNotNull { (feld, wort) -> d[feld]?.toIntOrNull()?.takeIf { it > 0 }?.let { app.resources.getQuantityString(wort, it, it) } }
-            .takeIf { it.isNotEmpty() }?.let { app.getString(R.string.hinweis_heute, it.joinToString(", ")) to app.getString(R.string.hinweis_tag) }
+        MORGEN -> tagText(d)?.let { app.getString(R.string.hinweis_heute, it) to app.getString(R.string.hinweis_tag) }
         TERMIN -> runCatching { terminText(d["art"] == "aufgabe", LocalDate.parse(d["tag"]), d["uhr"]?.let(LocalTime::parse)) }.getOrNull()
         else -> null
     }
@@ -194,7 +203,7 @@ class Hinweise(private val app: CrmApp) {
         private const val GEFRAGT = "gefragt"
         private const val TOKEN = "token"
         private const val GOLD = 0xFF96773A.toInt()
-        private val FELDER = listOf("typ", "id", "quelle", "art", "tag", "uhr", "leise", "termine", "aufgaben", "besuche")
+        private val FELDER = listOf("typ", "id", "quelle", "art", "tag", "uhr", "leise", "termine", "aufgaben", "besuche", "hinweis")
 
         fun daten(intent: Intent?): Map<String, String> = FELDER.mapNotNull { f -> intent?.getStringExtra(f)?.let { f to it } }.toMap()
         private fun Map<String, String>.bundle() = Bundle().also { b -> forEach { (name, wert) -> b.putString(name, wert) } }

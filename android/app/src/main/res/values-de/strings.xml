@@ -331,4 +331,13 @@
         <item quantity="one">%d Care-Termin</item>
         <item quantity="other">%d Care-Termine</item>
     </plurals>
+    <string name="menue">Menü</string>
+    <string name="ungelesen">Ungelesen</string>
+    <string name="n_ungelesen">%1$d ungelesen</string>
+    <string name="alle_gelesen">Alle als gelesen markieren</string>
+    <string name="alles_gelesen">Alles gelesen.</string>
+    <string name="hinweise_leer">Noch keine Benachrichtigungen. Neue erscheinen ab jetzt hier und bleiben 90 Tage stehen.</string>
+    <string name="im_browser">Im Browser</string>
+    <string name="besuchsberichte">Besuchsberichte</string>
+    <string name="einstellungen">Einstellungen</string>
 </resources>

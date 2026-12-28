@@ -331,4 +331,13 @@
         <item quantity="one">%d care visit</item>
         <item quantity="other">%d care visits</item>
     </plurals>
+    <string name="menue">Menu</string>
+    <string name="ungelesen">Unread</string>
+    <string name="n_ungelesen">%1$d unread</string>
+    <string name="alle_gelesen">Mark all as read</string>
+    <string name="alles_gelesen">All read.</string>
+    <string name="hinweise_leer">No notifications yet. New ones will appear here from now on and stay for 90 days.</string>
+    <string name="im_browser">In The Browser</string>
+    <string name="besuchsberichte">Visit reports</string>
+    <string name="einstellungen">Settings</string>
 </resources>

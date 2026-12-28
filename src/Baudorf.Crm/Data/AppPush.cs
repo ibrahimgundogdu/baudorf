@@ -24,6 +24,19 @@ public class AppGeraet
     public DateTime GesehenAm { get; set; }
 }
 
+/// <summary>Benachrichtigung in der Liste der App, je Person einmal. Bleibt stehen, wenn sie auf dem Telefon schon weg ist.</summary>
+public class AppHinweis
+{
+    public long Id { get; set; }
+    public string Email { get; set; } = "";
+    public string Typ { get; set; } = "";
+    /// <summary>Nummer der Anfrage oder des Termins.</summary>
+    public int? ZielId { get; set; }
+    public string Daten { get; set; } = "{}";
+    public DateTime ErstelltAm { get; set; }
+    public DateTime? GelesenAm { get; set; }
+}
+
 /// <summary>Wartende Push-Nachricht. Wird nach dem Senden gelöscht.</summary>
 public class AppNachricht
 {

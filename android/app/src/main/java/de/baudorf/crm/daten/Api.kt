@@ -72,6 +72,11 @@ class Api(private val netz: OkHttpClient, private val anmeldung: Anmeldung, priv
     suspend fun suchprofilLoeschen(id: Int) { abrufen("suchprofile/$id/loeschen", "{}") }
     suspend fun geraet(eingabe: GeraetEingabe): GeraetStand = senden("geraet", eingabe)
     suspend fun geraetProbe(eingabe: GeraetEingabe) { abrufen("geraet/probe", json.encodeToString(eingabe)) }
+    suspend fun hinweise(ungelesen: Boolean, seite: Int): HinweisListe = holen("hinweise", "ungelesen" to "$ungelesen", "seite" to "$seite")
+
+    /** null = alle. Antwort ist, was noch ungelesen ist. */
+    suspend fun gelesen(eingabe: GelesenEingabe?): Int =
+        json.decodeFromString<Anzahl>(if (eingabe == null) abrufen("hinweise/alle-gelesen", "{}") else abrufen("hinweise/gelesen", json.encodeToString(eingabe))).anzahl
     suspend fun orte(q: String): Orte = holen("orte", "q" to q)
 
     private suspend inline fun <reified T> holen(pfad: String, vararg werte: Pair<String, String?>): T = json.decodeFromString(abrufen(pfad, null, *werte))

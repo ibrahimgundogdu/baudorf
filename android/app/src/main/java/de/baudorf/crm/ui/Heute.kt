@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import de.baudorf.crm.CrmApp
 import de.baudorf.crm.R
@@ -62,14 +63,18 @@ fun HeuteSeite(app: CrmApp, nav: NavHostController) {
     val modell = ladeModell("heute") { app.api.heute() }
     val d = modell.daten
     val context = LocalContext.current
-    LaunchedEffect(d) { if (d != null) app.neu.value = d.neu }
+    val ungelesen by app.ungelesen.collectAsStateWithLifecycle()
+    LaunchedEffect(d) { if (d != null) { app.neu.value = d.neu; app.ungelesen.value = d.ungelesen } }
     val abhaken = abhaken(app) { id, erledigt ->
         modell.daten = modell.daten?.let { h -> h.copy(aufgaben = h.aufgaben.map { if (it.id == id) it.copy(erledigt = erledigt) else it }, aufgabenOffen = h.aufgabenOffen + if (erledigt) -1 else 1) }
     }
     MitPlus(nav) {
         PullToRefreshBox(modell.laedt && d != null, modell::neuLaden, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-                item { SeitenTitel(stringResource(R.string.heute), d?.datum ?: " ") { RundKnopf(Symbole.Kalender, stringResource(R.string.kalender)) { nav.navigate(ZielKalender) } } }
+                item { SeitenTitel(stringResource(R.string.heute), d?.datum ?: " ") {
+                    RundKnopf(Symbole.Kalender, stringResource(R.string.kalender)) { nav.navigate(ZielKalender) }
+                    RundKnopf(Symbole.Glocke, stringResource(R.string.benachrichtigungen) + if (ungelesen > 0) ", " + stringResource(R.string.n_ungelesen, ungelesen) else "", ungelesen) { nav.navigate(ZielHinweise) }
+                } }
                 if (d == null) { item { Warten(modell.fehler, modell::neuLaden) }; return@LazyColumn }
                 item { FehlerZeile(modell.fehler) }
                 item { Box(Modifier.padding(Seitenrand)) { Abschnitt(stringResource(R.string.neue_anfragen), d.neu, stringResource(R.string.alle)) { nav.reiter(ZielEingang) } } }

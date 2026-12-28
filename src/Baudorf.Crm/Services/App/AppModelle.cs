@@ -6,7 +6,7 @@ namespace Baudorf.Crm.Services.App;
 /// <summary>Farbiges Schild. Ton: gray, blue, green, amber, gold, violet oder red.</summary>
 public sealed record AppMarke(string Text, string Ton, bool Punkt = false);
 
-public sealed record AppIch(string Name, string Vorname, string Initialen, string Rolle, bool Bearbeiten, bool Care, int Neu);
+public sealed record AppIch(string Name, string Vorname, string Initialen, string Rolle, bool Bearbeiten, bool Care, int Neu, int Ungelesen);
 
 public sealed record AppAnfrage(int Id, string Name, string Initialen, string Zeit, string Text, string Status, bool Neu,
     List<AppMarke> Marken, string? Telefon, string? WhatsApp);
@@ -25,7 +25,7 @@ public sealed record AppTerminDetail(int Id, bool Aufgabe, string Titel, string 
 /// <summary>Haupt = im Terminformular immer sichtbar.</summary>
 public sealed record AppArt(int Id, string Name, bool Haupt);
 
-public sealed record AppHeute(string Datum, int Neu, List<AppAnfrage> Anfragen, List<AppTermin> Termine, int AufgabenOffen, List<AppAufgabe> Aufgaben);
+public sealed record AppHeute(string Datum, int Neu, List<AppAnfrage> Anfragen, List<AppTermin> Termine, int AufgabenOffen, List<AppAufgabe> Aufgaben, int Ungelesen);
 
 public sealed record AppAnfragen(int Offen, int Neu, bool Care, bool Mehr, List<AppAnfrage> Zeilen);
 
@@ -115,3 +115,10 @@ public sealed record AppHinweise(bool Web, bool PropertyCare, bool Widerrufe, bo
 public sealed record AppGeraetEingabe(string? Token, string? Vorher, AppHinweise? Einstellungen);
 /// <param name="Aktiv">false: der Server kann noch keine Nachrichten senden.</param>
 public sealed record AppGeraetStand(bool Aktiv, bool Care, AppHinweise Einstellungen);
+
+/// <summary>Titel und Text fehlen bei der Übersicht am Morgen und der Testnachricht, die bildet die App selbst.</summary>
+/// <param name="ZielId">null, wenn es nichts (mehr) zu öffnen gibt</param>
+public sealed record AppHinweisZeile(long Id, string Typ, int? ZielId, string Tag, string Uhr, string? Titel, string? Text, bool Gelesen, Dictionary<string, string>? Daten);
+public sealed record AppHinweisListe(int Ungelesen, bool Mehr, List<AppHinweisZeile> Zeilen);
+/// <param name="Ziel">"anfrage" oder "termin", zusammen mit ZielId statt Id</param>
+public sealed record AppGelesenEingabe(long? Id, string? Ziel, int? ZielId);

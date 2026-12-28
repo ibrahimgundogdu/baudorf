@@ -51,10 +51,12 @@ import de.baudorf.crm.daten.Anfrage
 import de.baudorf.crm.daten.AnfrageDetail
 import de.baudorf.crm.daten.Anfragen
 import de.baudorf.crm.daten.Feld
+import de.baudorf.crm.daten.GelesenEingabe
 import de.baudorf.crm.daten.Marke
 import de.baudorf.crm.daten.STATUS_ERLEDIGT
 import de.baudorf.crm.daten.STATUS_IN_BEARBEITUNG
 import de.baudorf.crm.daten.STATUS_NEU
+import de.baudorf.crm.hinweise.Hinweise
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -165,6 +167,7 @@ private fun AnfrageZeile(a: Anfrage, oeffnen: () -> Unit) {
 @Composable
 fun AnfrageSeite(app: CrmApp, nav: NavHostController, id: Int, bearbeiten: Boolean) {
     val modell = ladeModell("anfrage$id") { app.api.anfrage(id) }
+    LaunchedEffect(id) { app.gelesen(GelesenEingabe(ziel = Hinweise.ANFRAGE, zielId = id)) }
     val d = modell.daten
     val scope = rememberCoroutineScope()
     val meldung = LocalMeldung.current

@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import de.baudorf.crm.daten.Anmeldung
 import de.baudorf.crm.daten.Api
+import de.baudorf.crm.daten.GelesenEingabe
 import de.baudorf.crm.hinweise.Hinweise
 import de.baudorf.crm.ui.AktivFilter
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +39,9 @@ class CrmApp : Application() {
     /** Anzahl neuer Anfragen für das Abzeichen in der Leiste. */
     val neu = MutableStateFlow(0)
 
+    /** Ungelesene Benachrichtigungen für die Zahl an der Glocke. */
+    val ungelesen = MutableStateFlow(0)
+
     /** Filter der Aktivitäten, bis er zurückgesetzt oder die App beendet wird. Enthält Namen, deshalb nicht gespeichert. */
     internal var aktivFilter = AktivFilter()
 
@@ -61,11 +65,18 @@ class CrmApp : Application() {
         if (anmeldung.angemeldet.value) scope.launch { runCatching { hinweise.melden() } }
     }
 
+    /** Als gelesen merken, null = alle. Ohne Netz bleibt der Hinweis ungelesen, das ist kein Grund für eine Fehlermeldung. */
+    fun gelesen(eingabe: GelesenEingabe?) {
+        hinweise.entfernen(eingabe)
+        scope.launch { runCatching { ungelesen.value = api.gelesen(eingabe) } }
+    }
+
     fun abmelden() {
         hinweise.abmelden()
         oeffnen.value = null
         anmeldung.abmelden()
         neu.value = 0
+        ungelesen.value = 0
         aktivFilter = AktivFilter()
         entsperrt.value = false
     }

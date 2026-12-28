@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,11 +59,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import de.baudorf.crm.R
 import de.baudorf.crm.daten.Marke
 
 /** Kurze Meldung am unteren Rand, wahlweise mit "Rückgängig". */
 val LocalMeldung = compositionLocalOf<(String, (() -> Unit)?) -> Unit> { { _, _ -> } }
+
+/** Öffnet das Menü links. null auf Seiten ohne Menü. */
+val LocalMenue = compositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
 fun Avatar(initialen: String, groesse: Dp = 40.dp) {
@@ -168,11 +173,20 @@ fun RowScope.Kachel(text: String, symbol: ImageVector, dunkel: Boolean = false, 
 }
 
 @Composable
-fun RundKnopf(symbol: ImageVector, beschreibung: String, onClick: () -> Unit) {
-    Box(
-        Modifier.size(44.dp).clip(CircleShape).background(Farben.Weiss).border(1.dp, Farben.Linie, CircleShape).clickable(role = Role.Button, onClick = onClick),
-        Alignment.Center,
-    ) { Icon(symbol, beschreibung, Modifier.size(20.dp), tint = Farben.Tinte) }
+fun RundKnopf(symbol: ImageVector, beschreibung: String, anzahl: Int = 0, onClick: () -> Unit) {
+    Box {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(Farben.Weiss).border(1.dp, Farben.Linie, CircleShape).clickable(role = Role.Button, onClick = onClick),
+            Alignment.Center,
+        ) { Icon(symbol, beschreibung, Modifier.size(20.dp), tint = Farben.Tinte) }
+        if (anzahl > 0) Zahl(anzahl, Modifier.align(Alignment.TopEnd).offset(3.dp, (-3).dp))
+    }
+}
+
+/** Rotes Abzeichen mit Anzahl. */
+@Composable
+fun Zahl(anzahl: Int, modifier: Modifier = Modifier) = Box(modifier.background(Farben.Rot, RoundedCornerShape(8.dp)).padding(horizontal = 5.dp)) {
+    Text(if (anzahl > 99) "99+" else "$anzahl", style = Schrift.Mini.copy(fontSize = 10.sp, lineHeight = 14.sp), color = Farben.Weiss)
 }
 
 @Composable
@@ -198,10 +212,11 @@ fun ChipLeiste(modifier: Modifier = Modifier, inhalt: @Composable RowScope.() ->
     Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 7.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically, inhalt)
 }
 
-/** Große Überschrift eines Reiters. */
+/** Große Überschrift eines Reiters, davor der Knopf für das Menü. */
 @Composable
 fun SeitenTitel(titel: String, vorzeile: String? = null, aktionen: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        LocalMenue.current?.let { Box(Modifier.offset(x = (-12).dp).width(36.dp)) { SymbolKnopf(Symbole.Menue, stringResource(R.string.menue), onClick = it) } }
         Column(Modifier.weight(1f)) {
             if (vorzeile != null) Text(vorzeile, style = Schrift.Klein, color = Farben.Text)
             Text(titel, Modifier.semantics { heading() }, style = Schrift.Titel)
@@ -212,10 +227,10 @@ fun SeitenTitel(titel: String, vorzeile: String? = null, aktionen: @Composable R
 
 /** Leiste einer Unterseite mit Zurück-Pfeil. */
 @Composable
-fun Kopfleiste(titel: String, zurueck: () -> Unit, aktionen: @Composable RowScope.() -> Unit = {}) {
+fun Kopfleiste(titel: String, zurueck: (() -> Unit)?, aktionen: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        SymbolKnopf(Symbole.PfeilLinks, stringResource(R.string.zurueck), onClick = zurueck)
-        Text(titel, Modifier.weight(1f).semantics { heading() }, style = Schrift.Abschnitt, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (zurueck != null) SymbolKnopf(Symbole.PfeilLinks, stringResource(R.string.zurueck), onClick = zurueck)
+        Text(titel, Modifier.weight(1f).padding(start = if (zurueck == null) 16.dp else 0.dp).semantics { heading() }, style = Schrift.Abschnitt, maxLines = 1, overflow = TextOverflow.Ellipsis)
         aktionen()
     }
 }

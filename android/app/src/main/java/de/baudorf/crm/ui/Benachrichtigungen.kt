@@ -124,7 +124,7 @@ fun BenachrichtigungenSeite(app: CrmApp, nav: NavHostController) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        Kopfleiste(stringResource(R.string.benachrichtigungen), { nav.popBackStack() }) {
+        Kopfleiste(stringResource(R.string.einstellungen), { nav.popBackStack() }) {
             if (erlaubt && stand != null) Box {
                 SymbolKnopf(Symbole.Mehr, stringResource(R.string.weitere)) { menue = true }
                 DropdownMenu(menue, { menue = false }, containerColor = Farben.Weiss) {

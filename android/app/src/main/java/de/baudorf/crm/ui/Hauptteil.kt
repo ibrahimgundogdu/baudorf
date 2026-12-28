@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
@@ -29,6 +31,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +49,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -60,6 +62,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import de.baudorf.crm.CrmApp
 import de.baudorf.crm.R
+import de.baudorf.crm.daten.GelesenEingabe
 import de.baudorf.crm.daten.Ich
 import de.baudorf.crm.hinweise.Hinweise
 import kotlinx.coroutines.CancellationException
@@ -81,6 +84,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object ZielAktivitaeten
 @Serializable data class ZielEintrag(val id: String)
 @Serializable data object ZielSuchprofile
+@Serializable data object ZielHinweise
+
+/** Einstellungen dazu. */
 @Serializable data object ZielBenachrichtigungen
 @Serializable data class ZielSuchprofil(val id: Int? = null)
 @Serializable data class ZielTermin(val id: Int)
@@ -99,7 +105,7 @@ private val Reiterleiste = listOf(
 )
 
 /** Listen ohne eigenen Reiter, die Leiste unten bleibt trotzdem stehen. */
-private val Listen = listOf(ZielKalender, ZielAktivitaeten, ZielSuchprofile)
+private val Listen = listOf(ZielKalender, ZielAktivitaeten, ZielSuchprofile, ZielHinweise)
 
 /** Alles hinter Anmeldung und Sperre. */
 @Composable
@@ -115,7 +121,7 @@ fun Hauptteil(app: CrmApp) {
     // Beim Start ohne Netz fehlt die Antwort noch: dann beim nächsten Seitenwechsel wieder versuchen.
     LaunchedEffect(hier?.id) {
         if (ich == null) try {
-            ich = app.api.ich().also { app.neu.value = it.neu }
+            ich = app.api.ich().also { app.neu.value = it.neu; app.ungelesen.value = it.ungelesen }
             app.geraetMelden()
         } catch (e: CancellationException) {
             throw e
@@ -134,7 +140,12 @@ fun Hauptteil(app: CrmApp) {
     val liste = hier != null && Listen.any { hier.hasRoute(it::class) }
     val mitLeiste = hier == null || liste || Reiterleiste.any { hier.hasRoute(it.ziel::class) }
 
-    CompositionLocalProvider(LocalMeldung provides meldung) {
+    val menue = rememberDrawerState(DrawerValue.Closed)
+    val menueAuf = remember<() -> Unit> { { scope.launch { menue.open() } } }
+    // Wischen vom Rand gehört Android (zurück), das Menü öffnet nur der Knopf.
+    CompositionLocalProvider(LocalMeldung provides meldung, LocalMenue provides menueAuf) { ModalNavigationDrawer(
+        { Seitenmenue(app, nav, ich, menue) { scope.launch { menue.close() } } }, drawerState = menue, gesturesEnabled = menue.isOpen,
+    ) {
         Scaffold(
             containerColor = Farben.Grund, contentWindowInsets = WindowInsets.statusBars,
             snackbarHost = {
@@ -144,7 +155,7 @@ fun Hauptteil(app: CrmApp) {
                 }
             },
             bottomBar = { if (mitLeiste) {
-                // Kalender, Aktivitäten und Suchprofile gehören zu dem Reiter, aus dem sie geöffnet wurden. Dessen Knopf führt dorthin zurück.
+                // Kalender, Aktivitäten, Suchprofile und Benachrichtigungen gehören zu dem Reiter, aus dem sie geöffnet wurden. Dessen Knopf führt dorthin zurück.
                 val reiter = if (liste) nav.previousBackStackEntry?.destination else hier
                 Navigation(reiter, neu) { ziel -> if (!liste || reiter?.hasRoute(ziel::class) != true || !nav.popBackStack(ziel, false)) nav.reiter(ziel) }
             } },
@@ -159,6 +170,7 @@ fun Hauptteil(app: CrmApp) {
                 composable<ZielKalender> { KalenderSeite(app, nav) }
                 composable<ZielAktivitaeten> { AktivitaetenSeite(app, nav) }
                 composable<ZielEintrag> { EintragSeite(app, nav, it.toRoute<ZielEintrag>().id) }
+                composable<ZielHinweise> { HinweislisteSeite(app, nav) }
                 composable<ZielBenachrichtigungen> { BenachrichtigungenSeite(app, nav) }
                 composable<ZielSuchprofile> { SuchprofileSeite(app, nav, ich?.bearbeiten == true) }
                 composable<ZielSuchprofil> { SuchprofilSeite(app, nav, it.toRoute<ZielSuchprofil>().id) }
@@ -179,10 +191,13 @@ fun Hauptteil(app: CrmApp) {
                     Hinweise.ANFRAGE, Hinweise.WIDERRUF -> if (id != null) nav.navigate(ZielAnfrage(id))
                     Hinweise.TERMIN -> if (id != null) nav.navigate(ZielTermin(id))
                     Hinweise.MORGEN -> nav.reiter(ZielHeute)
+                    Hinweise.PROBE -> nav.navigate(ZielHinweise)
                 }
+                // Anfrage und Termin meldet ihre Seite selbst.
+                if (id == null) daten["hinweis"]?.toLongOrNull()?.let { app.gelesen(GelesenEingabe(id = it)) }
             }
         }
-    }
+    } }
 }
 
 /** Reiter wechseln, jeder Reiter merkt sich seine Stelle. */
@@ -209,9 +224,7 @@ private fun Navigation(hier: NavDestination?, neu: Int, wechseln: (Any) -> Unit)
                 ) {
                     Box(Modifier.size(58.dp, 32.dp).background(if (gewaehlt) Farben.GoldFlaeche else Color.Transparent, RoundedCornerShape(16.dp)), Alignment.Center) {
                         Icon(r.symbol, null, Modifier.size(22.dp), tint = if (gewaehlt) Farben.Gold else Farben.Text)
-                        if (zeigeZahl) Box(Modifier.offset(12.dp, (-9).dp).background(Farben.Rot, RoundedCornerShape(8.dp)).padding(horizontal = 5.dp)) {
-                            Text(if (neu > 99) "99+" else "$neu", style = Schrift.Mini.copy(fontSize = 10.sp, lineHeight = 14.sp), color = Farben.Weiss)
-                        }
+                        if (zeigeZahl) Zahl(neu, Modifier.offset(12.dp, (-9).dp))
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(name, style = Schrift.Mini, color = if (gewaehlt) Farben.Tinte else Farben.Text, maxLines = 1)

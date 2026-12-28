@@ -11,7 +11,11 @@ import de.baudorf.crm.CrmApp
 class Empfang : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val app = application as CrmApp
-        if (app.anmeldung.angemeldet.value) app.hinweise.zeigen(message.data) else app.hinweise.abmelden()
+        if (!app.anmeldung.angemeldet.value) return app.hinweise.abmelden()
+        app.hinweise.zeigen(message.data)
+        // Bis zum nächsten Laden mitzählen, danach gilt die Zahl vom Server.
+        app.ungelesen.value += 1
+        if (message.data["typ"] in listOf(Hinweise.ANFRAGE, Hinweise.WIDERRUF)) app.neu.value += 1
     }
 
     override fun onNewToken(token: String) = (application as CrmApp).geraetMelden()

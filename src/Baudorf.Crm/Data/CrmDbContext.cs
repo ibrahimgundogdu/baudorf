@@ -35,6 +35,7 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
     public DbSet<Benutzer> Benutzer => Set<Benutzer>();
     public DbSet<AppGeraet> AppGeraete => Set<AppGeraet>();
     public DbSet<AppNachricht> AppNachrichten => Set<AppNachricht>();
+    public DbSet<AppHinweis> AppHinweise => Set<AppHinweis>();
     public DbSet<Datei> Dateien => Set<Datei>();
     public DbSet<Eingang> Eingaenge => Set<Eingang>();
     public DbSet<Verlauf> Verlauf => Set<Verlauf>();
@@ -173,6 +174,11 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
         });
         b.Entity<Benutzer>().ToTable("Benutzer", "crm");
         b.Entity<AppGeraet>().ToTable("AppGeraet", "crm");
+        b.Entity<AppHinweis>(e =>
+        {
+            e.ToTable("AppHinweis", "crm");
+            e.Property(x => x.Daten).HasColumnType("jsonb");
+        });
         b.Entity<AppNachricht>(e =>
         {
             e.ToTable("AppNachricht", "crm");

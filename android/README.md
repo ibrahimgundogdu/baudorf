@@ -32,7 +32,8 @@ Signaturschlüssel, `keystore.properties` und `google-services.json` gehören ni
 
 - Über Firebase Cloud Messaging, Projekt `baudorf-crm`. `google-services.json` aus der Firebase-Konsole nach `app/` legen. Ohne die Datei baut die App normal, Benachrichtigungen fehlen dann.
 - Der Server schickt nur Art, Nummer und Uhrzeit, nie Namen oder Texte von Kunden. Den Text bildet die App (`hinweise/`).
-- Auf dem Server: `tools/crm-migration/13_app_push.sql` ausführen und `Push__ProjektId`, `Push__Konto`, `Push__Schluessel` setzen (Dienstkonto aus Firebase, der Schlüssel in einer Zeile ohne BEGIN und END). Ohne diese Werte bleibt der Versand aus.
+- Jede Benachrichtigung steht 90 Tage in der Liste der App, je Person einmal, mit gelesen und ungelesen (`crm."AppHinweis"`). Namen liest der Server erst beim Öffnen der Liste nach, nach den Rechten der Person.
+- Auf dem Server: `tools/crm-migration/13_app_push.sql` und `14_app_hinweise.sql` ausführen und `Push__ProjektId`, `Push__Konto`, `Push__Schluessel` setzen (Dienstkonto aus Firebase, der Schlüssel in einer Zeile ohne BEGIN und END). Ohne diese Werte bleibt der Versand aus.
 
 ## Lokal im Emulator testen
 

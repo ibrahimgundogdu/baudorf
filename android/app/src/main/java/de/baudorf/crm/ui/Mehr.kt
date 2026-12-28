@@ -1,19 +1,27 @@
 package de.baudorf.crm.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DrawerState
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import de.baudorf.crm.BuildConfig
 import de.baudorf.crm.CrmApp
@@ -30,51 +39,79 @@ import de.baudorf.crm.R
 import de.baudorf.crm.daten.Ich
 
 @Composable
-fun MehrSeite(app: CrmApp, nav: NavHostController, ich: Ich?) {
+fun MehrSeite(app: CrmApp, nav: NavHostController, ich: Ich?) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+    // Hier steht das Menü schon auf der Seite.
+    CompositionLocalProvider(LocalMenue provides null) { SeitenTitel(stringResource(R.string.mehr)) }
+    MenueInhalt(app, nav, ich) { it() }
+}
+
+/** Menü links: alles, was unten keinen eigenen Reiter hat. */
+@Composable
+fun Seitenmenue(app: CrmApp, nav: NavHostController, ich: Ich?, stand: DrawerState, schliessen: () -> Unit) {
+    // Erst beim Öffnen anmelden: die zuletzt angemeldete Stelle bekommt die Zurück-Taste, sonst wäre es die Seite dahinter.
+    if (stand.isOpen) BackHandler(onBack = schliessen)
+    ModalDrawerSheet(Modifier.fillMaxWidth(0.86f).widthIn(max = 360.dp), drawerShape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp), drawerContainerColor = Farben.Grund) {
+        // Erst beim Öffnen laden, dann aber jedes Mal frisch.
+        if (stand.isOpen || stand.targetValue == DrawerValue.Open || stand.isAnimationRunning) Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            Kopfleiste(stringResource(R.string.menue), null) { SymbolKnopf(Symbole.Kreuz, stringResource(R.string.schliessen), onClick = schliessen) }
+            MenueInhalt(app, nav, ich) { schliessen(); it() }
+        }
+    }
+}
+
+/** @param geh führt den Wechsel aus, das Menü schließt sich vorher */
+@Composable
+private fun MenueInhalt(app: CrmApp, nav: NavHostController, ich: Ich?, geh: (() -> Unit) -> Unit) {
     val context = LocalContext.current
     val zahlen = ladeModell("zahlen") { app.api.zahlen() }.daten
+    val ungelesen by app.ungelesen.collectAsStateWithLifecycle()
     var frage by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        SeitenTitel(stringResource(R.string.mehr))
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            if (ich != null) Karte(onClick = { context.webseite("${BuildConfig.AUTH_URL}/Account/Manage") }) {
-                Row(Modifier.padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    Avatar(ich.initialen)
-                    Column(Modifier.weight(1f)) {
-                        Text(ich.name, style = Schrift.Zeile)
-                        Text("${stringResource(R.string.baudorf_id)} · ${ich.rolle}", style = Schrift.Klein, color = Farben.Text)
-                    }
-                    Icon(Symbole.Winkel, null, Modifier.size(18.dp), tint = Farben.Leise)
+    fun seite(ziel: Any) = geh { nav.navigate(ziel) { launchSingleTop = true } }
+    fun web(adresse: String) = geh { context.webseite(adresse) }
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        if (ich != null) Karte(onClick = { web("${BuildConfig.AUTH_URL}/Account/Manage") }) {
+            Row(Modifier.padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Avatar(ich.initialen)
+                Column(Modifier.weight(1f)) {
+                    Text(ich.name, style = Schrift.Zeile)
+                    Text("${stringResource(R.string.baudorf_id)} · ${ich.rolle}", style = Schrift.Klein, color = Farben.Text)
                 }
+                Icon(Symbole.Winkel, null, Modifier.size(18.dp), tint = Farben.Leise)
             }
-            GruppenTitel(stringResource(R.string.app_name))
-            Karte {
-                MenueZeile(Symbole.Kalender, stringResource(R.string.kalender), heute(zahlen?.termine)) { nav.navigate(ZielKalender) }
-                Trennlinie()
-                MenueZeile(Symbole.Aktivitaet, stringResource(R.string.aktivitaeten), heute(zahlen?.aktivitaeten)) { nav.navigate(ZielAktivitaeten) }
-                Trennlinie()
-                MenueZeile(Symbole.Haken, stringResource(R.string.aufgaben), zahlen?.aufgaben?.takeIf { it > 0 }?.toString()) { nav.navigate(ZielAufgaben) }
-                Trennlinie()
-                MenueZeile(Symbole.Suche, stringResource(R.string.suchprofile)) { nav.navigate(ZielSuchprofile) }
-                Trennlinie()
-                MenueZeile(Symbole.Extern, stringResource(R.string.crm_im_browser)) { context.webseite(BuildConfig.CRM_URL) }
-            }
-            GruppenTitel(stringResource(R.string.app))
-            Karte {
-                if (app.hinweise.moeglich) {
-                    MenueZeile(Symbole.Glocke, stringResource(R.string.benachrichtigungen), if (app.hinweise.erlaubt()) null else stringResource(R.string.aus)) { nav.navigate(ZielBenachrichtigungen) }
-                    Trennlinie()
-                }
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 7.dp, bottom = 7.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                    Icon(Symbole.Welt, null, Modifier.size(20.dp), tint = Farben.Text)
-                    Text(stringResource(R.string.sprache), Modifier.weight(1f), style = Schrift.Lauf)
-                    SprachWahl(app)
-                }
-                Trennlinie()
-                MenueZeile(Symbole.Abmelden, stringResource(R.string.abmelden), winkel = false) { frage = true }
-            }
-            Text("${stringResource(R.string.version)} ${BuildConfig.VERSION_NAME}", Modifier.padding(start = 4.dp, top = 14.dp), style = Schrift.Klein, color = Farben.Leise)
         }
+        GruppenTitel(stringResource(R.string.app_name))
+        Karte {
+            MenueZeile(Symbole.Kalender, stringResource(R.string.kalender), heute(zahlen?.termine)) { seite(ZielKalender) }
+            Trennlinie()
+            MenueZeile(Symbole.Aktivitaet, stringResource(R.string.aktivitaeten), heute(zahlen?.aktivitaeten)) { seite(ZielAktivitaeten) }
+            Trennlinie()
+            MenueZeile(Symbole.Haken, stringResource(R.string.aufgaben), zahlen?.aufgaben?.takeIf { it > 0 }?.toString()) { seite(ZielAufgaben) }
+            Trennlinie()
+            MenueZeile(Symbole.Suche, stringResource(R.string.suchprofile)) { seite(ZielSuchprofile) }
+            Trennlinie()
+            MenueZeile(Symbole.Glocke, stringResource(R.string.benachrichtigungen), if (ungelesen > 0) "$ungelesen" else if (app.hinweise.moeglich && !app.hinweise.erlaubt()) stringResource(R.string.aus) else null) { seite(ZielHinweise) }
+        }
+        GruppenTitel(stringResource(R.string.im_browser))
+        Karte {
+            if (ich?.care == true) {
+                MenueZeile(Symbole.Kamera, stringResource(R.string.besuchsberichte)) { web("${BuildConfig.CRM_URL}/care/berichte") }
+                Trennlinie()
+                MenueZeile(Symbole.Haus, stringResource(R.string.property_care)) { web("${BuildConfig.CRM_URL}/care") }
+                Trennlinie()
+            }
+            MenueZeile(Symbole.Extern, stringResource(R.string.crm_im_browser)) { web(BuildConfig.CRM_URL) }
+        }
+        GruppenTitel(stringResource(R.string.app))
+        Karte {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 7.dp, bottom = 7.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Icon(Symbole.Welt, null, Modifier.size(20.dp), tint = Farben.Text)
+                Text(stringResource(R.string.sprache), Modifier.weight(1f), style = Schrift.Lauf)
+                SprachWahl(app)
+            }
+            Trennlinie()
+            MenueZeile(Symbole.Abmelden, stringResource(R.string.abmelden), winkel = false) { frage = true }
+        }
+        Text("${stringResource(R.string.version)} ${BuildConfig.VERSION_NAME}", Modifier.padding(start = 4.dp, top = 14.dp), style = Schrift.Klein, color = Farben.Leise)
     }
     if (frage) AlertDialog(
         { frage = false }, { TextButton({ frage = false; app.abmelden() }) { Text(stringResource(R.string.abmelden), color = Farben.Rot) } },

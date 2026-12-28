@@ -49,9 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import de.baudorf.crm.CrmApp
 import de.baudorf.crm.R
+import de.baudorf.crm.daten.GelesenEingabe
 import de.baudorf.crm.daten.TerminArt
 import de.baudorf.crm.daten.TerminDetail
 import de.baudorf.crm.daten.TerminEingabe
+import de.baudorf.crm.hinweise.Hinweise
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -85,6 +87,7 @@ private fun langesDatum(tag: LocalDate, sprache: Locale) = tag.format(DateTimeFo
 @Composable
 fun TerminSeite(app: CrmApp, nav: NavHostController, id: Int) {
     val modell = ladeModell("termin") { app.api.termin(id) }
+    LaunchedEffect(id) { app.gelesen(GelesenEingabe(ziel = Hinweise.TERMIN, zielId = id)) }
     val d = modell.daten
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

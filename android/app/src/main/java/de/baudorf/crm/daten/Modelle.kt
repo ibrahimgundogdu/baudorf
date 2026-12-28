@@ -13,7 +13,7 @@ const val STATUS_ERLEDIGT = "Erledigt"
 @Serializable data class Auswahl(val id: Int, val name: String, val anzahl: Int)
 @Serializable data class Gruppe<T>(val titel: String, val zeilen: List<T>)
 
-@Serializable data class Ich(val name: String, val vorname: String, val initialen: String, val rolle: String, val bearbeiten: Boolean, val care: Boolean, val neu: Int)
+@Serializable data class Ich(val name: String, val vorname: String, val initialen: String, val rolle: String, val bearbeiten: Boolean, val care: Boolean, val neu: Int, val ungelesen: Int = 0)
 
 @Serializable data class Anfrage(
     val id: Int, val name: String, val initialen: String, val zeit: String, val text: String, val status: String, val neu: Boolean,
@@ -41,7 +41,7 @@ const val STATUS_ERLEDIGT = "Erledigt"
 )
 
 @Serializable data class Heute(
-    val datum: String, val neu: Int, val anfragen: List<Anfrage>, val termine: List<Termin>, val aufgabenOffen: Int, val aufgaben: List<Aufgabe>,
+    val datum: String, val neu: Int, val anfragen: List<Anfrage>, val termine: List<Termin>, val aufgabenOffen: Int, val aufgaben: List<Aufgabe>, val ungelesen: Int = 0,
 )
 
 @Serializable data class Anfragen(val offen: Int, val neu: Int, val care: Boolean, val mehr: Boolean, val zeilen: List<Anfrage>)
@@ -141,3 +141,9 @@ const val STATUS_ERLEDIGT = "Erledigt"
 /** @param vorher frühere Adresse des Geräts, damit die Einstellungen mitkommen */
 @Serializable data class GeraetEingabe(val token: String, val vorher: String? = null, val einstellungen: HinweisWahl? = null)
 @Serializable data class GeraetStand(val aktiv: Boolean, val care: Boolean, val einstellungen: HinweisWahl)
+
+/** titel und text fehlen bei der Übersicht am Morgen und der Testnachricht. zielId null: nichts (mehr) zu öffnen. */
+@Serializable data class HinweisZeile(val id: Long, val typ: String, val zielId: Int? = null, val tag: String, val uhr: String, val titel: String? = null, val text: String? = null, val gelesen: Boolean, val daten: Map<String, String>? = null)
+@Serializable data class HinweisListe(val ungelesen: Int, val mehr: Boolean, val zeilen: List<HinweisZeile>)
+/** Ein Hinweis über id, oder alle zu einem ziel ("anfrage", "termin") mit zielId. */
+@Serializable data class GelesenEingabe(val id: Long? = null, val ziel: String? = null, val zielId: Int? = null)
