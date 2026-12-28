@@ -79,7 +79,7 @@
         @foreach (var f in b.Fotos.OrderBy(f => f.Reihenfolge))
         {
           <figure class="foto" data-foto="@f.ClientId" data-raum="@f.Raum" data-punkt="@f.PruefPunktId">
-            <a href="/care/foto/@f.Id" target="_blank" rel="noopener"><img src="/care/foto/@f.Id" alt="" loading="lazy" /></a>
+            <a href="/care/@(f.Video ? "video" : "foto")/@f.Id" target="_blank" rel="noopener"><img src="/care/foto/@f.Id" alt="" loading="lazy" />@if (f.Video) { <span class="video-marke"><svg class="i"><use href="#i-play" /></svg>@f.DauerText</span> }</a>
             <span class="foto-status ok"><svg class="i"><use href="#i-check" /></svg><span>@T("Gesichert")</span></span>
             <button type="button" class="foto-weg" data-foto-weg aria-label="@T("Foto löschen")"><svg class="i"><use href="#i-x" /></svg></button>
             <figcaption><input value="@f.Raum" maxlength="120" data-foto-raum aria-label="@T("Bezeichnung")" list="raeume" /><time>@CareFmt.Uhr(Ortszeit.Lokal(f.AufgenommenAm))</time></figcaption>

@@ -16,6 +16,14 @@ public static class Anzeige
     public static string DatumKurz(DateTime t) => Lokal(t).ToString(Sprache.IstEn ? "d MMM yyyy" : "dd.MM.yyyy", K);
     public static string TagMonat(DateTime t) => Lokal(t).Day + (Sprache.IstEn ? " " : ". ") + MonatKurz(t);
     public static string DatumZeit(DateTime t) => TagMonat(t) + ", " + Uhrzeit(t);
+    /// <summary>"8 Fotos, 1 Video"</summary>
+    public static string Aufnahmen(int fotos, int videos)
+    {
+        var f = $"{fotos} {(fotos == 1 ? Sprache.T("Foto", "photo") : Sprache.T("Fotos", "photos"))}";
+        var v = $"{videos} {(videos == 1 ? Sprache.T("Video", "video") : Sprache.T("Videos", "videos"))}";
+        return videos == 0 ? f : fotos == 0 ? v : $"{f}, {v}";
+    }
+
     public static string Monat(DateTime t) => Lokal(t).ToString("MMMM", K);
     public static string MonatKurz(DateTime t) => Lokal(t).ToString("MMM", K).TrimEnd('.');
     public static string Uhrzeit(DateTime t) => Lokal(t).ToString("HH:mm", K);

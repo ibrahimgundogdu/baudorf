@@ -207,16 +207,19 @@ public class CareController(PcDbContext db, BerichtService berichte, IDateiSpeic
     // ------------------------------------------------------------------ Dateien (privater Speicher)
 
     [HttpGet("foto/{id:int}")]
-    public async Task<IActionResult> Foto(int id) => await SendenAsync(await db.Fotos.Where(f => f.Id == id).Select(f => f.Pfad).FirstOrDefaultAsync());
+    public async Task<IActionResult> Foto(int id) => await SendenAsync(await db.Fotos.Where(f => f.Id == id).Select(f => f.VorschauPfad ?? f.Pfad).FirstOrDefaultAsync());
+
+    [HttpGet("video/{id:int}")]
+    public async Task<IActionResult> Video(int id) => await SendenAsync(await db.Fotos.Where(f => f.Id == id && f.Video).Select(f => f.Pfad).FirstOrDefaultAsync());
 
     [HttpGet("titelbild/{id:int}")]
     public async Task<IActionResult> TitelbildAnzeigen(int id) => await SendenAsync(await db.Objekte.Where(o => o.Id == id).Select(o => o.TitelbildPfad).FirstOrDefaultAsync());
 
     private async Task<IActionResult> SendenAsync(string? pfad)
     {
-        var datei = pfad is null ? null : await speicher.OeffnenAsync(pfad, HttpContext.RequestAborted);
+        var datei = pfad is null ? null : await (pfad.EndsWith(".mp4") ? speicher.OeffnenSuchbarAsync(pfad, HttpContext.RequestAborted) : speicher.OeffnenAsync(pfad, HttpContext.RequestAborted));
         if (datei is null) return NotFound();
         Response.Headers.CacheControl = "private, max-age=3600";
-        return File(datei.Inhalt, datei.ContentType);
+        return File(datei.Inhalt, datei.ContentType, enableRangeProcessing: datei.Inhalt.CanSeek);
     }
 }

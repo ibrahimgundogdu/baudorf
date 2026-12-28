@@ -5,12 +5,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.Cache
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okio.BufferedSink
+import okio.source
+import java.io.File
 import java.io.IOException
+import java.time.Duration
 
 sealed class ApiFehler(ursache: Throwable? = null) : Exception(ursache) {
     class KeinNetz(ursache: Throwable? = null) : ApiFehler(ursache)
@@ -31,14 +38,21 @@ sealed class ApiFehler(ursache: Throwable? = null) : Exception(ursache) {
 /** Schnittstelle des CRM unter /api/app. Texte kommen fertig übersetzt vom Server. */
 class Api(
     private val netz: OkHttpClient, private val anmeldung: Anmeldung, private val telefon: Telefon,
-    private val sprache: () -> String, private val abgelehnt: (ApiFehler.Telefon) -> Unit,
+    private val sprache: () -> String, bilder: File, private val abgelehnt: (ApiFehler.Telefon) -> Unit,
 ) {
     val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+
+    // Fotos und Videos dürfen länger dauern als ein normaler Aufruf.
+    private val langsam = netz.newBuilder().callTimeout(Duration.ZERO).readTimeout(Duration.ofMinutes(2)).writeTimeout(Duration.ofSeconds(60)).build()
+
+    /** Fotos von baudorf.de: ohne Anmeldung, dafür auf dem Telefon zwischengespeichert. */
+    private val website = netz.newBuilder().followRedirects(true).cache(Cache(bilder, 60L * 1024 * 1024)).build()
 
     /** Noch ohne Anmeldung: der Code ist der Nachweis. */
     suspend fun freischalten(eingabe: FreischaltenEingabe): Freigeschaltet {
         val anfrage = Request.Builder().url("${BuildConfig.CRM_URL}/api/app/freischalten").post(json.encodeToString(eingabe).toRequestBody(JSON)).koepfe(null).build()
-        val (code, text) = ausfuehren(anfrage)
+        val (code, daten) = ausfuehren(anfrage, netz)
+        val text = daten.decodeToString()
         if (code !in 200..299) throw ApiFehler.Server(code, grund(text)?.grund)
         return json.decodeFromString(text)
     }
@@ -93,12 +107,44 @@ class Api(
     /** null = alle. Antwort ist, was noch ungelesen ist. */
     suspend fun gelesen(eingabe: GelesenEingabe?): Int =
         json.decodeFromString<Anzahl>(if (eingabe == null) abrufen("hinweise/alle-gelesen", "{}") else abrufen("hinweise/gelesen", json.encodeToString(eingabe))).anzahl
+
+    // Besuche und Berichte von Property Care
+    suspend fun besuche(): Besuche = holen("care/besuche")
+    suspend fun besuch(besuchId: Int?, objektId: Int?): Besuch = holen(if (besuchId != null) "care/besuche/$besuchId" else "care/objekte/$objektId")
+    suspend fun besuchStarten(id: Int): Bericht = senden("care/besuche/$id/starten", emptyMap<String, String>())
+    suspend fun ohneTerminStarten(objektId: Int): Bericht = senden("care/objekte/$objektId/starten", emptyMap<String, String>())
+    suspend fun bericht(id: Int): Bericht = holen("care/berichte/$id")
+    suspend fun berichtAendern(id: Int, a: Aenderung): Bericht = senden("care/berichte/$id/aenderung", a)
+    suspend fun berichtVeroeffentlichen(id: Int, eingabe: VeroeffentlichenEingabe): Veroeffentlicht = senden("care/berichte/$id/veroeffentlichen", eingabe)
+    suspend fun schluesselZurueck(id: Int) { abrufen("care/schluessel/$id/zurueck", "{}") }
+    suspend fun angebotHochladen(bericht: Int, a: Anhang, datei: File) {
+        rufen("care/berichte/$bericht/angebot", datei.asRequestBody(BYTES), langsam, "clientId" to a.hinweisId, "name" to a.name)
+    }
+
+    /** Bei einem Video steht das Standbild am Anfang, danach folgt das Video selbst. */
+    suspend fun aufnahmeHochladen(bericht: Int, a: Aufnahme, bild: File, video: File?, fortschritt: (Int) -> Unit): Int = json.decodeFromString<Nummer>(
+        rufen(
+            "care/berichte/$bericht/aufnahme", Dateien(listOfNotNull(bild, video), fortschritt), langsam, "clientId" to a.clientId, "zeit" to "${a.zeit}", "raum" to a.raum, "punkt" to a.punktId?.toString(),
+            "dauer" to if (video != null) "${a.dauer}" else null, "standbild" to if (video != null) "${bild.length()}" else null,
+        ).decodeToString(),
+    ).id
+
+    /** Bild aus dem CRM, zum Beispiel "care/foto/12", oder mit voller Adresse von baudorf.de. Dorthin geht das Token nie mit. */
+    suspend fun bild(pfad: String): ByteArray {
+        if (!pfad.startsWith("https://")) return rufen(pfad, null, langsam)
+        val (code, daten) = ausfuehren(Request.Builder().url(pfad).build(), website)
+        if (code !in 200..299) throw ApiFehler.Server(code, null)
+        return daten
+    }
+
     suspend fun orte(q: String): Orte = holen("orte", "q" to q)
 
     private suspend inline fun <reified T> holen(pfad: String, vararg werte: Pair<String, String?>): T = json.decodeFromString(abrufen(pfad, null, *werte))
     private suspend inline fun <reified E, reified T> senden(pfad: String, eingabe: E): T = json.decodeFromString(abrufen(pfad, json.encodeToString(eingabe)))
 
-    private suspend fun abrufen(pfad: String, daten: String?, vararg werte: Pair<String, String?>): String {
+    private suspend fun abrufen(pfad: String, daten: String?, vararg werte: Pair<String, String?>): String = rufen(pfad, daten?.toRequestBody(JSON), netz, *werte).decodeToString()
+
+    private suspend fun rufen(pfad: String, inhalt: RequestBody?, netz: OkHttpClient, vararg werte: Pair<String, String?>): ByteArray {
         val url = "${BuildConfig.CRM_URL}/api/app/$pfad".toHttpUrl().newBuilder()
             .apply { werte.forEach { (name, wert) -> if (!wert.isNullOrBlank()) addQueryParameter(name, wert) } }.build()
         for (versuch in 0..1) {
@@ -107,29 +153,29 @@ class Api(
             val schluessel = telefon.schluessel
             val anfrage = Request.Builder().url(url).koepfe(schluessel)
                 .header("Authorization", "Bearer $token")
-                .apply { if (daten != null) post(daten.toRequestBody(JSON)) }.build()
-            val (code, text) = ausfuehren(anfrage)
+                .apply { if (inhalt != null) post(inhalt) }.build()
+            val (code, daten) = ausfuehren(anfrage, netz)
             when (code) {
-                in 200..299 -> return text
+                in 200..299 -> return daten
                 401 -> continue
                 403 -> throw ApiFehler.KeinZugriff()
                 404 -> throw ApiFehler.NichtGefunden()
                 423 -> {
-                    val g = grund(text)
+                    val g = grund(daten.decodeToString())
                     val fehler = ApiFehler.Telefon(g?.stand.orEmpty(), g?.grund.orEmpty())
                     // Späte Antwort auf einen Schlüssel, der inzwischen ersetzt ist: nicht mehr darauf hören.
                     if (schluessel == telefon.schluessel) withContext(Dispatchers.Main.immediate) { abgelehnt(fehler) }
                     throw fehler
                 }
-                else -> throw ApiFehler.Server(code, grund(text)?.grund)
+                else -> throw ApiFehler.Server(code, grund(daten.decodeToString())?.grund)
             }
         }
         throw ApiFehler.KeinZugriff()
     }
 
-    private suspend fun ausfuehren(anfrage: Request): Pair<Int, String> = withContext(Dispatchers.IO) {
+    private suspend fun ausfuehren(anfrage: Request, netz: OkHttpClient): Pair<Int, ByteArray> = withContext(Dispatchers.IO) {
         try {
-            netz.newCall(anfrage).execute().use { it.code to it.body.string() }
+            netz.newCall(anfrage).execute().use { it.code to it.body.bytes() }
         } catch (e: IOException) {
             throw ApiFehler.KeinNetz(e)
         }
@@ -143,7 +189,32 @@ class Api(
     @Serializable
     private data class Grund(val grund: String, val stand: String? = null)
 
+    @Serializable
+    private data class Nummer(val id: Int)
+
+    /** Mehrere Dateien hintereinander, mit Fortschritt in Prozent. */
+    private class Dateien(private val dateien: List<File>, private val fortschritt: (Int) -> Unit) : RequestBody() {
+        private val gesamt = dateien.sumOf { it.length() }
+        override fun contentType() = BYTES
+        override fun contentLength() = gesamt
+        override fun writeTo(sink: BufferedSink) {
+            var fertig = 0L
+            dateien.forEach { datei ->
+                datei.source().use { quelle ->
+                    while (true) {
+                        val n = quelle.read(sink.buffer, 64 * 1024)
+                        if (n < 0) break
+                        sink.emitCompleteSegments()
+                        fertig += n
+                        fortschritt((fertig * 100 / gesamt).toInt())
+                    }
+                }
+            }
+        }
+    }
+
     private companion object {
+        val BYTES = "application/octet-stream".toMediaType()
         val JSON = "application/json; charset=utf-8".toMediaType()
     }
 }

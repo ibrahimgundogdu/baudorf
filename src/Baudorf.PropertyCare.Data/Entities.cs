@@ -126,6 +126,14 @@ public class BerichtFoto
     public Guid? ClientId { get; set; }
     /// <summary>Foto zu einem auffälligen Prüfpunkt.</summary>
     public int? PruefPunktId { get; set; }
+    /// <summary>Kurzes Video ohne Ton (MP4). <see cref="VorschauPfad"/> ist dann das Standbild.</summary>
+    public bool Video { get; set; }
+    /// <summary>Länge des Videos in Sekunden.</summary>
+    public int? Dauer { get; set; }
+    [MaxLength(300)] public string? VorschauPfad { get; set; }
+
+    public const int MaxDauer = 60;
+    public string DauerText => $"{Dauer / 60}:{Dauer % 60:00}";
 }
 
 public class PruefPunkt

@@ -244,7 +244,7 @@ internal fun Formular(
     val context = LocalContext.current
     var sendet by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding()) {
-        Kopfleiste(titel, { nav.popBackStack() }, aktionen)
+        Kopfleiste(titel, { nav.popBackStack() }, aktionen = aktionen)
         Column(Modifier.weight(1f).verticalScroll(rollen).padding(horizontal = 16.dp).padding(bottom = 24.dp)) { inhalt() }
         Fussleiste(oben) {
             Knopf(stringResource(R.string.speichern), Modifier.weight(1f), Symbole.Haken, aktiv = vollstaendig, laedt = sendet) {

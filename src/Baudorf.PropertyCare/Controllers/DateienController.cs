@@ -16,6 +16,14 @@ public class DateienController(PcDbContext db, Kundenzugang zugang, IDateiSpeich
     public async Task<IActionResult> Foto(int id)
     {
         var f = await db.Fotos.AsNoTracking().Where(x => x.Id == id && x.Bericht.Veroeffentlicht)
+            .Select(x => new { Pfad = x.VorschauPfad ?? x.Pfad, x.Bericht.ObjektId }).FirstOrDefaultAsync();
+        return f is null || !await zugang.DarfAsync(User, f.ObjektId) ? NotFound() : await SendenAsync(f.Pfad, null);
+    }
+
+    [HttpGet("video/{id:int}")]
+    public async Task<IActionResult> Video(int id)
+    {
+        var f = await db.Fotos.AsNoTracking().Where(x => x.Id == id && x.Video && x.Bericht.Veroeffentlicht)
             .Select(x => new { x.Pfad, x.Bericht.ObjektId }).FirstOrDefaultAsync();
         return f is null || !await zugang.DarfAsync(User, f.ObjektId) ? NotFound() : await SendenAsync(f.Pfad, null);
     }
@@ -37,13 +45,13 @@ public class DateienController(PcDbContext db, Kundenzugang zugang, IDateiSpeich
 
     private async Task<IActionResult> SendenAsync(string schluessel, string? downloadName)
     {
-        var datei = await speicher.OeffnenAsync(schluessel, HttpContext.RequestAborted);
+        var datei = await (schluessel.EndsWith(".mp4") ? speicher.OeffnenSuchbarAsync(schluessel, HttpContext.RequestAborted) : speicher.OeffnenAsync(schluessel, HttpContext.RequestAborted));
         if (datei is null) return NotFound();
         Response.Headers.CacheControl = "private, max-age=3600";
         Response.Headers["X-Content-Type-Options"] = "nosniff";
         // FileStreamResult schließt den Stream nach dem Senden
         return downloadName is null
-            ? File(datei.Inhalt, datei.ContentType)
+            ? File(datei.Inhalt, datei.ContentType, enableRangeProcessing: datei.Inhalt.CanSeek)
             : File(datei.Inhalt, datei.ContentType, downloadName);
     }
 }

@@ -23,7 +23,7 @@ public class UebersichtVm
 }
 
 public record BerichtZeile(int Id, int Nummer, DateTime Beginn, DateTime Ende, int ObjektId, string Objekt, string Ort,
-    BerichtStatus Status, int Fotos, int? FotoId, int PunkteOk, int Punkte, int Hinweise);
+    BerichtStatus Status, int Fotos, int Videos, int? FotoId, int PunkteOk, int Punkte, int Hinweise);
 
 public record Berechtigter(string Name, string Rolle);
 
@@ -46,7 +46,7 @@ public class HinweiseVm
     public int AnzahlErledigt { get; set; }
     public List<Hinweis> Liste { get; set; } = [];
     public Hinweis? Auswahl { get; set; }
-    public List<int> FotoIds { get; set; } = [];
+    public List<BerichtFoto> Fotos { get; set; } = [];
     public Dokument? Angebot { get; set; }
     public List<VerlaufPunkt> Verlauf { get; set; } = [];
 }
@@ -117,7 +117,7 @@ public class KundenbereichController(
 
         var vm = new UebersichtVm { Objekte = objekte };
         var berichte = await db.Berichte.AsNoTracking().Where(b => ids.Contains(b.ObjektId) && b.Veroeffentlicht)
-            .OrderByDescending(b => b.Beginn).Take(30).Select(b => new { b.Id, b.ObjektId, b.Nummer, b.Beginn, b.Status, b.VeroeffentlichtAm, Fotos = b.Fotos.Count })
+            .OrderByDescending(b => b.Beginn).Take(30).Select(b => new { b.Id, b.ObjektId, b.Nummer, b.Beginn, b.Status, b.VeroeffentlichtAm, Fotos = b.Fotos.Count(f => !f.Video), Videos = b.Fotos.Count(f => f.Video) })
             .ToListAsync();
         foreach (var o in objekte)
         {
@@ -133,7 +133,7 @@ public class KundenbereichController(
         var name = objekte.ToDictionary(o => o.Id, o => $"{o.Bezeichnung} {o.Ort}");
         foreach (var b in berichte.Take(6))
             vm.Aktivitaeten.Add(new(b.VeroeffentlichtAm ?? b.Beginn, "file", Sprache.T("Kontrollbericht veröffentlicht", "Inspection report published"),
-                $"{name[b.ObjektId]} · {b.Fotos} {(b.Fotos == 1 ? Sprache.T("Foto", "photo") : Sprache.T("Fotos", "photos"))}", $"/kundenbereich/bericht/{b.Id}"));
+                $"{name[b.ObjektId]} · {Anzeige.Aufnahmen(b.Fotos, b.Videos)}", $"/kundenbereich/bericht/{b.Id}"));
         foreach (var h in await Hinweisliste.AsNoTracking().Where(h => ids.Contains(h.ObjektId)).OrderByDescending(h => h.ErstelltAm).Take(4).ToListAsync())
             vm.Aktivitaeten.Add(new(h.ErstelltAm, "alert", Sprache.T("Neuer Hinweis: ", "New note: ") + h.Titel, name[h.ObjektId], "/kundenbereich/hinweise"));
         foreach (var d in await Dokumentliste.AsNoTracking().Where(d => ids.Contains(d.ObjektId)).OrderByDescending(d => d.ErstelltAm).Take(4).ToListAsync())
@@ -156,7 +156,7 @@ public class KundenbereichController(
         if (jahr is int j && vm.Jahre.Contains(j)) { vm.Jahr = j; basis = basis.Where(b => b.Beginn.Year == j); }
         vm.Berichte = await basis.OrderByDescending(b => b.Beginn).Take(200)
             .Select(b => new BerichtZeile(b.Id, b.Nummer, b.Beginn, b.Ende, b.ObjektId, b.Objekt.Bezeichnung, b.Objekt.Ort, b.Status,
-                b.Fotos.Count, b.Fotos.OrderBy(x => x.Reihenfolge).Select(x => (int?)x.Id).FirstOrDefault(),
+                b.Fotos.Count(x => !x.Video), b.Fotos.Count(x => x.Video), b.Fotos.OrderBy(x => x.Reihenfolge).Select(x => (int?)x.Id).FirstOrDefault(),
                 b.PruefPunkte.Count(x => x.Geprueft && x.Ok), b.PruefPunkte.Count(x => x.Geprueft), db.Hinweise.Count(h => h.BerichtId == b.Id && h.Veroeffentlicht)))
             .ToListAsync();
         vm.Berechtigte = (await db.Zugaenge.AsNoTracking().Where(z => ids.Contains(z.ObjektId))
@@ -207,7 +207,7 @@ public class KundenbereichController(
         if (vm.Auswahl is { } a)
         {
             if (a.BerichtId is int bid)
-                vm.FotoIds = await db.Fotos.AsNoTracking().Where(f => f.BerichtId == bid).OrderBy(f => f.Reihenfolge).Select(f => f.Id).Take(3).ToListAsync();
+                vm.Fotos = await db.Fotos.AsNoTracking().Where(f => f.BerichtId == bid).OrderBy(f => f.Reihenfolge).Take(3).ToListAsync();
             if (a.AngebotDokumentId is int did)
                 vm.Angebot = await Dokumentliste.AsNoTracking().FirstOrDefaultAsync(d => d.Id == did && d.ObjektId == a.ObjektId);
             vm.Verlauf.Add(new(Sprache.T("Hinweis beim Kontrollgang aufgenommen", "Note recorded during inspection"),

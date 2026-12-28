@@ -81,6 +81,7 @@ fun CodeSeite(app: CrmApp) {
                 val t = app.telefon
                 val frei = app.api.freischalten(FreischaltenEingabe(code, t.vorher, t.modell(), Build.VERSION.RELEASE, BuildConfig.VERSION_NAME))
                 app.ablehnung.value = null
+                app.berichte.gehoert(frei.name)
                 t.freigeschaltet(frei.schluessel, frei.name)
             } catch (e: CancellationException) {
                 throw e

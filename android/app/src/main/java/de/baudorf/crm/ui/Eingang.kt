@@ -283,13 +283,21 @@ fun Warnung(text: String) {
 /** Name links, Wert rechts. Lange Werte dürfen umbrechen und lassen sich markieren. */
 @Composable
 fun Felder(felder: List<Feld>) {
+    val context = LocalContext.current
     SelectionContainer {
         Column(Modifier.padding(horizontal = 16.dp)) {
             felder.forEachIndexed { i, f ->
                 if (i > 0) Trennlinie()
-                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(16.dp)) {
+                val oeffnen: (() -> Unit)? = when (f.art) {
+                    "telefon" -> { { context.anrufen(f.wert) } }
+                    "email" -> { { context.mailen(f.wert) } }
+                    "web" -> { { context.webseite(if (f.wert.startsWith("http")) f.wert else "https://${f.wert}") } }
+                    "karte" -> { { context.karteZeigen(f.wert) } }
+                    else -> null
+                }
+                Row(Modifier.fillMaxWidth().then(if (oeffnen == null) Modifier else Modifier.clickable(onClick = oeffnen)).padding(vertical = 12.dp), Arrangement.spacedBy(16.dp)) {
                     Text(f.name, Modifier.weight(.38f), style = Schrift.Klein, color = Farben.Text)
-                    Text(f.wert, Modifier.weight(.62f), style = Schrift.KleinFett, textAlign = TextAlign.End)
+                    Text(f.wert, Modifier.weight(.62f), style = Schrift.KleinFett, color = if (oeffnen == null) Farben.Tinte else Farben.Gold, textAlign = TextAlign.End)
                 }
             }
         }

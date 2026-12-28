@@ -1,3 +1,4 @@
+using Baudorf.Crm.Services.Web;
 using System.Security.Claims;
 using Baudorf.Crm.Data;
 using Baudorf.Crm.Models;
@@ -53,6 +54,7 @@ public static partial class AppApi
         MapAktivitaeten(g);
         MapSuchprofile(g);
         MapGeraet(g);
+        if (app.ServiceProvider.GetRequiredService<CareStatus>().Aktiv) MapBesuche(g.MapGroup("/care").RequireAuthorization(CrmRollen.PolicyCare));
         MapHinweise(g);
 
         g.MapGet("/kontakte", KontakteAsync);
@@ -367,16 +369,22 @@ public static partial class AppApi
                 k.Rolle is { } r ? new AppMarke(T(r), RolleTon(r)) : k.Firma ? new AppMarke(T("Firma"), "gray") : null, Tel(k.Telefon)))]);
     }
 
-    private static async Task<IResult> KontaktDetailAsync(int id, CrmDbContext db, FeedService feed, CancellationToken ct)
+    private static async Task<IResult> KontaktDetailAsync(int id, CrmDbContext db, FeedService feed, ObjektFotos fotos, CancellationToken ct)
     {
         var k = await db.Kontakte.AsNoTracking()
             .Include(x => x.Firma).Include(x => x.Quelle).Include(x => x.Kommunikation).Include(x => x.Adressen)
             .Include(x => x.Rollen).ThenInclude(r => r.Rolle)
             .Include(x => x.Suchprofile).ThenInclude(s => s.Objektarten).ThenInclude(o => o.Objektart)
+            .Include(x => x.Merkmale).ThenInclude(m => m.Merkmal)
+            .Include(x => x.Deals).ThenInclude(d => d.Phase).Include(x => x.Deals).ThenInclude(d => d.Objekt)
+            .Include(x => x.Mitarbeiter.Where(m => !m.Archiviert)).ThenInclude(m => m.Kommunikation)
             .AsSplitQuery().FirstOrDefaultAsync(x => x.Id == id, ct);
         if (k is null) return Results.NotFound();
         var objekte = await db.ObjektKontakte.AsNoTracking().Where(x => x.KontaktId == id)
             .Include(x => x.Objekt).ThenInclude(o => o.Objektstatus).ToListAsync(ct);
+        var beziehungen = await db.KontaktBeziehungen.AsNoTracking().Where(b => b.KontaktId == id || b.ZielKontaktId == id)
+            .Include(b => b.Kontakt).ThenInclude(x => x.Kommunikation).Include(b => b.ZielKontakt).ThenInclude(x => x.Kommunikation).AsSplitQuery().ToListAsync(ct);
+        var bilder = await fotos.TitelbilderAsync([.. objekte.Select(x => x.Objekt).Concat(k.Deals.Where(d => d.Objekt is not null).Select(d => d.Objekt!)).DistinctBy(o => o.Id)]);
 
         var adresse = k.Adressen.OrderByDescending(a => a.IstPrimaer).FirstOrDefault();
         var telefon = k.Kommunikation.Where(c => c.Kanal is Kanaele.Mobil or Kanaele.Telefon)
@@ -399,8 +407,13 @@ public static partial class AppApi
         return Results.Ok(new AppKontaktDetail(k.Id, Glatt(k.Anzeigename), Fmt.Initialen(k.Anzeigename), Leer(untertitel), marken, Leer(k.Warnhinweis),
             Tel(telefon), mobil, k.Kommunikation.Where(c => c.Kanal == Kanaele.EMail).OrderByDescending(c => c.IstPrimaer).FirstOrDefault()?.Wert,
             Verlauf(await feed.LadenAsync(kontaktId: id, anzahl: 30)), details,
-            [.. objekte.Select(x => new AppVerweis(x.ObjektId, x.Objekt.Anzeigename, T(x.Rolle), Status(x.Objekt)))],
-            [.. k.Suchprofile.Where(s => s.Aktiv).Select(Suche)]));
+            [.. objekte.Select(x => new AppVerweis(x.ObjektId, x.Objekt.Anzeigename, T(x.Rolle), Status(x.Objekt), null, bilder.GetValueOrDefault(x.ObjektId)))],
+            [.. k.Suchprofile.Where(s => s.Aktiv).Select(Suche)],
+            KontaktAngaben(k), [.. k.Merkmale.OrderBy(m => m.Merkmal.Gruppe).ThenBy(m => m.Merkmal.Sortierung).Select(m => T(m.Merkmal.Name))],
+            [.. Personen(k, beziehungen)],
+            [.. k.Deals.OrderByDescending(d => d.ErstelltAm).Select(d => new AppVerweis(d.ObjektId ?? 0, d.Objekt?.Anzeigename ?? T("Ohne Objekt"),
+                Leer(string.Join(" · ", new[] { d.ErstelltAm is null ? null : Fmt.Datum(d.ErstelltAm), d.Angebotspreis is null ? null : Fmt.Euro(d.Angebotspreis) }.Where(x => x is not null))),
+                new AppMarke(T(d.Phase.Name), Fmt.PhaseTon(d.Phase)), null, d.ObjektId is { } o ? bilder.GetValueOrDefault(o) : null))]));
     }
 
     private static AppGruppe<AppFeld> Suche(Suchprofil s)
@@ -420,7 +433,7 @@ public static partial class AppApi
 
     // ---------------- Objekte
 
-    private static async Task<AppObjekte> ObjekteAsync(CrmDbContext db, MatchingService matching, CancellationToken ct, string? q = null, int? status = null)
+    private static async Task<AppObjekte> ObjekteAsync(CrmDbContext db, MatchingService matching, ObjektFotos fotos, CancellationToken ct, string? q = null, int? status = null)
     {
         var basis = db.Objekte.AsNoTracking();
         if (Kurz(q, 100) is { } suche)
@@ -436,14 +449,16 @@ public static partial class AppApi
         var objekte = await basis.Include(o => o.Objektstatus).Include(o => o.Objektart)
             .OrderBy(o => o.Objektstatus == null ? 99 : o.Objektstatus.Sortierung).ThenByDescending(o => o.ErstelltAm).ThenByDescending(o => o.Id).ToListAsync(ct);
         var treffer = (await matching.AlleAsync()).GroupBy(m => m.Objekt.Id).ToDictionary(g => g.Key, g => g.Select(m => m.Profil.KontaktId).Distinct().Count());
+        var bilder = await fotos.TitelbilderAsync(objekte);
         return new AppObjekte(zaehler.Sum(z => z.Anzahl),
             [.. statusListe.Select(s => new AppAuswahl(s.Id, T(s.Name), zaehler.FirstOrDefault(z => z.Key == s.Id)?.Anzahl ?? 0)).Where(s => s.Anzahl > 0)],
-            [.. objekte.Select(o => new AppObjekt(o.Id, o.Anzeigename, OrtUndArt(o), Fmt.Preis(o), o.Flaeche is null ? null : Fmt.Qm(o.Flaeche), Status(o), treffer.GetValueOrDefault(o.Id), KalenderService.Adresse(o)))]);
+            [.. objekte.Select(o => new AppObjekt(o.Id, o.Anzeigename, OrtUndArt(o), Fmt.Preis(o), o.Flaeche is null ? null : Fmt.Qm(o.Flaeche), Status(o), treffer.GetValueOrDefault(o.Id), KalenderService.Adresse(o), bilder.GetValueOrDefault(o.Id)))]);
     }
 
-    private static async Task<IResult> ObjektDetailAsync(int id, CrmDbContext db, MatchingService matching, FeedService feed, CancellationToken ct)
+    private static async Task<IResult> ObjektDetailAsync(int id, CrmDbContext db, MatchingService matching, FeedService feed, ObjektFotos fotos, WebStatus web, CancellationToken ct)
     {
         var o = await db.Objekte.AsNoTracking().Include(x => x.Objektart).Include(x => x.Objektstatus).Include(x => x.Merkmale).ThenInclude(m => m.Merkmal)
+            .Include(x => x.Nutzungsart).Include(x => x.Energieausweis).Include(x => x.Zielgruppen).ThenInclude(z => z.Rolle)
             .Include(x => x.Kontakte).ThenInclude(k => k.Kontakt).ThenInclude(k => k.Kommunikation)
             .Include(x => x.Deals).ThenInclude(d => d.Phase).Include(x => x.Deals).ThenInclude(d => d.Kontakt).ThenInclude(k => k.Kommunikation)
             .AsSplitQuery().FirstOrDefaultAsync(x => x.Id == id, ct);
@@ -468,12 +483,16 @@ public static partial class AppApi
         var ohne = interessenten.Where(v => v.Telefon is null).Select(v => v.Id).ToList();
         var nummern = (await db.Kontakte.AsNoTracking().Include(k => k.Kommunikation).Where(k => ohne.Contains(k.Id)).ToListAsync(ct)).ToDictionary(k => k.Id, k => Tel(Nummer(k)));
 
+        var inserat = await fotos.LadenAsync(o.InseratId);
         var marken = Status(o) is { } s ? [s] : new List<AppMarke>();
         if (o.Objektart is not null) marken.Add(new(T(o.Objektart.Name), "gray"));
         return Results.Ok(new AppObjektDetail(o.Id, o.Anzeigename, T(Fmt.Adresse(o)), KalenderService.Adresse(o) is not null, marken, zahlen,
             [.. o.Kontakte.Select(k => new AppVerweis(k.KontaktId, Glatt(k.Kontakt.Anzeigename), T(k.Rolle), null, Tel(Nummer(k.Kontakt))))],
             [.. interessenten.Select(v => v with { Telefon = v.Telefon ?? nummern.GetValueOrDefault(v.Id) })],
-            Leer(o.Objektbeschreibung), Verlauf(await feed.LadenAsync(objektId: id, anzahl: 20))));
+            Leer(o.Objektbeschreibung), Verlauf(await feed.LadenAsync(objektId: id, anzahl: 20)),
+            inserat?.Fotos ?? [], ObjektAngaben(o, inserat?.Daten), ObjektTexte(o, inserat?.Daten),
+            [.. o.Merkmale.OrderBy(m => m.Merkmal.Gruppe).ThenBy(m => m.Merkmal.Sortierung).Select(m => T(m.Merkmal.Name))],
+            inserat?.Seite, Video(inserat?.Daten.VideoUrl, web)));
     }
 
     // ---------------- Helfer

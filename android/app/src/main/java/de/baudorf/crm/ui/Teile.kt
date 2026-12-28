@@ -227,10 +227,13 @@ fun SeitenTitel(titel: String, vorzeile: String? = null, aktionen: @Composable R
 
 /** Leiste einer Unterseite mit Zurück-Pfeil. */
 @Composable
-fun Kopfleiste(titel: String, zurueck: (() -> Unit)?, aktionen: @Composable RowScope.() -> Unit = {}) {
+fun Kopfleiste(titel: String, zurueck: (() -> Unit)?, unter: String? = null, aktionen: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (zurueck != null) SymbolKnopf(Symbole.PfeilLinks, stringResource(R.string.zurueck), onClick = zurueck)
-        Text(titel, Modifier.weight(1f).padding(start = if (zurueck == null) 16.dp else 0.dp).semantics { heading() }, style = Schrift.Abschnitt, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).padding(start = if (zurueck == null) 16.dp else 0.dp)) {
+            Text(titel, Modifier.semantics { heading() }, style = Schrift.Abschnitt, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (unter != null) Text(unter, style = Schrift.Klein, color = Farben.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         aktionen()
     }
 }

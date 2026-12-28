@@ -24,11 +24,11 @@
     @if (fotos.Count > 0)
     {
       <section class="panel">
-        <div class="panel__h"><h2>@T("Fotos", "Photos") <span class="small">(@fotos.Count)</span></h2></div>
+        <div class="panel__h"><h2>@(fotos.Any(f => f.Video) ? T("Fotos und Videos", "Photos and Videos") : T("Fotos", "Photos")) <span class="small">(@fotos.Count)</span></h2></div>
         <div class="gallery">
           @foreach (var f in fotos.Take(3))
           {
-            <figure><a href="/dateien/foto/@f.Id" target="_blank" rel="noopener"><img src="/dateien/foto/@f.Id" alt="@f.Raum" loading="lazy" /></a><figcaption class="stamp">@f.Raum · @Anzeige.Uhrzeit(f.AufgenommenAm)</figcaption></figure>
+            <partial name="_Aufnahme" model="f" />
           }
         </div>
         @if (fotos.Count > 3)
@@ -36,7 +36,7 @@
           <div class="gallery-more">
             @foreach (var f in fotos.Skip(3))
             {
-              <figure><a href="/dateien/foto/@f.Id" target="_blank" rel="noopener"><img src="/dateien/foto/@f.Id" alt="@f.Raum" loading="lazy" /></a><figcaption class="stamp">@f.Raum · @Anzeige.Uhrzeit(f.AufgenommenAm)</figcaption></figure>
+              <partial name="_Aufnahme" model="f" />
             }
           </div>
         }
@@ -82,7 +82,7 @@
         <dl class="dl">
           @foreach (var z in Model.Zaehlerstaende)
           {
-            <div><dt>@z.Art</dt><dd>@z.Wert.ToString("#,##0.##") @z.Einheit@if (z.Veraenderung is decimal v) { <small>+@v.ToString("#,##0.##")</small> }</dd></div>
+            <div><dt>@z.Art</dt><dd>@z.Wert.ToString("#,##0.##") @z.Einheit@if (z.Veraenderung is decimal v) { <small>@v.ToString("+#,##0.##;-#,##0.##;0")</small> }</dd></div>
           }
         </dl>
       </section>

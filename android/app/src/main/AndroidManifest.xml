@@ -7,6 +7,12 @@
     <!-- Neue Versionen der App kommen vom CRM. Android fragt vor jeder Installation. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Fotos und Videos beim Besuch. Videos sind immer ohne Ton, die App fragt nie nach dem Mikrofon. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />

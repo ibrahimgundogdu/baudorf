@@ -738,6 +738,9 @@ summary.btn::-webkit-details-marker { display: none; }
 .fotos { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .foto { position: relative; margin: 0; min-width: 0; }
 .foto img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r); background: var(--bg-subtle); }
+.foto > a { position: relative; display: block; } .blatt-video { position: relative; display: block; }
+.video-marke { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; background: rgba(28, 26, 23, .72); color: #fff; font-size: 12px; font-weight: 500; }
+.video-marke .i { width: 11px; height: 11px; }
 .foto-status { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 6px; background: var(--amber-bg); color: var(--amber); font-size: 11.5px; font-weight: 500; pointer-events: none; }
 .foto-status .i { width: 12px; height: 12px; }
 .foto-status.ok { background: var(--green-bg); color: var(--green); } .foto-status.laedt { background: var(--blue-bg); color: var(--blue); }

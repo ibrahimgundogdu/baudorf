@@ -29,7 +29,8 @@ public sealed record AppHeute(string Datum, int Neu, List<AppAnfrage> Anfragen, 
 
 public sealed record AppAnfragen(int Offen, int Neu, bool Care, bool Mehr, List<AppAnfrage> Zeilen);
 
-public sealed record AppFeld(string Name, string Wert);
+/// <summary>Art: telefon, email, web oder karte, wenn die App den Wert öffnen kann.</summary>
+public sealed record AppFeld(string Name, string Wert, string? Art = null);
 
 public sealed record AppAnfrageDetail(int Id, string Name, string Initialen, string Untertitel, string Status, List<AppMarke> Marken,
     string? Warnung, string? Betreff, string Nachricht, List<AppFeld> Felder, List<AppFeld> Angaben, string? Telefon, string? WhatsApp, string? Email,
@@ -47,17 +48,19 @@ public sealed record AppKontakte(int Gesamt, bool Mehr, List<AppAuswahl> Rollen,
 
 public sealed record AppVerlauf(string Art, string Titel, string? Text, string? Wer, string Zeit);
 
-public sealed record AppVerweis(int Id, string Name, string? Info, AppMarke? Marke, string? Telefon = null);
+public sealed record AppVerweis(int Id, string Name, string? Info, AppMarke? Marke, string? Telefon = null, string? Bild = null);
 
 public sealed record AppKontaktDetail(int Id, string Name, string Initialen, string? Untertitel, List<AppMarke> Marken, string? Warnung,
-    string? Telefon, string? WhatsApp, string? Email, List<AppVerlauf> Verlauf, List<AppFeld> Details, List<AppVerweis> Objekte, List<AppGruppe<AppFeld>> Suche);
+    string? Telefon, string? WhatsApp, string? Email, List<AppVerlauf> Verlauf, List<AppFeld> Details, List<AppVerweis> Objekte, List<AppGruppe<AppFeld>> Suche,
+    List<AppGruppe<AppFeld>> Angaben, List<string> Merkmale, List<AppVerweis> Personen, List<AppVerweis> Vorgaenge);
 
-public sealed record AppObjekt(int Id, string Name, string? Info, string Preis, string? Flaeche, AppMarke? Status, int Interessenten, string? Adresse);
+public sealed record AppObjekt(int Id, string Name, string? Info, string Preis, string? Flaeche, AppMarke? Status, int Interessenten, string? Adresse, string? Bild);
 
 public sealed record AppObjekte(int Gesamt, List<AppAuswahl> Status, List<AppObjekt> Zeilen);
 
 public sealed record AppObjektDetail(int Id, string Name, string Adresse, bool KarteMoeglich, List<AppMarke> Marken, List<AppFeld> Zahlen,
-    List<AppVerweis> Beteiligte, List<AppVerweis> Interessenten, string? Beschreibung, List<AppVerlauf> Verlauf);
+    List<AppVerweis> Beteiligte, List<AppVerweis> Interessenten, string? Beschreibung, List<AppVerlauf> Verlauf,
+    List<string> Fotos, List<AppGruppe<AppFeld>> Angaben, List<AppFeld> Texte, List<string> Merkmale, string? Website, string? Video);
 
 // Eingaben
 public sealed record AppStatusEingabe(string? Status);

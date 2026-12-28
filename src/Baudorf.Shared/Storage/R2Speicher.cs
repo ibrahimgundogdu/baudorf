@@ -69,6 +69,16 @@ public sealed class R2Speicher : IDateiSpeicher, IDisposable
         catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound) { return null; }
     }
 
+    public async Task<GespeicherteDatei?> OeffnenSuchbarAsync(string schluessel, CancellationToken ct = default)
+    {
+        try
+        {
+            var m = await _s3.GetObjectMetadataAsync(_o.Bucket, Key(schluessel), ct);
+            return new GespeicherteDatei(new R2Strom(_s3, _o.Bucket, Key(schluessel), m.ContentLength), m.Headers.ContentType ?? "application/octet-stream", m.ContentLength);
+        }
+        catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound) { return null; }
+    }
+
     public async Task LoeschenAsync(string schluessel, CancellationToken ct = default) =>
         await _s3.DeleteObjectAsync(_o.Bucket, Key(schluessel), ct);
 

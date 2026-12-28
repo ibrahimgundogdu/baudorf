@@ -2117,6 +2117,12 @@ public static partial class Sprache
         ["Dieses Telefon ist nicht freigeschaltet. Bitte einen Code eingeben."] = "This phone is not activated. Please enter a code.",
         ["Dieses Telefon ist gesperrt."] = "This phone is blocked.",
         ["Dieses Telefon ist für eine andere Person freigeschaltet. Bitte mit deren Baudorf ID anmelden oder einen neuen Code anfordern."] = "This phone is activated for another person. Please sign in with their Baudorf ID or ask for a new code.",
+        // Kontrollberichte aus der App
+        ["Video"] = "Video",
+        ["Heute um {0}"] = "Today at {0}",
+        ["Morgen um {0}"] = "Tomorrow at {0}",
+        ["Das Video konnte nicht gelesen werden (MP4 bis 90 MB)."] = "The video could not be read (MP4 up to 90 MB).",
+        ["Der Bericht ist schon zu lange veröffentlicht."] = "The report was published too long ago.",
         ["Bitte neu anmelden."] = "Please sign in again.",
         ["Diese Version kann nicht mehr verwendet werden. Bitte die App aktualisieren."] = "This version can no longer be used. Please update the app.",
         ["Zu viele Versuche. Bitte in zehn Minuten noch einmal versuchen."] = "Too many attempts. Please try again in ten minutes.",
@@ -2124,5 +2130,20 @@ public static partial class Sprache
         ["Dieser Code stimmt nicht. Bitte noch einmal prüfen."] = "This code is not right. Please check it again.",
         ["Dieser Code wurde schon benutzt. Bitte einen neuen anfordern."] = "This code has already been used. Please ask for a new one.",
         ["Dieser Code ist abgelaufen. Bitte einen neuen anfordern."] = "This code has expired. Please ask for a new one.",
+
+        // App: alle Angaben zu Objekt und Kontakt
+        ["Preis und Miete"] = "Price and rent",
+        ["liegt vor"] = "Available",
+        ["Zentralheizung"] = "Central heating",
+        ["Neubau"] = "New build",
+        ["Neuwertig"] = "As new",
+        ["Gepflegt"] = "Well maintained",
+        ["Sehr gut"] = "Very good",
+        ["Erschlossen"] = "Serviced",
+        ["Spanien"] = "Spain",
+        ["Warmwasser enthalten"] = "Hot water included",
+        ["Wertspanne"] = "Value range",
+        ["Verkaufspreis"] = "Sale price",
+        ["Laufzeit"] = "Term",
     };
 }

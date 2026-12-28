@@ -58,7 +58,7 @@
                 </span>
                 <span class="row__s">@b.Objekt · @b.Ort · @Anzeige.TagMonat(b.Beginn) · @Anzeige.Uhrzeit(b.Beginn) @T("bis", "to") @Anzeige.Uhrzeit(b.Ende)</span>
                 <span class="row__m">
-                  <span><svg class="i"><use href="#i-camera" /></svg>@b.Fotos @(b.Fotos == 1 ? T("Foto", "photo") : T("Fotos", "photos"))</span>
+                  <span><svg class="i"><use href="#i-camera" /></svg>@Anzeige.Aufnahmen(b.Fotos, b.Videos)</span>
                   @if (b.Punkte > 0) { <span><svg class="i"><use href="#i-list" /></svg>@T("Checkliste", "Checklist") @b.PunkteOk @T("von", "of") @b.Punkte</span> }
                 </span>
               </span>

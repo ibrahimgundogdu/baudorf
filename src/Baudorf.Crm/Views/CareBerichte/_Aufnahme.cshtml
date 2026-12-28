@@ -1,0 +1,11 @@
+@using Baudorf.PropertyCare.Data
+@model BerichtFoto
+@{ var klasse = ViewData["Gross"] is true ? "blatt-bild" : null; }
+@if (Model.Video)
+{
+  <a class="blatt-video" href="/care/video/@Model.Id" target="_blank" rel="noopener" title="@Model.Raum"><img class="@klasse" src="/care/foto/@Model.Id" alt="@T("Video"): @Model.Raum" loading="lazy" /><span class="video-marke"><svg class="i"><use href="#i-play" /></svg>@Model.DauerText</span></a>
+}
+else
+{
+  <img class="@klasse" src="/care/foto/@Model.Id" alt="@Model.Raum" title="@Model.Raum" loading="lazy" />
+}

@@ -1,18 +1,18 @@
 # Baudorf CRM für Android
 
-Kleine Begleit-App zum CRM (crm.baudorf.de): Heute, Eingang, Kontakte, Objekte, Aufgaben, Notizen. Kotlin und Jetpack Compose, kein Play Store.
+Kleine Begleit-App zum CRM (crm.baudorf.de): Heute, Eingang, Kontakte, Objekte, Aufgaben, Notizen und Besuchsberichte von Property Care. Kotlin und Jetpack Compose, kein Play Store.
 
 ## Aufbau
 
 | Ordner | Inhalt |
 |---|---|
-| `daten/` | Freischaltung des Telefons, Anmeldung (Baudorf ID, OIDC mit PKCE), Schnittstelle `/api/app`, verschlüsselte Ablage, Aktualisierung der App |
+| `daten/` | Freischaltung des Telefons, Anmeldung (Baudorf ID, OIDC mit PKCE), Schnittstelle `/api/app`, verschlüsselte Ablage, Besuchsberichte ohne Empfang (`Berichte.kt`), Aktualisierung der App |
 | `hinweise/` | Benachrichtigungen empfangen, anzeigen, später erinnern |
 | `ui/` | Ein Bildschirm oder Baustein je Datei, Farben und Schrift in `Design.kt` |
 
 - Gegenstück im CRM: `src/Baudorf.Crm/Services/App/`. Rechte prüft immer der Server.
 - Anmeldung: Client `crm-app` in `src/Baudorf.Auth/appsettings.json` (`MobileClients`), ohne Geheimnis. Rollen kommen vom Client `crm`.
-- Auf dem Gerät liegen nur das Anmeldetoken und der Schlüssel des Telefons, verschlüsselt mit einem Schlüssel aus dem Android Keystore. Kundendaten werden nicht gespeichert.
+- Auf dem Gerät liegen nur das Anmeldetoken und der Schlüssel des Telefons, verschlüsselt mit einem Schlüssel aus dem Android Keystore. Dazu kommen angefangene Besuchsberichte mit ihren Aufnahmen, im privaten Bereich der App: das Video bis es gesendet ist, der Rest bis der Bericht abgeschlossen ist. Sonst werden keine Kundendaten gespeichert.
 - Texte: `res/values` (Englisch) und `res/values-de` (Deutsch). Immer beide pflegen.
 
 ## Bauen
@@ -34,6 +34,17 @@ Signaturschlüssel, `keystore.properties` und `google-services.json` gehören ni
 - Danach schickt die App bei jedem Aufruf ihren Schlüssel (`X-Baudorf-Telefon`) und ihre Versionsnummer (`X-Baudorf-Version`) mit. Passt etwas nicht, antwortet das CRM mit 423 und `stand`: `code`, `gesperrt`, `person`, `abgemeldet` oder `update`.
 - Apps bis 1.4 kennen das nicht. Sie funktionieren weiter, bis im CRM "Nur noch mit Code" gewählt ist. Das lässt sich nicht zurücknehmen.
 - Auf dem Server: `tools/crm-migration/15_app_telefone.sql` ausführen.
+
+## Besuchsberichte
+
+- Nur mit der Rolle Admin und zweitem Faktor, wie die Seiten unter `/care` im CRM. Schnittstelle: `AppApi.Besuche.cs`.
+- Starten und Veröffentlichen brauchen Internet. Dazwischen legt die App jede Eingabe und Aufnahme auf dem Telefon ab und sendet sie nach, sobald es geht (WorkManager). Videos warten auf Wunsch auf WLAN.
+- Videos sind ohne Ton und höchstens eine Minute lang. Die App hat keine Berechtigung für das Mikrofon.
+- Zuerst Baudorf.PropertyCare ausliefern (Migration `BerichtVideo`), danach das CRM.
+
+## Fotos der Objekte
+
+Die Bilder und, wenn im CRM keine Beschreibung steht, auch der Text kommen aus dem Inserat auf baudorf.de (`Objekt.InseratId`). Die App lädt sie direkt von dort, ohne Anmeldetoken, und hält bis zu 60 MB im Zwischenspeicher.
 
 ## Neue Version veröffentlichen
 

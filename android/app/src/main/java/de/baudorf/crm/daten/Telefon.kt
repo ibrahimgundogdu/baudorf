@@ -54,7 +54,8 @@ class Telefon(private val context: Context) {
     fun modell(): String {
         val marke = Build.MANUFACTURER.orEmpty().replaceFirstChar { it.uppercase() }
         val name = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.trim()?.takeIf { it.isNotEmpty() } ?: Build.MODEL.orEmpty()
-        return (if (name.startsWith(marke, ignoreCase = true)) name else "$marke $name").take(80)
+        // Selbst vergebene Namen wie "Büro-Telefon" bleiben, wie sie sind.
+        return (if (name.startsWith("Galaxy")) "$marke $name" else name).take(80)
     }
 
     private fun ruhe() = ablage.let { if (it == null) Zugang.Code else if (it.gesperrt) Zugang.Gesperrt else Zugang.Frei }

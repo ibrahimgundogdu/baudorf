@@ -74,8 +74,9 @@ private val ERSTER_MONTAG: LocalDate = LocalDate.of(2000, 1, 3)
 private val ERSTER_MONAT: LocalDate = LocalDate.of(2000, 1, 1)
 private fun montag(t: LocalDate): LocalDate = t.minusDays(t.dayOfWeek.value - 1L)
 
-/** Termin in der App öffnen, Einträge aus Property Care auf ihrer Seite im CRM. */
-fun NavHostController.termin(t: Termin, context: Context) = if (t.link != null) context.webseite(BuildConfig.CRM_URL + t.link) else navigate(ZielTermin(t.id))
+/** Termin oder Besuch in der App öffnen, Wartung und Schlüssel auf ihrer Seite im CRM. */
+fun NavHostController.termin(t: Termin, context: Context) =
+    if (t.art == "besuch") navigate(ZielBesuch(besuchId = t.id)) else if (t.link != null) context.webseite(BuildConfig.CRM_URL + t.link) else navigate(ZielTermin(t.id))
 
 /** Woche oder Monat zum Blättern, darunter der gewählte und der folgende Tag. */
 @OptIn(ExperimentalMaterial3Api::class)

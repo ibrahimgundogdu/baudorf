@@ -1,12 +1,13 @@
 using Baudorf.Crm.Data;
 using Baudorf.Web.Data;
 using Baudorf.Web.Models;
+using Baudorf.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Baudorf.Crm.Services.Web;
 
 /// <summary>Inserat auf baudorf.de zu einem Objekt des CRM. Das Titelbild steht vorn.</summary>
-public sealed record ObjektInserat(int Id, string? Seite, List<string> Fotos);
+public sealed record ObjektInserat(int Id, string? Seite, List<string> Fotos, Property Daten);
 
 /// <summary>
 /// Fotos der Objekte. Sie liegen nur auf baudorf.de und werden hier gezeigt, nicht kopiert:
@@ -34,7 +35,7 @@ public sealed class ObjektFotos(IServiceProvider dienste, WebStatus web, ILogger
         if (inseratId is null) return null;
         var p = await db.Properties.AsNoTracking().Include(x => x.Medien).FirstOrDefaultAsync(x => x.Id == inseratId);
         return p is null ? null : new ObjektInserat(p.Id, p.IstVeroeffentlicht ? web.Seite(p) : null,
-            p.Medien.Where(m => m.Typ == MediaType.Image).OrderByDescending(m => m.IstCover).ThenBy(m => m.Reihenfolge).ThenBy(m => m.Id).Select(m => web.Bild(m.Url)).ToList());
+            p.Medien.Where(m => m.Typ == MediaType.Image).OrderByDescending(m => m.IstCover).ThenBy(m => m.Reihenfolge).ThenBy(m => m.Id).Select(m => web.Bild(m.Url)).ToList(), p);
     }, null);
 
     /// <summary>Alle Inserate für das Auswahlfeld.</summary>

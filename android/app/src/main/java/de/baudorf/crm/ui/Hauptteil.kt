@@ -78,6 +78,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class ZielAnfrage(val id: Int)
 @Serializable data class ZielKontakt(val id: Int)
 @Serializable data class ZielObjekt(val id: Int)
+@Serializable data class ZielGalerie(val objektId: Int, val foto: Int)
 @Serializable data class ZielAufgabeNeu(val kontaktId: Int? = null, val objektId: Int? = null, val bezug: String? = null, val datum: String? = null)
 @Serializable data class ZielEintragNeu(val anruf: Boolean, val kontaktId: Int? = null, val objektId: Int? = null, val bezug: String? = null, val id: Int? = null)
 @Serializable data object ZielKalender
@@ -85,6 +86,23 @@ import kotlinx.serialization.Serializable
 @Serializable data class ZielEintrag(val id: String)
 @Serializable data object ZielSuchprofile
 @Serializable data object ZielHinweise
+
+// Besuche und Berichte von Property Care
+@Serializable data object ZielBesuche
+@Serializable data class ZielBesuch(val besuchId: Int? = null, val objektId: Int? = null)
+@Serializable data class ZielBericht(val id: Int)
+@Serializable data class ZielFotos(val id: Int)
+@Serializable data class ZielAufnahme(val bericht: Int, val clientId: String)
+@Serializable data class ZielKamera(val bericht: Int, val raum: String? = null, val punktId: Int? = null)
+@Serializable data class ZielPunkte(val id: Int)
+@Serializable data class ZielZaehler(val id: Int)
+@Serializable data class ZielKundenhinweise(val id: Int)
+@Serializable data class ZielKundenhinweis(val bericht: Int, val clientId: String? = null, val punktId: Int? = null)
+@Serializable data class ZielZusammenfassung(val id: Int)
+@Serializable data class ZielVorschau(val id: Int)
+/** @param daten Antwort des CRM als JSON. @param wartet es fehlen noch Aufnahmen */
+@Serializable data class ZielFertig(val bericht: Int, val daten: String, val wartet: Boolean)
+@Serializable data object ZielWarteschlange
 
 /** Einstellungen dazu. */
 @Serializable data object ZielBenachrichtigungen
@@ -140,11 +158,15 @@ fun Hauptteil(app: CrmApp) {
     val liste = hier != null && Listen.any { hier.hasRoute(it::class) }
     val mitLeiste = hier == null || liste || Reiterleiste.any { hier.hasRoute(it.ziel::class) }
 
+    // Kalender, Aktivitäten, Suchprofile und Benachrichtigungen gehören zu dem Reiter, aus dem sie geöffnet wurden. Dessen Knopf führt dorthin zurück.
+    val reiter = if (liste) nav.previousBackStackEntry?.destination else hier
+    val wechseln: (Any) -> Unit = { ziel -> if (!liste || reiter?.hasRoute(ziel::class) != true || !nav.popBackStack(ziel, false)) nav.reiter(ziel) }
+
     val menue = rememberDrawerState(DrawerValue.Closed)
     val menueAuf = remember<() -> Unit> { { scope.launch { menue.open() } } }
     // Wischen vom Rand gehört Android (zurück), das Menü öffnet nur der Knopf.
     CompositionLocalProvider(LocalMeldung provides meldung, LocalMenue provides menueAuf) { ModalNavigationDrawer(
-        { Seitenmenue(app, nav, ich, menue) { scope.launch { menue.close() } } }, drawerState = menue, gesturesEnabled = menue.isOpen,
+        { Seitenmenue(app, nav, ich, menue, wechseln) { scope.launch { menue.close() } } }, drawerState = menue, gesturesEnabled = menue.isOpen,
     ) {
         VersionBlatt(app)
         Scaffold(
@@ -155,11 +177,7 @@ fun Hauptteil(app: CrmApp) {
                     Snackbar(it, containerColor = Farben.Tinte, contentColor = Farben.Weiss, actionColor = Farben.GoldFlaeche, shape = RoundedCornerShape(14.dp))
                 }
             },
-            bottomBar = { if (mitLeiste) {
-                // Kalender, Aktivitäten, Suchprofile und Benachrichtigungen gehören zu dem Reiter, aus dem sie geöffnet wurden. Dessen Knopf führt dorthin zurück.
-                val reiter = if (liste) nav.previousBackStackEntry?.destination else hier
-                Navigation(reiter, neu) { ziel -> if (!liste || reiter?.hasRoute(ziel::class) != true || !nav.popBackStack(ziel, false)) nav.reiter(ziel) }
-            } },
+            bottomBar = { if (mitLeiste) Navigation(reiter, neu, wechseln) },
         ) { rand ->
             NavHost(nav, ZielHeute, Modifier.fillMaxSize().padding(rand).consumeWindowInsets(rand)) {
                 composable<ZielHeute> { HeuteSeite(app, nav) }
@@ -179,9 +197,24 @@ fun Hauptteil(app: CrmApp) {
                 composable<ZielTerminForm> { TerminFormSeite(app, nav, it.toRoute()) }
                 composable<ZielAnfrage> { AnfrageSeite(app, nav, it.toRoute<ZielAnfrage>().id, ich?.bearbeiten == true) }
                 composable<ZielKontakt> { KontaktSeite(app, nav, it.toRoute<ZielKontakt>().id) }
+                composable<ZielGalerie> { GalerieSeite(app, nav, it.toRoute()) }
                 composable<ZielObjekt> { ObjektSeite(app, nav, it.toRoute<ZielObjekt>().id) }
                 composable<ZielAufgabeNeu> { AufgabeNeuSeite(app, nav, it.toRoute()) }
                 composable<ZielEintragNeu> { EintragNeuSeite(app, nav, it.toRoute()) }
+                composable<ZielBesuche> { BesucheSeite(app, nav) }
+                composable<ZielBesuch> { BesuchSeite(app, nav, it.toRoute()) }
+                composable<ZielBericht> { BerichtSeite(app, nav, it.toRoute<ZielBericht>().id) }
+                composable<ZielFotos> { FotosSeite(app, nav, it.toRoute<ZielFotos>().id) }
+                composable<ZielAufnahme> { AufnahmeSeite(app, nav, it.toRoute()) }
+                composable<ZielKamera> { KameraSeite(app, nav, it.toRoute()) }
+                composable<ZielPunkte> { PunkteSeite(app, nav, it.toRoute<ZielPunkte>().id) }
+                composable<ZielZaehler> { ZaehlerSeite(app, nav, it.toRoute<ZielZaehler>().id) }
+                composable<ZielKundenhinweise> { KundenhinweiseSeite(app, nav, it.toRoute<ZielKundenhinweise>().id) }
+                composable<ZielKundenhinweis> { KundenhinweisSeite(app, nav, it.toRoute()) }
+                composable<ZielZusammenfassung> { ZusammenfassungSeite(app, nav, it.toRoute<ZielZusammenfassung>().id) }
+                composable<ZielVorschau> { VorschauSeite(app, nav, it.toRoute<ZielVorschau>().id) }
+                composable<ZielFertig> { FertigSeite(app, nav, it.toRoute()) }
+                composable<ZielWarteschlange> { WarteschlangeSeite(app, nav) }
             }
             // Erst hier: vorher kennt der NavController die Seiten noch nicht.
             LaunchedEffect(oeffnen) {
@@ -191,7 +224,7 @@ fun Hauptteil(app: CrmApp) {
                 when (daten["typ"]) {
                     Hinweise.ANFRAGE, Hinweise.WIDERRUF -> if (id != null) nav.navigate(ZielAnfrage(id))
                     Hinweise.TERMIN -> if (id != null) nav.navigate(ZielTermin(id))
-                    Hinweise.MORGEN -> nav.reiter(ZielHeute)
+                    Hinweise.MORGEN -> nav.popBackStack<ZielHeute>(false)
                     Hinweise.PROBE -> nav.navigate(ZielHinweise)
                 }
                 // Anfrage und Termin meldet ihre Seite selbst.

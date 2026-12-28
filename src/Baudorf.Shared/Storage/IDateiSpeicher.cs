@@ -10,6 +10,8 @@ public interface IDateiSpeicher
     Task<string> SpeichernAsync(Stream inhalt, string schluessel, string contentType, CancellationToken ct = default);
     /// <summary>Datei zum Lesen öffnen; null, wenn sie nicht existiert.</summary>
     Task<GespeicherteDatei?> OeffnenAsync(string schluessel, CancellationToken ct = default);
+    /// <summary>Wie <see cref="OeffnenAsync"/>, der Inhalt lässt sich aber ab jeder Stelle lesen. Videos brauchen das zum Abspielen und Spulen.</summary>
+    Task<GespeicherteDatei?> OeffnenSuchbarAsync(string schluessel, CancellationToken ct = default) => OeffnenAsync(schluessel, ct);
     Task LoeschenAsync(string schluessel, CancellationToken ct = default);
 }
 

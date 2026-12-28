@@ -276,6 +276,15 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
         return null;
     }
 
+    /// <summary>MP4 beginnt mit einem Block "ftyp". HEIC-Bilder auch, die haben aber eine andere Kennung.</summary>
+    private static async Task<bool> IstMp4Async(IFormFile f)
+    {
+        var k = new byte[12];
+        await using var s = f.OpenReadStream();
+        return await s.ReadAtLeastAsync(k, 12, throwOnEndOfStream: false) == 12 && k.AsSpan(4, 4).SequenceEqual("ftyp"u8)
+            && (k.AsSpan(8, 3).SequenceEqual("mp4"u8) || k.AsSpan(8, 3).SequenceEqual("iso"u8) || k.AsSpan(8, 4).SequenceEqual("avc1"u8));
+    }
+
     private async Task<string> BildAblegenAsync(IFormFile? datei, string ordner, CancellationToken ct)
     {
         if (datei is null || datei.Length == 0 || datei.Length > 10 * 1024 * 1024 || await TypAsync(datei) is not { } typ || !typ.Typ.StartsWith("image/"))
@@ -284,9 +293,15 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
         return await speicher.SpeichernAsync(s, $"{ordner}/{Guid.NewGuid():N}{typ.Endung}", typ.Typ, ct);
     }
 
-    public async Task<int> FotoAsync(int id, Guid clientId, string? raum, long zeitMs, int? punktId, IFormFile? datei, CancellationToken ct)
+    /// <summary>Video ohne Ton mit seinem Standbild. Beides kommt aus der App.</summary>
+    public const long MaxVideo = 90 * 1024 * 1024;
+
+    /// <param name="video">nur aus der App, <paramref name="datei"/> ist dann das Standbild</param>
+    /// <param name="nachreichen">Aufnahme, die beim Veröffentlichen noch auf dem Telefon lag (kein Empfang oder kein WLAN)</param>
+    public async Task<int> FotoAsync(int id, Guid clientId, string? raum, long zeitMs, int? punktId, IFormFile? datei, CancellationToken ct,
+        IFormFile? video = null, int dauer = 0, bool nachreichen = false)
     {
-        var b = await EntwurfAsync(id);
+        var b = nachreichen ? await FuerNachtragAsync(id) : await EntwurfAsync(id);
         if (await db.Fotos.Where(f => f.BerichtId == id && f.ClientId == clientId).Select(f => (int?)f.Id).FirstOrDefaultAsync(ct) is int da) return da;
         if (await db.Fotos.CountAsync(f => f.BerichtId == id, ct) >= 100) throw new CareEingabeException("Mehr als 100 Fotos pro Bericht sind nicht möglich.");
         if (punktId is int p && !await db.PruefPunkte.AnyAsync(x => x.Id == p && x.BerichtId == id, ct)) punktId = null;
@@ -295,9 +310,26 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
         var am = zeitMs > 0 && zeitMs < 32_503_680_000_000 ? DateTimeOffset.FromUnixTimeMilliseconds(zeitMs).UtcDateTime : jetzt;
         if (am > jetzt || am < b.Beginn.AddDays(-30)) am = jetzt;
 
-        var pfad = await BildAblegenAsync(datei, $"objekte/{b.ObjektId}/berichte/{id}", ct);
+        if (video is not null && (video.Length > MaxVideo || !await IstMp4Async(video)))
+            throw new CareEingabeException("Das Video konnte nicht gelesen werden (MP4 bis 90 MB).");
+        var ordner = $"objekte/{b.ObjektId}/berichte/{id}";
+        string bild = await BildAblegenAsync(datei, ordner, ct), pfad = bild;
+        if (video is not null)
+        {
+            try
+            {
+                await using var s = video.OpenReadStream();
+                pfad = await speicher.SpeichernAsync(s, $"{ordner}/{Guid.NewGuid():N}.mp4", "video/mp4", ct);
+            }
+            catch
+            {
+                await DateiLoeschenAsync(bild);
+                throw;
+            }
+        }
         var foto = new BerichtFoto
         {
+            Video = video is not null, Dauer = video is null ? null : Math.Clamp(dauer, 1, BerichtFoto.MaxDauer), VorschauPfad = video is null ? null : bild,
             BerichtId = id, ClientId = clientId, Pfad = pfad, Raum = Kuerzen(raum, 120) ?? "Foto", AufgenommenAm = am, PruefPunktId = punktId,
             Reihenfolge = (await db.Fotos.Where(f => f.BerichtId == id).MaxAsync(f => (int?)f.Reihenfolge, ct) ?? -1) + 1,
         };
@@ -305,10 +337,21 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
         try { await db.SaveChangesAsync(ct); }
         catch
         {
-            await DateiLoeschenAsync(pfad);
+            foreach (var weg in Dateien(foto)) await DateiLoeschenAsync(weg);
+            // Dieselbe Aufnahme kam gleichzeitig ein zweites Mal an.
+            db.ChangeTracker.Clear();
+            if (await db.Fotos.Where(f => f.BerichtId == id && f.ClientId == clientId).Select(f => (int?)f.Id).FirstOrDefaultAsync(CancellationToken.None) is int doppelt) return doppelt;
             throw;
         }
         return foto.Id;
+    }
+
+    private static IEnumerable<string> Dateien(BerichtFoto f) => f.VorschauPfad is null ? [f.Pfad] : [f.Pfad, f.VorschauPfad];
+
+    private async Task<Bericht> FuerNachtragAsync(int id)
+    {
+        var b = await db.Berichte.FirstOrDefaultAsync(x => x.Id == id) ?? throw new CareEingabeException("Diesen Bericht gibt es nicht mehr.");
+        return b.Veroeffentlicht && b.VeroeffentlichtAm < DateTime.UtcNow.AddDays(-30) ? throw new CareEingabeException("Der Bericht ist schon zu lange veröffentlicht.") : b;
     }
 
     public async Task FotoRaumAsync(int id, Guid clientId, string? raum)
@@ -325,7 +368,7 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
         if (f is null) return;
         db.Fotos.Remove(f);
         await db.SaveChangesAsync();
-        await DateiLoeschenAsync(f.Pfad);
+        foreach (var p in Dateien(f)) await DateiLoeschenAsync(p);
     }
 
     private async Task DateiLoeschenAsync(string pfad)
@@ -424,7 +467,7 @@ public sealed class BerichtService(PcDbContext db, IDateiSpeicher speicher, IEma
         // Nach einem Zurückziehen kann der Kunde schon entschieden haben, das darf nicht verloren gehen.
         if (await db.Hinweise.AnyAsync(h => h.BerichtId == id && h.Status != HinweisStatus.Offen))
             throw new CareEingabeException("Zu diesem Bericht gibt es schon eine Antwort des Kunden, er kann nicht gelöscht werden.");
-        var pfade = await db.Fotos.Where(f => f.BerichtId == id).Select(f => f.Pfad).ToListAsync();
+        var pfade = (await db.Fotos.AsNoTracking().Where(f => f.BerichtId == id).ToListAsync()).SelectMany(Dateien).ToList();
         foreach (var h in await db.Hinweise.Where(h => h.BerichtId == id && h.ClientId != null).Select(h => h.ClientId!.Value).ToListAsync())
             await HinweisLoeschenAsync(id, h);
         db.Berichte.Remove(b);

@@ -352,6 +352,9 @@ namespace Baudorf.PropertyCare.Data.Migrations
                     b.Property<Guid?>("ClientId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("Dauer")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Pfad")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -367,6 +370,13 @@ namespace Baudorf.PropertyCare.Data.Migrations
 
                     b.Property<int>("Reihenfolge")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("Video")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("VorschauPfad")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.HasKey("Id");
 

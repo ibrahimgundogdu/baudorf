@@ -336,7 +336,7 @@ private fun ZahlFeld(wert: String?, setzen: (String?) -> Unit, einheit: String?)
 )
 
 /** Zeigt 2000000 als 2.000.000, der Wert selbst bleibt ohne Punkte. */
-private object Tausender : VisualTransformation {
+internal object Tausender : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val ganz = text.text.substringBefore(',').length
         fun punkte(bis: Int) = (1 until ganz).count { it < bis && (ganz - it) % 3 == 0 }

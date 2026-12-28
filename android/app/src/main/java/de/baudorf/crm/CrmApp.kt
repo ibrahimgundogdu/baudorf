@@ -11,18 +11,21 @@ import de.baudorf.crm.daten.Aktualisierung
 import de.baudorf.crm.daten.Anmeldung
 import de.baudorf.crm.daten.Api
 import de.baudorf.crm.daten.ApiFehler
+import de.baudorf.crm.daten.Berichte
 import de.baudorf.crm.daten.GelesenEingabe
 import de.baudorf.crm.daten.Telefon
 import de.baudorf.crm.daten.TelefonEingabe
 import de.baudorf.crm.daten.Zugang
 import de.baudorf.crm.hinweise.Hinweise
 import de.baudorf.crm.ui.AktivFilter
+import de.baudorf.crm.ui.bilderVergessen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import java.io.File
 import java.time.Duration
 import java.util.Locale
 
@@ -35,7 +38,8 @@ class CrmApp : Application() {
     }
     val anmeldung by lazy { Anmeldung(this, netz, scope) }
     val telefon by lazy { Telefon(this) }
-    val api by lazy { Api(netz, anmeldung, telefon, ::sprache, ::abgelehnt) }
+    val api by lazy { Api(netz, anmeldung, telefon, ::sprache, File(cacheDir, "fotos"), ::abgelehnt) }
+    val berichte by lazy { Berichte(this, scope) }
     val aktualisierung by lazy { Aktualisierung(this, netz, scope) }
 
     /** Warum das CRM die Person abgemeldet hat, für die Anmeldeseite. */
@@ -83,14 +87,15 @@ class CrmApp : Application() {
     }
 
     /** @param angemeldet gerade mit Baudorf ID angemeldet, sonst nur geöffnet */
-    suspend fun telefonStand(angemeldet: Boolean) = aktualisierung.stand(
-        api.telefon(TelefonEingabe(telefon.modell(), Build.VERSION.RELEASE, BuildConfig.VERSION_NAME, hinweise.moeglich && hinweise.erlaubt(), 0, !angemeldet, angemeldet)),
-    )
+    suspend fun telefonStand(angemeldet: Boolean) {
+        berichte.bereit()
+        aktualisierung.stand(api.telefon(TelefonEingabe(telefon.modell(), Build.VERSION.RELEASE, BuildConfig.VERSION_NAME, hinweise.moeglich && hinweise.erlaubt(), berichte.wartend, !angemeldet, angemeldet)))
+    }
 
     private fun abgelehnt(fehler: ApiFehler.Telefon) {
         when (fehler.stand) {
             "update" -> { aktualisierung.verlangt(); if (aktualisierung.neu.value == null) telefonMelden() }
-            "gesperrt" -> { abmelden(); telefon.sperren() }
+            "gesperrt" -> { abmelden(); telefon.sperren(); berichte.allesLoeschen() }
             "code" -> { abmelden(); telefon.vergessen() }
             "person", "abgemeldet" -> { abmelden(); ablehnung.value = fehler }
         }
@@ -102,7 +107,11 @@ class CrmApp : Application() {
         scope.launch { runCatching { ungelesen.value = api.gelesen(eingabe) } }
     }
 
+    /** Arbeit, die auch zu Ende läuft, wenn ihre Seite geschlossen wird. */
+    fun imHintergrund(tun: suspend () -> Unit) { scope.launch { tun() } }
+
     fun abmelden() {
+        bilderVergessen()
         hinweise.abmelden()
         oeffnen.value = null
         anmeldung.abmelden()

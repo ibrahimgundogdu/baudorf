@@ -509,11 +509,17 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .gallery { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .gallery figure { margin: 0; position: relative; }
 .gallery figure:first-child { grid-row: span 2; }
-.gallery img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-sm); aspect-ratio: 1.6; }
-.gallery figure:first-child img { aspect-ratio: auto; }
+.gallery img, .gallery video { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-sm); aspect-ratio: 1.6; }
+.gallery figure:first-child img, .gallery figure:first-child video { aspect-ratio: auto; }
 .gallery-more { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
 .gallery-more figure { margin: 0; position: relative; }
-.gallery-more img { width: 100%; aspect-ratio: 1.5; object-fit: cover; border-radius: var(--r-sm); }
+.gallery-more img, .gallery-more video { width: 100%; aspect-ratio: 1.5; object-fit: cover; border-radius: var(--r-sm); }
+.gallery video, .gallery-more video { display: block; background: var(--deep); }
+.gallery video:fullscreen, .gallery-more video:fullscreen { object-fit: contain; border-radius: 0; }
+.stamp--oben { bottom: auto; top: 6px; }
+.shots a { position: relative; }
+.video-marke { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; background: rgba(17, 29, 26, .78); color: var(--ivory); font-size: 12px; }
+.video-marke .i { width: 12px; height: 12px; }
 .checkcols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .checkcols h3 { font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-dk); font-weight: 600; margin-bottom: 4px; }
 .checkcols .checks li { font-size: 14px; }
@@ -620,6 +626,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .gallery { grid-template-columns: 1fr; grid-template-rows: none; }
   .gallery figure:first-child { grid-row: auto; }
   .gallery-more { grid-template-columns: repeat(2, 1fr); }
+  .gallery-more figure:has(video) { grid-column: 1 / -1; }
   .dock { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 6px; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; padding: 6px; border-radius: 999px; background: rgba(17, 29, 26, .94); box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .5); }
   .dock a { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 6px; border-radius: 999px; font-size: 14px; text-decoration: none; color: var(--ivory); }
   .dock__main { background: var(--gold); color: var(--deep) !important; font-weight: 500; }

@@ -9,7 +9,7 @@ const val STATUS_IN_BEARBEITUNG = "In Bearbeitung"
 const val STATUS_ERLEDIGT = "Erledigt"
 
 @Serializable data class Marke(val text: String, val ton: String, val punkt: Boolean = false)
-@Serializable data class Feld(val name: String, val wert: String)
+@Serializable data class Feld(val name: String, val wert: String, val art: String? = null)
 @Serializable data class Auswahl(val id: Int, val name: String, val anzahl: Int)
 @Serializable data class Gruppe<T>(val titel: String, val zeilen: List<T>)
 
@@ -59,22 +59,26 @@ const val STATUS_ERLEDIGT = "Erledigt"
 @Serializable data class Kontakte(val gesamt: Int, val mehr: Boolean, val rollen: List<Auswahl>, val zeilen: List<Kontakt>)
 
 @Serializable data class Verlauf(val art: String, val titel: String, val text: String? = null, val wer: String? = null, val zeit: String)
-@Serializable data class Verweis(val id: Int, val name: String, val info: String? = null, val marke: Marke? = null, val telefon: String? = null)
+@Serializable data class Verweis(val id: Int, val name: String, val info: String? = null, val marke: Marke? = null, val telefon: String? = null, val bild: String? = null)
 
 @Serializable data class KontaktDetail(
     val id: Int, val name: String, val initialen: String, val untertitel: String? = null, val marken: List<Marke>, val warnung: String? = null,
     val telefon: String? = null, val whatsApp: String? = null, val email: String? = null,
     val verlauf: List<Verlauf>, val details: List<Feld>, val objekte: List<Verweis>, val suche: List<Gruppe<Feld>>,
+    val angaben: List<Gruppe<Feld>> = emptyList(), val merkmale: List<String> = emptyList(), val personen: List<Verweis> = emptyList(), val vorgaenge: List<Verweis> = emptyList(),
 )
 
 @Serializable data class Objekt(
-    val id: Int, val name: String, val info: String? = null, val preis: String, val flaeche: String? = null, val status: Marke? = null, val interessenten: Int, val adresse: String? = null,
+    val id: Int, val name: String, val info: String? = null, val preis: String, val flaeche: String? = null, val status: Marke? = null, val interessenten: Int, val adresse: String? = null, val bild: String? = null,
 )
 @Serializable data class Objekte(val gesamt: Int, val status: List<Auswahl>, val zeilen: List<Objekt>)
 
 @Serializable data class ObjektDetail(
     val id: Int, val name: String, val adresse: String, val karteMoeglich: Boolean, val marken: List<Marke>, val zahlen: List<Feld>,
     val beteiligte: List<Verweis>, val interessenten: List<Verweis>, val beschreibung: String? = null, val verlauf: List<Verlauf>,
+    /** Fotos liegen öffentlich auf baudorf.de, deshalb volle Adressen. */
+    val fotos: List<String> = emptyList(), val angaben: List<Gruppe<Feld>> = emptyList(), val texte: List<Feld> = emptyList(), val merkmale: List<String> = emptyList(),
+    val website: String? = null, val video: String? = null,
 )
 
 @Serializable data class StatusEingabe(val status: String)

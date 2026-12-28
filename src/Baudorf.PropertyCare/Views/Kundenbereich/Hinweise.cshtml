@@ -59,10 +59,10 @@
       </div>
       <h2 id="hd-t" class="split__title">@a.Titel</h2>
       <p class="small show-m">@T("gemeldet", "reported") @Anzeige.DatumZeit(a.ErstelltAm)</p>
-      @if (Model.FotoIds.Count > 0)
+      @if (Model.Fotos.Count > 0)
       {
-        <div class="shots shots--@Model.FotoIds.Count">
-          @foreach (var f in Model.FotoIds) { <a href="/dateien/foto/@f" target="_blank" rel="noopener"><img src="/dateien/foto/@f" alt="@T("Foto vom Kontrollgang", "Photo from the inspection")" loading="lazy" /></a> }
+        <div class="shots shots--@Model.Fotos.Count">
+          @foreach (var f in Model.Fotos) { <a href="/dateien/@(f.Video ? "video" : "foto")/@f.Id" target="_blank" rel="noopener"><img src="/dateien/foto/@f.Id" alt="@(f.Video ? T("Video vom Kontrollgang", "Video from the inspection") : T("Foto vom Kontrollgang", "Photo from the inspection"))" loading="lazy" />@if (f.Video) { <span class="video-marke"><svg class="i"><use href="#i-play" /></svg>@f.DauerText</span> }</a> }
         </div>
       }
       <p class="split__text">@a.Text</p>

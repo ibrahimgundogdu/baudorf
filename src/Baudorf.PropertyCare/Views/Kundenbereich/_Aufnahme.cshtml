@@ -1,0 +1,13 @@
+@model BerichtFoto
+<figure>
+  @if (Model.Video)
+  {
+    <video controls preload="none" playsinline poster="/dateien/foto/@Model.Id" src="/dateien/video/@Model.Id" aria-label="@T("Video", "Video"): @Model.Raum"></video>
+    <figcaption class="stamp stamp--oben">@Model.Raum · @Anzeige.Uhrzeit(Model.AufgenommenAm) · @T("Video", "Video") @Model.DauerText</figcaption>
+  }
+  else
+  {
+    <a href="/dateien/foto/@Model.Id" target="_blank" rel="noopener"><img src="/dateien/foto/@Model.Id" alt="@Model.Raum" loading="lazy" /></a>
+    <figcaption class="stamp">@Model.Raum · @Anzeige.Uhrzeit(Model.AufgenommenAm)</figcaption>
+  }
+</figure>

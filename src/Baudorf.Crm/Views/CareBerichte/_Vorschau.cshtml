@@ -23,11 +23,11 @@
   @if (b.Zusammenfassung is not null) { <p class="pre">@b.Zusammenfassung</p> } else { <p class="muted">@T("Hier steht die Zusammenfassung.")</p> }
   @if (fotos.Count > 0)
   {
-    <img class="blatt-bild" src="/care/foto/@fotos[0].Id" alt="@fotos[0].Raum" />
+    <partial name="_Aufnahme" model="fotos[0]" view-data="@(new ViewDataDictionary(ViewData) { ["Gross"] = true })" />
     @if (fotos.Count > 1)
     {
       <div class="blatt-fotos">
-        @foreach (var f in fotos.Skip(1).Take(alle ? 100 : 4)) { <img src="/care/foto/@f.Id" alt="@f.Raum" title="@f.Raum" loading="lazy" /> }
+        @foreach (var f in fotos.Skip(1).Take(alle ? 100 : 4)) { <partial name="_Aufnahme" model="f" /> }
       </div>
     }
     @if (!alle && fotos.Count > 5) { <p class="muted small">@TF("und {0} weitere Fotos", fotos.Count - 5)</p> }

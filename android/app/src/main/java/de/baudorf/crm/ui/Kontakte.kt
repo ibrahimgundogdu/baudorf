@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -119,12 +120,16 @@ fun KontaktSeite(app: CrmApp, nav: NavHostController, id: Int) {
                 Kachel(stringResource(R.string.notiz), Symbole.Notiz) { nav.navigate(ZielEintragNeu(false, kontaktId = d.id, bezug = d.name)) }
                 Kachel(stringResource(R.string.aufgabe), Symbole.Haken) { nav.navigate(ZielAufgabeNeu(kontaktId = d.id, bezug = d.name)) }
             }
-            Umschalter(listOf(R.string.verlauf, R.string.details, R.string.sucht).map { stringResource(it) }, reiter) { reiter = it }
+            Umschalter(listOf(R.string.details, R.string.verlauf, R.string.sucht).map { stringResource(it) }, reiter) { reiter = it }
             when (reiter) {
-                0 -> VerlaufKarte(d.verlauf)
-                1 -> {
-                    Karte { if (d.details.isEmpty()) Hinweis(stringResource(R.string.details_leer)) else Felder(d.details) }
-                    if (d.objekte.isNotEmpty()) Column { Abschnitt(stringResource(R.string.objekte), d.objekte.size); VerweisKarte(d.objekte, objekt = true) { nav.navigate(ZielObjekt(it)) } }
+                1 -> VerlaufKarte(d.verlauf)
+                0 -> {
+                    if (d.angaben.isEmpty()) Karte { if (d.details.isEmpty()) Hinweis(stringResource(R.string.details_leer)) else Felder(d.details) }
+                    d.angaben.forEach { AngabenKarte(it) }
+                    if (d.merkmale.isNotEmpty()) Column { GruppenTitel(stringResource(R.string.investiert_in)); Merkmale(d.merkmale) }
+                    if (d.objekte.isNotEmpty()) Column { Abschnitt(stringResource(R.string.objekte), d.objekte.size); VerweisKarte(d.objekte, app) { nav.navigate(ZielObjekt(it)) } }
+                    if (d.vorgaenge.isNotEmpty()) Column { Abschnitt(stringResource(R.string.vorgaenge), d.vorgaenge.size); VerweisKarte(d.vorgaenge, app) { nav.navigate(ZielObjekt(it)) } }
+                    if (d.personen.isNotEmpty()) Column { Abschnitt(stringResource(R.string.personen_firmen), d.personen.size); VerweisKarte(d.personen) { nav.navigate(ZielKontakt(it)) } }
                 }
                 else -> {
                     if (d.suche.isEmpty()) Karte { Hinweis(stringResource(R.string.sucht_leer)) }
@@ -173,13 +178,14 @@ fun VerlaufKarte(verlauf: List<Verlauf>) = Karte {
     }
 }
 
+/** @param app gesetzt = die Zeilen sind Objekte, mit Foto wenn es eines gibt */
 @Composable
-fun VerweisKarte(zeilen: List<Verweis>, objekt: Boolean = false, oeffnen: (Int) -> Unit) = Karte {
+fun VerweisKarte(zeilen: List<Verweis>, app: CrmApp? = null, oeffnen: (Int) -> Unit) = Karte {
     val context = LocalContext.current
     zeilen.forEachIndexed { i, v ->
         if (i > 0) Trennlinie()
-        Row(Modifier.fillMaxWidth().clickable { oeffnen(v.id) }.heightIn(min = 64.dp).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            SymbolFeld(if (objekt) Symbole.Gebaeude else Symbole.Person)
+        Row(Modifier.fillMaxWidth().clickable(enabled = v.id > 0) { oeffnen(v.id) }.heightIn(min = 64.dp).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (app != null && v.bild != null) Bild(app, null, v.bild, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)), 300) else SymbolFeld(if (app != null) Symbole.Gebaeude else Symbole.Person)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 11.dp)) {
                 Text(v.name, style = Schrift.Zeile, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (v.info != null) Text(v.info, style = Schrift.Klein, color = Farben.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)

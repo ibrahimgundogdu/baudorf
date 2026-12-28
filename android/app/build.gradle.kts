@@ -39,8 +39,8 @@ android {
         applicationId = "de.baudorf.crm"
         minSdk = 28
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.5.0"
+        versionCode = 8
+        versionName = "1.6.0"
         firebase.forEach { (name, wert) -> buildConfigField("String", name, "\"$wert\"") }
         // Rücksprung aus dem Browser nach der Anmeldung: de.baudorf.crm:/anmeldung
         manifestPlaceholders["appAuthRedirectScheme"] = "de.baudorf.crm"
@@ -96,6 +96,11 @@ dependencies {
     implementation(libs.appauth)
     implementation(libs.okhttp)
     implementation(libs.serialization)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.video)
+    implementation(libs.camera.compose)
+    implementation(libs.work)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
 }
